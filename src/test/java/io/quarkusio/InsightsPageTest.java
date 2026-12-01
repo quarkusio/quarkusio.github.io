@@ -52,7 +52,7 @@ public class InsightsPageTest extends BrowserTest {
         assertEquals("Title", headers.nth(1).innerText().trim());
         assertEquals("Guest(s)", headers.nth(2).innerText().trim());
         assertEquals("Streaming Date", headers.nth(3).innerText().trim());
-        assertEquals("Summary blog", headers.nth(4).innerText().trim());
+        assertEquals("Links", headers.nth(4).innerText().trim());
 
         var rows = table.locator("tbody tr");
         assertTrue(rows.count() >= 1, "Expected at least 1 row in archived episodes table");
