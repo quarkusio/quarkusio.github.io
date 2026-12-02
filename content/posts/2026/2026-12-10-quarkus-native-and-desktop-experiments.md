@@ -1,6 +1,6 @@
 ---
 layout: post
-title: 'Stress-testing native image and the quarkus-desktop extension'
+title: 'Stress-testing native image and Quarkus Desktop ... by building silly games'
 tags:
  - performance
  - native
