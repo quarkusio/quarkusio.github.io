@@ -6,7 +6,7 @@ We are very pleased to announce the 1.4.0 release of Quarkus Tools for IntelliJ.
 
 The Quarkus project wizard now highlights codestarts enabled extension with a specific icon (right to the extension name), similar to code.quarkus.io, allowing users to better identify codestarts enabled extensions.
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.4.0/quarkus-tools1.webp)
+![quarkus tools1](quarkus-tools1.webp)
 
 ## Moving Forward
 

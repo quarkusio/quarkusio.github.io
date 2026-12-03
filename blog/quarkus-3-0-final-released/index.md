@@ -12,7 +12,7 @@ This announcement contains a lot of information about the new features and how t
 
 ### New Dev UI
 
-![dev ui](/assets/images/posts/3.0.0.final/dev-ui.gif)
+![dev ui](dev-ui.gif)
 
 Quarkus 2 introduced the Dev UI, which provides a web UI to use during development. Extensions could provide their own Dev UI pages to provide additional functionality.
 

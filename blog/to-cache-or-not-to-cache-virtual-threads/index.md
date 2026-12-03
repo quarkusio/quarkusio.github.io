@@ -23,7 +23,7 @@ The official guidance on virtual threads is clear:
 >
 > — 'Ron Pressler & Alan Bateman, https://openjdk.org/jeps/444[JEP 444: Virtual Threads]'
 
-![Bell curve meme](/assets/images/posts/to-cache-or-not-to-cache-vts/meme-bell-curve.png)
+![Bell curve meme](meme-bell-curve.png)
 
 As part of our work on [improving Quarkus performance with virtual threads](https://youtu.be/Oy005l5vHtE) and [investigating Loom's scheduling behavior](https://youtu.be/oWE_kYB4Wns), we wanted to know whether ignoring that advice is worth it — not in principle, but in bytes: what does pooling buy, what does it cost, and does either show up in throughput?
 
@@ -37,11 +37,11 @@ Pooling threads is a well-established pattern. We do it for platform threads in 
 
 **The workload we care about** is the typical Java enterprise pattern: an HTTP server receives requests, **dispatches each one to a virtual thread that performs blocking I/O**, then returns a response.
 
-![Quarkus architecture](/assets/images/posts/to-cache-or-not-to-cache-vts/quarkus-architecture.png)
+![Quarkus architecture](quarkus-architecture.png)
 
 Ours simplifies that to its essential shape: a Netty HTTP server receives requests, hands each one to a VT that makes a blocking HTTP call (via Apache HttpClient) to a mock backend with 30ms think time, parses the JSON it gets back, then returns the response. 10,000 concurrent connections, 8 carriers, a **30-second warmup** followed by a **30-second measurement phase**. Two modes, which we will call **unpooled** — a fresh virtual thread created for every request, as JEP 444 prescribes — and **pooled**, an executor that parks finished virtual threads and reuses them, growing on demand up to 10,000 threads. With 10,000 connections all sending at once, it reaches that ceiling in the first seconds of every run. Every run uses ParallelGC; the cost we end up measuring is promotion behaviour, which is collector-specific, and we did not test G1.
 
-![Benchmark architecture](/assets/images/posts/to-cache-or-not-to-cache-vts/benchmark-architecture.png)
+![Benchmark architecture](benchmark-architecture.png)
 
 Every figure below is a mean over repeated runs, with the range wherever the spread matters — [averages hide outliers](https://quarkus.io/blog/fairness-in-benchmarking/), and here the outliers turned out to be the most interesting thing we found.
 
@@ -88,7 +88,7 @@ A young collection then promotes that chunk, and a promoted chunk cannot take th
 
 Every pooled thread ends up carrying one, ten thousand of them is the 60 MB. An unpooled thread terminates with its request; its entry frames return, the chunk empties, and it dies with the thread. **Pooling does not only retain threads. It retains the JVM's warm-up state.**
 
-![What a pooled virtual thread carries: a warm-up-sized chunk](/assets/images/posts/to-cache-or-not-to-cache-vts/stackchunk-warmup.svg)
+![What a pooled virtual thread carries: a warm-up-sized chunk](stackchunk-warmup.svg)
 
 <details>
 <summary>What a StackChunk is</summary>

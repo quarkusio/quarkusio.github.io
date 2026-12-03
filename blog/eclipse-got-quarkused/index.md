@@ -1,7 +1,5 @@
 # Eclipse got Quarkused !
 
-# Eclipse got Quarkused !
-
 You have probably already heard about tooling for [Microsoft VSCode](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-quarkus) or [JetBrains IntelliJ](https://plugins.jetbrains.com/plugin/13234-quarkus-tools).
 
 Last week the first version of Quarkus Tools for Eclipse was released. It's free and open source and we encourage you to use it. Let's see how you can get it and play with the features.
@@ -18,17 +16,17 @@ If you are not a JBoss Tools or Red Hat CodeReady Studio user, you can install Q
 
 Launch your Eclipse IDE and select the `Help -> Eclipse Marketplace...` menu:
 
-![1](/assets/images/posts/eclipse-got-quarkused/1.webp)
+![1](1.webp)
 
 In the `Find` textbox, enter *quarkus* and press the `ENTER` key:
 
-![2](/assets/images/posts/eclipse-got-quarkused/2.webp)
+![2](2.webp)
 
 Click the `Install` button to start the installation:
 
 When presenting the Review licenses dialog, select the `I accept the terms of the license agreements` checkbox and click the `Finish` button:
 
-![3](/assets/images/posts/eclipse-got-quarkused/3.webp)
+![3](3.webp)
 
 When presenting the Unsigned content dialog, click the `OK` button. Restart the IDE at the end of the installation procedure. Quarkus Tools is now installed in your IDE.
 
@@ -36,39 +34,39 @@ When presenting the Unsigned content dialog, click the `OK` button. Restart the 
 
 Quarkus Tools has a wizard based on <https://code.quarkus.io>. In order to launch it, first enter Ctrl+N to get the list of available wizards:
 
-![4](/assets/images/posts/eclipse-got-quarkused/4.webp)
+![4](4.webp)
 
 In the filter text box, enter the `qu` characters to filter the list of wizards:
 
-![5](/assets/images/posts/eclipse-got-quarkused/5.webp)
+![5](5.webp)
 
 Select the **Quarkus Project** wizard and click the **Next** button:
 
-![6](/assets/images/posts/eclipse-got-quarkused/6.webp)
+![6](6.webp)
 
 The **Project type** combo allows you to choose between Maven or Gradle tool used to manage your project. We'll go with Maven for this tutorial.
 
 Enter a project name (we will use code-with-quarkus) and click the **Next** button:
 
-![7](/assets/images/posts/eclipse-got-quarkused/7.webp)
+![7](7.webp)
 
 This dialog allows you to choose various parameters for you project, like the project coordinates (group id, artifact id and version) along with the base REST endpoint information. We'll use the default so click on the **Next** button:
 
-![8](/assets/images/posts/eclipse-got-quarkused/8.webp)
+![8](8.webp)
 
 This dialog allows to select which Quarkus extensions you want to add to your project. The extensions are grouped by categories, so first select a specific category in the left table. We will choose the **Web** one:
 
-![8](/assets/images/posts/eclipse-got-quarkused/8.webp)
+![8](8.webp)
 
 You should have noticed that the middle table has been updated. In order to add an extension, double click on the extension in the middle table. We will add **RESTEasy JAX-RS** and **RESTEasy Qute** (a templating engine):
 
-![9](/assets/images/posts/eclipse-got-quarkused/9.webp)
+![9](9.webp)
 
 You should have noticed that the extensions that you double clicked on are now being added to the right table. If you want to remove an extension from the list of selected ones, double click again either in the center table or in the right table.
 
 We are now all set so click on the **Finish** button to launch the project creation. The project creation job is then launched, dependencies are being retrieved and after a while, the new project will appear in the **Project Explorer** window:
 
-![10](/assets/images/posts/eclipse-got-quarkused/10.webp)
+![10](10.webp)
 
 We have successfully created our first Quarkus project. Let's see now how we can launch this application and debug it.
 
@@ -77,33 +75,33 @@ We have successfully created our first Quarkus project. Let's see now how we can
 
 Running a Quarkus application can be done from the workbench Run configurations. Select the **Run -> Run Configurations...** menu to display the dialog allowing to create a Run configuration.
 
-![11](/assets/images/posts/eclipse-got-quarkused/11.webp)
+![11](11.webp)
 
 Scroll down until the **Quarkus Application** is visible and select it:
 
-![12](/assets/images/posts/eclipse-got-quarkused/12.webp)
+![12](12.webp)
 
 Click on the **New configuration** button (top left):
 
-![13](/assets/images/posts/eclipse-got-quarkused/13.webp)
+![13](13.webp)
 
 A workspace project needs to be associated with the configuration so click on the **Browse** button to see the project selection dialog:
 
-![14](/assets/images/posts/eclipse-got-quarkused/14.webp)
+![14](14.webp)
 
 As the workspace contains a single project, it is automatically selected and we can click on the **OK** button:
 
-![15](/assets/images/posts/eclipse-got-quarkused/15.webp)
+![15](15.webp)
 
 The configuration is now ready to be used. So let's start our Quarkus application by clicking on the **Run** button:
 
 You should see a new Console being displayed.
 
-![16](/assets/images/posts/eclipse-got-quarkused/16.webp)
+![16](16.webp)
 
 The application is being built and after a while, it will be started:
 
-![17](/assets/images/posts/eclipse-got-quarkused/17.webp)
+![17](17.webp)
 
 ## Debugging the Quarkus application
 
@@ -128,19 +126,19 @@ Let's see it in action.
 
 Go to **src/main/resources/application.properties** in the project and double click the file to open an editor:
 
-![18](/assets/images/posts/eclipse-got-quarkused/18.webp)
+![18](18.webp)
 
 Go the third line of the file and invoke code completion (Ctrl + Space):
 
-![19](/assets/images/posts/eclipse-got-quarkused/19.webp)
+![19](19.webp)
 
 For each setting, a documentation is displayed when you mouse over the setting. Let try to add **quarkus.http.port** to the file and mouse over this name:
 
-![20](/assets/images/posts/eclipse-got-quarkused/20.webp)
+![20](20.webp)
 
 If we enter a wrong value (false instead of a numeric value), then the error will be highlighted:
 
-![21](/assets/images/posts/eclipse-got-quarkused/21.webp)
+![21](21.webp)
 
 ## Access application from the source code endpoint
 
@@ -150,21 +148,21 @@ Make sure your Quarkus application is started (see [Running the Quarkus applicat
 
 Go to **src/main/java/org/acme/ExmapleResource.java** in the project and double click the file to open an editor:
 
-![22](/assets/images/posts/eclipse-got-quarkused/22.webp)
+![22](22.webp)
 
 You should have noticed that an URL is now present the line above the `hello` method definition. If you mouve the mouse over this URL, you will see that this URL is clickable. Click the URL and this will open a browser window:
 
-![23](/assets/images/posts/eclipse-got-quarkused/23.webp)
+![23](23.webp)
 
 Please note that if you change your resource or endpoint path configuration, the URL will be dynamically updated: in this scenario, I changed the resource path from `hello` to `hello1` (on line 8):
 
-![24](/assets/images/posts/eclipse-got-quarkused/24.webp)
+![24](24.webp)
 
 ## Language support for Kubernetes, Openshift, S2i and Docker properties
 
 There is now completion, hover, documentation and validation for kubernetes.\*, openshift.**, s2i.**, docker.\* properties coming from the [Kubernetes Quarkus extension](https://quarkus.io/guides/kubernetes#enable-kubernetes-support).
 
-![25](/assets/images/posts/eclipse-got-quarkused/25.webp)
+![25](25.webp)
 
 ## Language support for MicroProfile REST Client properties
 
@@ -191,7 +189,7 @@ public interface MyServiceClient {
 
 Switch back to the `application.properties` file editor and enter `or` and ask for code assist (Ctrl + ENTER):
 
-![26](/assets/images/posts/eclipse-got-quarkused/26.webp)
+![26](26.webp)
 
 You can change the configuration key for the client by changing the line:
 
@@ -207,7 +205,7 @@ to
 
 and the code assist will be adjusted accordingly:
 
-![27](/assets/images/posts/eclipse-got-quarkused/27.webp)
+![27](27.webp)
 
 ## Moving Forward
 

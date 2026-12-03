@@ -7,7 +7,7 @@ That's just one use case of Redis. Redis is also used as a messaging server to i
 
 A job queue is a data structure storing *execution* requests. Job dispatchers submit the tasks they want to execute in that data structure. On the other side, job consumers poll the requests and execute them.
 
-![pattern](/assets/images/posts/redis-job-queue/pattern.webp)
+![pattern](pattern.webp)
 
 There are plenty of variants of that pattern, so let's focus on the following application. We have an application managing heroes and villains. The application offers the possibility to simulate a fight between a random hero and a random villain. The fight simulation is delegated to *fight simulators*, applications dedicated to that task.
 
@@ -187,7 +187,7 @@ In the previous snippet, copy: `quarkus.redis.hosts=redis://localhost:53853`. Th
 
 If you go to <http://localhost:8080>, the web page is served. You can hit the `fights!` button a few times.
 
-![screenshot](/assets/images/posts/redis-job-queue/screenshot.webp)
+![screenshot](screenshot.webp)
 
 The fight won't happen as we have no simulator. However, the fight requests have been submitted and stored in the list. So they are not lost.
 
@@ -210,7 +210,7 @@ As soon as you start it, it processes the pending fight requests:
 
 If you go back to the web page, the winners get a *halo*:
 
-![screenshot winner](/assets/images/posts/redis-job-queue/screenshot-winner.webp)
+![screenshot winner](screenshot-winner.webp)
 
 Now, in the third terminal, navigate to the `fight-simulator` directory, and run:
 

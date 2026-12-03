@@ -111,7 +111,7 @@ $ podman exec testneo4j bin/cypher-shell -u neo4j -p ${NEO_PASS} -f import.cyphe
 
 Once the import completes (shouldn't take more than a couple of minutes), go to the Neo4j browser and you'll be able to observe a small summary of the data in the graph:
 
-![data loaded side](/assets/images/posts/quarkus-native-neo4j-call-tree/data-loaded-side.webp)
+![data loaded side](data-loaded-side.webp)
 
 The data above shows that there are \~100000 methods, and just over \~300000 edges between them.
 
@@ -121,7 +121,7 @@ Next, let's try out some cypher queries to explore the call graph. I don't know 
 match (m:Method) where m.name = "persist" return *
 ```
 
-![persist query](/assets/images/posts/quarkus-native-neo4j-call-tree/persist-query.webp)
+![persist query](persist-query.webp)
 
 We got some hits, but the default style for the nodes presented is not very readable. We can however tweak the stylesheet as shown by [this guide](https://neo4j.com/developer/neo4j-browser/#browser-styling-adv). Two useful modifications for this use case is to increase the default `node` `diameter` value to say, `150px`. The other modification is to switch `node.Method` `caption` value to `"{display}"`.
 
@@ -130,7 +130,7 @@ We got some hits, but the default style for the nodes presented is not very read
 
 Let's repeat the query after modifying the browser style and moving the nodes to clearly view them:
 
-![persist query big nodes](/assets/images/posts/quarkus-native-neo4j-call-tree/persist-query-big-nodes.webp)
+![persist query big nodes](persist-query-big-nodes.webp)
 
 We can see above that one of the `persist` is to `javax.persistence.EntityManager`. This is the JPA method for persisting entities and the one we'll be exploring further. Let's narrow the query down to that one to have a clearer view:
 
@@ -138,7 +138,7 @@ We can see above that one of the `persist` is to `javax.persistence.EntityManage
 match (m:Method) where m.name = "persist" and m.type =~ ".*EntityManager" return *
 ```
 
-![entitymanager persist query](/assets/images/posts/quarkus-native-neo4j-call-tree/entitymanager-persist-query.webp)
+![entitymanager persist query](entitymanager-persist-query.webp)
 
 Note that if we hover over the node we get information about the method itself.
 
@@ -148,7 +148,7 @@ Going back to the original question, we wanted to find out why a given code path
 match (m:Method) <- [*1..1] - (o) where m.name = "persist" and m.type =~ ".*EntityManager" return *
 ```
 
-![entitymanager persist depth 1 query](/assets/images/posts/quarkus-native-neo4j-call-tree/entitymanager-persist-depth-1-query.webp)
+![entitymanager persist depth 1 query](entitymanager-persist-depth-1-query.webp)
 
 Aha, so there's only one path and that's a virtual call (i.e., an interface call) that comes from the `create` method in the `org.acme.hibernate.orm.FruitResource` class, which takes a `org.acme.hibernate.orm.Fruit` parameter and returns a `javax.ws.rs.core.Response`.
 
@@ -158,17 +158,17 @@ Next, let's expand the query further and try to find all links with a depth of 2
 match (m:Method) <- [*1..2] - (o) where m.name = "persist" and m.type =~ ".*EntityManager" return *
 ```
 
-![entitymanager persist depth 2 query](/assets/images/posts/quarkus-native-neo4j-call-tree/entitymanager-persist-depth-2-query.webp)
+![entitymanager persist depth 2 query](entitymanager-persist-depth-2-query.webp)
 
-![subclass](/assets/images/posts/quarkus-native-neo4j-call-tree/subclass.webp)
+![subclass](subclass.webp)
 
-![reflection access holder](/assets/images/posts/quarkus-native-neo4j-call-tree/reflection-access-holder.webp)
+![reflection access holder](reflection-access-holder.webp)
 
 As we peel further back, we start to see some generated classes that invoke the `create` method in `org.acme.hibernate.orm.FruitResource`. `org.acme.hibernate.orm.FruitResource_ClientProxy` and `org.acme.hibernate.orm.FruitResource_Subclass` both directly call the method. One more interesting call comes from the `FruitResource_create_d0...` method in `com.oracle.svm.core.reflect.ReflectionAccessorHolder`. This essentially means that the `create` method has been registered in GraalVM for access via reflection.
 
 If we query for a depth of 3, we'll find that the reflection access is an entry point. So, we've found the shortest path to the `persist` method, but that's not necessarily the only path:
 
-![entitymanager persist depth 3 query](/assets/images/posts/quarkus-native-neo4j-call-tree/entitymanager-persist-depth-3-query.webp)
+![entitymanager persist depth 3 query](entitymanager-persist-depth-3-query.webp)
 
 You can continue going up layers, but unfortunately if you reach a depth with too many nodes, the Neo4j browser will be unable to visualize them all. When that happens, you can alternatively run the queries directly against the cypher shell. E.g.
 

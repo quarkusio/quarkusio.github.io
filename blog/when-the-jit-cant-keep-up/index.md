@@ -12,7 +12,7 @@ The benchmark runs on our RHEL 9.6 performance lab with JDK 25, 4 pinned cores p
 
 [Hyperfoil](https://github.com/Hyperfoil/Hyperfoil) records per-second throughput during each phase. Here is the warmup curve for the two baseline configurations, Quarkus and Spring, both with platform threads:
 
-![Warmup curve: quarkus3-jvm vs spring4-jvm](/assets/images/posts/when-the-jit-cant-keep-up/warmup-tps-baseline.webp)
+![Warmup curve: quarkus3-jvm vs spring4-jvm](warmup-tps-baseline.webp)
 
 Quarkus reaches \~14,700 req/s within 60 seconds. Spring plateaus at \~3,300 req/s during warmup, then jumps to \~7,800 during the load test after the 30-second cooldown gives the compiler time to catch up.
 
@@ -24,7 +24,7 @@ The HotSpot JVM uses [tiered compilation](https://developers.redhat.com/articles
 
 [pidstat](https://man7.org/linux/man-pages/man1/pidstat.1.html) with per-thread reporting (`-t`) shows `%wait`: the percentage of time a thread spends in the run queue, ready to execute but waiting for a CPU. This is collected as part of our [active benchmarking practice](https://github.com/quarkusio/spring-quarkus-perf-comparison/issues/62).
 
-![C2 thread CPU and wait: spring4-jvm vs quarkus3-jvm](/assets/images/posts/when-the-jit-cant-keep-up/c2-wait-baseline.webp)
+![C2 thread CPU and wait: spring4-jvm vs quarkus3-jvm](c2-wait-baseline.webp)
 
 > [!NOTE]
 > The JVM runs 2 C2 compiler threads on this configuration. The chart sums both threads: 200% wait means both are fully waiting for a CPU. Green is CPU time doing actual compilation work; pink is time spent in the run queue, ready to run but waiting for a CPU.
@@ -54,11 +54,11 @@ Spring worker threads are involuntarily preempted 20x more than Quarkus threads.
 
 Virtual threads multiplex onto a small number of carrier threads. With 100 HTTP connections, only \~4 carriers are on-CPU instead of 100+ platform threads. Adding virtual threads to both frameworks:
 
-![Spring: platform threads vs virtual threads](/assets/images/posts/when-the-jit-cant-keep-up/warmup-tps-spring-vt.webp)
+![Spring: platform threads vs virtual threads](warmup-tps-spring-vt.webp)
 
 **Spring with virtual threads reaches \~9,900 req/s and warms up within 30 seconds.** With platform threads, Spring is still at \~3,300 req/s at the 30-second mark, and is still climbing during the load test, never reaching a stable peak within the entire benchmark window.
 
-![Quarkus: platform threads vs virtual threads](/assets/images/posts/when-the-jit-cant-keep-up/warmup-tps-quarkus-vt.webp)
+![Quarkus: platform threads vs virtual threads](warmup-tps-quarkus-vt.webp)
 
 **Quarkus with virtual threads reaches peak in \~15 seconds instead of \~60 seconds**, but both converge to \~15,000 req/s. The benefit is warmup speed, not peak throughput.
 
@@ -72,17 +72,17 @@ The AOT cache accelerates startup: Spring starts in 6.4s with Leyden vs 9.3s wit
 
 Our benchmark follows the [official Spring Boot AOT cache documentation](https://docs.spring.io/spring-boot/reference/packaging/aot-cache.html), which uses `-Dspring.context.exit=onRefresh` for the training run: class loading and context initialization only, no HTTP traffic.
 
-![Spring: jvm vs Leyden](/assets/images/posts/when-the-jit-cant-keep-up/warmup-tps-spring-leyden.webp)
+![Spring: jvm vs Leyden](warmup-tps-spring-leyden.webp)
 
 **spring4-leyden measures 2,921 TPS after the 2-minute warmup, less than half of spring4-jvm (7,850).** The application has not yet reached peak performance when the load test starts. During warmup, the two curves are close for the first 30 seconds, then spring4-jvm pulls ahead while spring4-leyden stalls at \~2,500-3,000.
 
-![Quarkus: jvm vs Leyden](/assets/images/posts/when-the-jit-cant-keep-up/warmup-tps-quarkus-leyden.webp)
+![Quarkus: jvm vs Leyden](warmup-tps-quarkus-leyden.webp)
 
 **quarkus3-leyden takes \~90 seconds to reach peak, vs \~60 seconds without Leyden.** The final throughput is also lower (13,060 vs 14,710). Quarkus's Leyden integration uses [`@QuarkusIntegrationTest`](https://quarkus.io/blog/leyden-2/) for training, which exercises actual HTTP endpoints, providing richer profiling data than a startup-only training run. Yet the warmup is still slower.
 
 The C2 compiler thread chart shows the starvation is even worse with Leyden:
 
-![C2 thread CPU and wait: spring4-leyden vs quarkus3-leyden](/assets/images/posts/when-the-jit-cant-keep-up/c2-wait-leyden.webp)
+![C2 thread CPU and wait: spring4-leyden vs quarkus3-leyden](c2-wait-leyden.webp)
 
 **spring4-leyden shows near-200% wait through the entire warmup and into the load test.** quarkus3-leyden recovers, but takes \~90 seconds instead of \~60.
 
@@ -107,15 +107,15 @@ While investigating these results, we shared our findings with the OpenJDK commu
 
 All the results above are from our RHEL 9.6 performance lab (kernel 5.14, CFS scheduler). Here is the same benchmark on a local machine running **Fedora 43** (kernel 7.0, EEVDF scheduler), same 4 pinned cores and 100 connections:
 
-![Warmup curve on Fedora 43 (EEVDF): spring4-jvm vs quarkus3-jvm](/assets/images/posts/when-the-jit-cant-keep-up/warmup-tps-local-eevdf.webp)
+![Warmup curve on Fedora 43 (EEVDF): spring4-jvm vs quarkus3-jvm](warmup-tps-local-eevdf.webp)
 
 The peak throughput is different because, although clocked at the same speed, this is a different CPU architecture than the lab. The important comparison is the **shape of the curve**: spring4-jvm now reaches peak **during warmup** (\~110 seconds), while on CFS it was still at \~3,300 req/s after the full 2-minute warmup. Quarkus peaks at \~35 seconds instead of \~60.
 
 For comparison, here is the CFS C2 chart from earlier alongside the EEVDF one:
 
-![C2 thread CPU and wait on RHEL 9.6 (CFS): spring4-jvm vs quarkus3-jvm](/assets/images/posts/when-the-jit-cant-keep-up/c2-wait-baseline.webp)
+![C2 thread CPU and wait on RHEL 9.6 (CFS): spring4-jvm vs quarkus3-jvm](c2-wait-baseline.webp)
 
-![C2 thread CPU and wait on Fedora 43 (EEVDF): spring4-jvm vs quarkus3-jvm](/assets/images/posts/when-the-jit-cant-keep-up/c2-wait-local-eevdf.webp)
+![C2 thread CPU and wait on Fedora 43 (EEVDF): spring4-jvm vs quarkus3-jvm](c2-wait-local-eevdf.webp)
 
 On EEVDF, C2 threads get significantly more CPU time (green) during warmup. **The EEVDF scheduler gives C2 threads more CPU time under contention.** It does not eliminate the problem, but it reduces the severity.
 

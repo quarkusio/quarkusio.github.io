@@ -6,7 +6,7 @@ This third article aims to clarify the differences between these two approaches,
 
 In essence, the most relevant difference between the two is that workflow patterns are programmatically orchestrated through handcrafted code paths, while agents autonomously decide their own processes and tool usage, maintaining control over how they execute tasks. This makes them more flexible and adaptable to various scenarios, but it also makes them less predictable and, in some cases, more prone to hallucinations.
 
-![AI Workflow Vs. Pure Agentic AI](/assets/images/posts/agentic/wrokflowVsAgents.webp)
+![AI Workflow Vs. Pure Agentic AI](wrokflowVsAgents.webp)
 *AI Workflow Vs. Pure Agentic AI*
 
 ## From Workflow to Agents
@@ -24,7 +24,7 @@ curl http://localhost:8080/expert/request/I%20broke%20my%20leg%20what%20should%2
 
 The resulting traces show the sequence of steps performed to fulfill the user request: first, the relatively fast, less than 2 seconds, classification phase conducted by the Router Agent, then the more expensive invocation of the selected expert service, which took almost 25 seconds to generate its answer.
 
-![Tracing routing workflow pattern execution](/assets/images/posts/agentic/routing-workflow-trace.webp)
+![Tracing routing workflow pattern execution](routing-workflow-trace.webp)
 
 In this example, we use the same model to classify and generate the response. However, it is possible to use specialized models for the classification and each experts. Now, let’s see how we can transform this workflow approach into a more agentic one.
 
@@ -90,7 +90,7 @@ On the other hand, the workflow approach is more predictable and easier to debug
 
 Finally, as evidenced by tracing of the agentic execution, its current implementation has a significant drawback: the overall time to fulfill the user request is significantly increased.
 
-![Tracing agentic routing execution](/assets/images/posts/agentic/routing-agentic-trace.webp)
+![Tracing agentic routing execution](routing-agentic-trace.webp)
 *Tracing agentic routing execution*
 
 This depends on how the agent uses the LLM expert as a tool: even though it has been explicitly required to forward the expert’s response as it is and without any modification, it seems to ignore this instruction. It can't avoid wasting significant time reprocessing the expert's answer before returning it. In other words, this is a side-effect of the fact that the agent is in complete control of the execution, and there is no way to forward this control to a different LLM, as it would be convenient in this case.

@@ -2,7 +2,7 @@
 
 [Apache Polaris](https://polaris.apache.org/), an open-source catalog for [Apache Iceberg](https://iceberg.apache.org/) has officially graduated to become a Top-Level Project (TLP), capping its incubation with a pivotal technical decision: adopting Quarkus as its cloud-native foundation. The fusion of an Iceberg catalog with Supersonic Subatomic Java delivers not only cloud-native efficiency and extensibility but also community collaboration, positioning Polaris as the leading solution for multi-engine data lakehouse architectures.
 
-![Quarkus + Polaris](/assets/images/posts/polaris/polaris-quarkus.webp)
+![Quarkus + Polaris](polaris-quarkus.webp)
 
 ---
 

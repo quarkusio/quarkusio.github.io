@@ -12,7 +12,7 @@ Here's what you can expect in 1.10.0 on the Quarkus side of things.
 
 While we had support for configuration profiles through property prefixing (eg. `%dev.name`), we now also support profile-aware files. We've added support for this, and many other features part of the MicroProfile 2.0 release.
 
-![Support for configuration profiles](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-config-profiles.gif)
+![Support for configuration profiles](quarkus-config-profiles.gif)
 
 ## Leave your JRE behind
 
@@ -39,7 +39,7 @@ In addition to making our life easier, it opens up the extension to more contrib
 
 We've added basic validation support for `@Bulkhead`, `@Timeout`, `@Asynchronous`, and `@Scheduled` annotations.
 
-![Asynchronous annotation validation support](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-asynchronous-validation.webp)
+![Asynchronous annotation validation support](quarkus-asynchronous-validation.webp)
 
 In the case of `@Scheduled`, we link the cron expression back to the application property definition, much like we do for the `name` member of `@ConfigProperty`. Such cases allow us to easily relate the Java source files to their Quarkus configuration file.
 
@@ -49,25 +49,25 @@ For our existing functionality, we wanted to cover more existing use cases, and 
 
 For example, when launching a Quarkus application, the code lens URL endpoints (enabled via. the `microprofile.tools.codeLens.urlCodeLensEnabled` setting) now supports `@ApplicationPath` and will take its value into account.
 
-![ApplicationPath annotation on a type declaration](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-applicationpath-annotation.webp)
+![ApplicationPath annotation on a type declaration](quarkus-applicationpath-annotation.webp)
 
 In this example, the `@ApplicationPath` is set to `/api`, and the code on the method declaration (below) takes that into account when generating the URL.
 
-![Code lens on method declaration respects the value of ApplicationPath](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-applicationpath-codelens.webp)
+![Code lens on method declaration respects the value of ApplicationPath](quarkus-applicationpath-codelens.webp)
 
 In other annotations, like `@Retry`, we've taken the time to really warn users about usage that, while technically permitted, might be undesired.
 
-![Retry annotation validation support](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-retry-delay-exceeds-duration.webp)
+![Retry annotation validation support](quarkus-retry-delay-exceeds-duration.webp)
 
 In this example, the delay between retrying the method, and the maximum duration in which to attempt a retry are the same. This would imply these settings are not being used as intended. When member values like `jitter` & `jitterDelayUnit` are used to add more complexity, these warnings can serve as a good indication of improperly configured values.
 
 For the `@ConfigProperty` annotation, we now validate the `defaultValue` member against the field declaration for some added safety.
 
-![Validation for ConfigProperty defaultValue](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-configproperty-defaultvalue-validation.webp)
+![Validation for ConfigProperty defaultValue](quarkus-configproperty-defaultvalue-validation.webp)
 
 If you don't use a `defaultValue`, and your property isn't defined in the application properties, we have a code action to auto-generate it as well.
 
-![Code action defaultValue](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-configproperty-defaultvalue-codeaction.gif)
+![Code action defaultValue](quarkus-configproperty-defaultvalue-codeaction.gif)
 
 ## Completions too !
 
@@ -75,11 +75,11 @@ At the end of the day, everyone wants to spend less time trying to hunt down som
 
 If you're using the `@CacheResult` annotation on a method in your Java sources, we automatically suggest the settings available to configure it from your configuration file. It's also fairly reactive to changes so you'll always know if something has gone wrong.
 
-![Completion support for CacheResult](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-cacheresult-completion.gif)
+![Completion support for CacheResult](quarkus-cacheresult-completion.gif)
 
 `@ConfigMapping` is now also supported with some basic validation as well as completions for the application properties.
 
-![Completion support for ConfigMapping](/assets/images/posts/quarkus-vs-code-1.10.0/quarkus-configmapping-completion.gif)
+![Completion support for ConfigMapping](quarkus-configmapping-completion.gif)
 
 We hope you’ll give our VS Code extension a try and look forward to getting feedback. A huge thanks goes out to the many contributors on [redhat-developer/vscode-quarkus](https://github.com/redhat-developer/vscode-quarkus), [redhat-developer/vscode-microprofile](https://github.com/redhat-developer/vscode-microprofile), [redhat-developer/quarkus-ls](https://github.com/redhat-developer/quarkus-ls), [eclipse/lsp4mp](https://github.com/eclipse/lsp4mp), [redhat-developer/vscode-java](https://github.com/redhat-developer/vscode-java), and [eclipse/eclipse.jdt.ls](https://github.com/eclipse/eclipse.jdt.ls), who have helped get the project to where it is today. Stay tuned for our post on the new Qute features that have been added.
 

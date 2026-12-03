@@ -47,7 +47,7 @@ It generates a story draft on a topic provided by the user. In contrast, two mor
 
 It is also worth to be noted that all these three AI services are intended to be used through one-shot calls in a completely stateless way, so they are configured to not have any [chat memory](https://docs.langchain4j.dev/tutorials/chat-memory/). Regardless of this configuration, each AI service has its own chat memory, confined to the single service, and this is why it is necessary to explicitly pass to each of them the output produced by the former LLM in the chain.
 
-![Prompt chaining pattern](/assets/images/posts/agentic/chaining-pattern.webp)
+![Prompt chaining pattern](chaining-pattern.webp)
 *Prompt chaining pattern*
 
 In this case, it is pretty straightforward to expose this service through a [HTTP endpoint](https://github.com/mariofusco/quarkus-agentic-ai/blob/main/src/main/java/org/agenticai/promptchaining/WriterResource.java) that invokes these AI services one after the other, making the editors rewrite or refine the content produced by the first creative writer:
@@ -79,7 +79,7 @@ curl http://localhost:8080/write/topic/dogs/style/drama/audience/kids
 
 As an example, it generates a result like [this](https://github.com/mariofusco/quarkus-agentic-ai/blob/main/text/dogs-novel.txt). Since this project integrates the observability capabilities provided by Quarkus out-of-the-box, it is also possible to look at the tracing of the flow of invocations performed to fulfill this request, which, of course, puts in evidence of the sequential nature of this pattern.
 
-![Tracing sequential execution of the prompt chaining pattern](/assets/images/posts/agentic/chaining-trace.webp)
+![Tracing sequential execution of the prompt chaining pattern](chaining-trace.webp)
 *Tracing sequential execution of the prompt chaining pattern*
 
 <a id="parallelization"></a>
@@ -127,7 +127,7 @@ public interface MovieExpert {
 
 The [second one](https://github.com/mariofusco/quarkus-agentic-ai/blob/main/src/main/java/org/agenticai/parallelization/FoodExpert.java), with a very similar implementation is asked to provide three meals. When these LLM calls are complete, the results (3 lists of 3 items each) are aggregated to create a list of 3 fantastic evening plans with a suggested movie and meal each.
 
-![The parallelization pattern](/assets/images/posts/agentic/parallel-pattern.webp)
+![The parallelization pattern](parallel-pattern.webp)
 *The parallelization pattern*
 
 For instance asking that endpoint to provide evening plans for a romantic mood:
@@ -148,7 +148,7 @@ The outcome is something like:
 
 In this case, the tracing of the flow of invocations performed to fulfill this request shows, as expected, that the two LLM invocations are performed in parallel.
 
-![Tracing parallel LLMs invocation](/assets/images/posts/agentic/parallel-trace.webp)
+![Tracing parallel LLMs invocation](parallel-trace.webp)
 *Tracing parallel LLMs invocation*
 
 <a id="routing"></a>

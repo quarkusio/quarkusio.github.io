@@ -20,7 +20,7 @@ Our chatbot application is composed of four main components:
 
 The following picture illustrates the high-level architecture:
 
-![Architecture of the application](/assets/images/posts/llms/chatbot-architecture.webp)
+![Architecture of the application](chatbot-architecture.webp)
 
 ## A simple explanation of the RAG pattern
 
@@ -33,7 +33,7 @@ The RAG pattern operates in two main steps:
 
 The following image gives a high-level overview of the *traditional* RAG pattern:
 
-![The traditional RAG pattern](/assets/images/posts/llms/traditional-rag-pattern.webp)
+![The traditional RAG pattern](traditional-rag-pattern.webp)
 
 There are more advanced version of the RAG pattern, but let's stick to the basics for this application.
 
@@ -229,7 +229,7 @@ This command starts the Quarkus application in development mode. Ensure you have
 
 Once the application is up and running, open your browser and navigate to <http://localhost:8080>. You should see the chatbot interface, where you can start chatting with Mona:
 
-![The Mon chatbot](/assets/images/posts/llms/mona-screenshot.webp)
+![The Mon chatbot](mona-screenshot.webp)
 
 ## Summary
 

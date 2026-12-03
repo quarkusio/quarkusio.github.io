@@ -59,7 +59,7 @@ The AOT cache is exactly that: a cache. If a class is not present in the cache, 
 
 Project Leyden reduces startup time by optimizing class loading and linking. It reduces warmup time by providing the JVM with profiling information, and will reduce it even further once compiled code itself is stored in the cache.
 
-![How Leyden works](/assets/images/posts/leyden-2/leyden.webp)
+![How Leyden works](leyden.webp)
 *How Leyden works*
 
 That said, Project Leyden is not magic either. In its current form:
@@ -288,7 +288,7 @@ Startup time is greatly improved by Leyden, both for small and very large applic
 
 Let's pause for a moment. **We were able to start a Quarkus REST application in the JVM in just `80 ms`**.
 
-![Starting fast](/assets/images/posts/leyden-2/quarkus-startup.webp)
+![Starting fast](quarkus-startup.webp)
 *Quarkus starting fast!*
 
 Granted, it's a simple REST application with a single endpoint, but it still relies on a full-featured REST implementation. And it runs in the JVM.

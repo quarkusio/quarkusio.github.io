@@ -4,7 +4,7 @@
 
 Quarkus applications typically expose functionalities through API endpoints; here, we discuss how to easily consume those APIs and provide a smooth experience for our beloved users. While HTTP calls are easy to perform in any programming language and environment, when API complexity increases, and the number of available endpoints becomes uncountable, the need for better tools becomes apparent.
 
-![API monster](/assets/images/posts/kiota/api_monster.webp)
+![API monster](api_monster.webp)
 
 ### Developer Experience Wishlist:
 
@@ -125,7 +125,7 @@ client.
 
 striking ``.`` after client, the code completion of your IDE kicks in and provide you a beautiful, fully typed, builder pattern matching the endopoint descriptions provided in the OpenAPI specification.
 
-![Code Completion](/assets/images/posts/kiota/completion.webp)
+![Code Completion](completion.webp)
 
 For example an endpoint definition like [this one](https://github.com/Apicurio/apicurio-registry/blob/6882af10e9de8e1d245006db01f039b1fbf6355a/common/src/main/resources/META-INF/openapi-v2.json#L668) nicely unroll in Java as:
 

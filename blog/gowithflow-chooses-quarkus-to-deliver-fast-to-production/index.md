@@ -1,8 +1,6 @@
 # GoWithFlow chooses Quarkus to deliver fast to production with minimal risk
 
-# GoWithFlow chooses Quarkus to deliver fast to production with minimal risk
-
-![GoWithFlow logo](/assets/images/posts/quarkus-user-stories/gowithflow/Flow_id.webp)
+![GoWithFlow logo](Flow_id.webp)
 
 GoWithFlow, a recent startup based out of Portugal, a spin-off from [CEiiA](https://www.ceiia.com/) with [Galp](https://www.galp.com/corp/en/) as a majority shareholder, provides integrated mobility solutions that can both provision end-to-end services to new mobility operators (eg. running a scooter-sharing network, managing an EV charging network, managing a fleet), but also gather data from other mobility operators, e.g.car-sharing operators, public transportation, etc, and thus provide a single access to mobility within a city. They consolidate all this data for consumption by citizens via their mobile phone apps that can help them locate the closest shared vehicle, or the most optimal way to get from point A to point B using multiple transportation options, for example.
 

@@ -1,6 +1,6 @@
 # Revolutionising Telecom Microservice - Modernising JDiameter with Quarkus
 
-![quarkus jdiameter intro](/assets/images/posts/quarkus-jdiameter-intro/quarkus-jdiameter-intro.webp)
+![quarkus jdiameter intro](quarkus-jdiameter-intro.webp)
 
 ,align="center"\]
 

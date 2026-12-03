@@ -4,7 +4,7 @@ Building a multi-agent system can involve using different languages to meet spec
 
 In this post, we'll see how to create a multi-agent system, where agents written in Java, Python, and TypeScript work together to accomplish a goal: content creation. The multi-agent system uses A2A for communication between the AI agents.
 
-![ContentCreationDiagram](/assets/images/posts/quarkus-a2a-multi-agent-content-creation/ContentCreationDiagram.webp)
+![ContentCreationDiagram](ContentCreationDiagram.webp)
 
 ## Content Creation Sample
 
@@ -142,13 +142,13 @@ Try asking questions like:
 - Create a short, concise LinkedIn post about getting started with the Agent2Agent protocol
 - Create a short, upbeat X post about Quarkus LangChain4j
 
-![UI](/assets/images/posts/quarkus-a2a-multi-agent-content-creation/UI.webp)
+![UI](UI.webp)
 
 ### Swap Out an Agent
 
 One of the most powerful features of the A2A protocol is its interoperability. Let's see this in action by swapping out the TypeScript-based `Content Editor` agent for an equivalent agent written in Java.
 
-![ContentCreationSwapped](/assets/images/posts/quarkus-a2a-multi-agent-content-creation/ContentCreationSwapped.webp)
+![ContentCreationSwapped](ContentCreationSwapped.webp)
 
 #### Stop the TypeScript Content Editor Agent and Host Agent
 

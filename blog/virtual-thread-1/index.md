@@ -12,7 +12,7 @@ In Java 1.3, released in 2000, Java made a big step forward and started integrat
 
 When you use a Java application framework, you rarely create threads yourself. It is done for you by the framework. For example, when your application receives an HTTP request, the framework creates or reuses a platform thread (and so an OS thread) and executes the processing on that thread. The whole processing runs on this thread, and the thread cannot be reused until the processing completes (so the response is sent back). When the processing executes a blocking I/O operation, like calling another service, writing to the file system, or interacting with a database, the thread is blocked, waiting for the response. As mentioned above, the OS thread is also blocked while waiting. When this response is received, the processing continues:
 
-![Threads involved with the imperative model](/assets/images/posts/virtual-threads/imperative-model.webp)
+![Threads involved with the imperative model](imperative-model.webp)
 
 This model has the advantage of being simple to program with. The code follows an imperative model. The code is executed sequentially. It's simple to write, simple to reason about. For example, the following snippet shows how you receive an HTTP request, call another HTTP service, and return a response with Quarkus. It follows the sequence diagram from above.
 
@@ -42,7 +42,7 @@ But there is a limit to that imperative model. You can only handle *n* requests 
 
 The reactive movement proposed an alternative model to work around that issue. It promotes the usage of non-blocking I/O and asynchronous development models to use resources (CPU and memory) more efficiently. With the reactive model, **a single thread can handle multiple concurrent requests**. So, instead of having a large pool of threads, you have a minimum number of threads (generally equal to the number of CPU cores). This small amount of threads, often named event loops, handles all your requests. When a request is received, it calls the processing code on one of these threads. When the processing needs to execute an I/O operation, instead of using blocking I/O, it schedules the operations and passes a **continuation**. This continuation is the code to be invoked when the I/O completes, so basically, the rest of the processing:
 
-![Thread involved with the reactive model](/assets/images/posts/virtual-threads/reactive-model.webp)
+![Thread involved with the reactive model](reactive-model.webp)
 
 The reactive model is highly efficient, but there is a catch. As mentioned, you need to write your code as a chain of continuations. While there are multiple approaches, such as callbacks, futures, reactive programming, or co-routines, it makes the code harder to reason about. The code must be structured in a way that may not be natural for every developer. That limits the adoption of this solution. Also, the code can not only block during I/O operation; it must not execute lengthy processing (what we call monopolization). The model's efficiency comes from the ability to process many requests concurrently. If the thread is used for a long time, it does not allow the other requests to be processed, and, as for the imperative model, you start piling up requests.
 
@@ -124,7 +124,7 @@ public class VirtualThreadApp {
 
 It's the code from the first snippet (the imperative one), but its execution model is closer to the reactive one:
 
-![Threads involved with virtual threads](/assets/images/posts/virtual-threads/virtual-thread-model-2.webp)
+![Threads involved with virtual threads](virtual-thread-model-2.webp)
 
 For every request, a virtual thread is created. When a carrier thread is idle, the virtual thread is mounted on that carrier thread and executed. When the virtual thread needs to execute the I/O (the call to the remote service), it only blocks the virtual thread. The carrier thread is released, and can mount another virtual thread (like the one handling the second request while the I/O from the first one is pending). When the I/O completes, a carrier thread (not necessarily the same one) restores the blocked virtual thread and continues its execution until the response is ready to be sent back to the client. The code snippet works as described because the Quarkus REST client is virtual-thread-friendly; we will see exceptions in the next section.
 
@@ -170,7 +170,7 @@ Unfortunately, as of today, lots of Java libraries are pinning the carrier threa
 
 As for the reactive model, if the virtual thread executes intensive and long computation, it monopolizes that carrier. The virtual thread scheduler is not preemptive. So it cannot interrupt a running thread. It needs to wait for an I/O or the completion of the computation. Until then, this carrier thread cannot execute other virtual threads:
 
-![Monopolization of the carrier thread](/assets/images/posts/virtual-threads/monopolization.webp)
+![Monopolization of the carrier thread](monopolization.webp)
 
 Using a dedicated platform thread pool might be wiser when executing long computations.
 

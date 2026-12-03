@@ -10,7 +10,7 @@ If you have a REST scenario well suited to run *purely on the IO thread*, add a 
 
 We ran this low-work REST + validation competitor-written microbenchmark which features no blocking operation, just returning static data. When using Quarkus Reactive Routes to run Quarkus *purely on the IO thread*, **we observed 2.6x times the requests/sec and 30% less memory usage (RSS)** than running with Quarkus RESTEasy (which mixes IO thread and worker thread). But that’s on a microbenchmark purpose built to this specific scenario (more on that later).
 
-![throughput](/assets/images/posts/iothread-benchmark/throughput.webp)
+![throughput](throughput.webp)
 
 ## More interesting read
 
@@ -73,7 +73,7 @@ You can find code and how to reproduce the microbenchmark [here on GitHub](https
 | Max Throughput (req/sec) | 46,172.2 | 123,520.4 | 267.5% |
 | Max Req/Sec/MB | 332.7 | 1,262.1 | 379.4% |
 
-![throughput percentile](/assets/images/posts/iothread-benchmark/throughput-percentile.webp)
+![throughput percentile](throughput-percentile.webp)
 
 **In a fair comparison (purely remaining on the IO thread - no dispatch), Quarkus more than double its throughput.**
 
@@ -81,7 +81,7 @@ As the generated load tends towards the maximum throughput of the system under t
 
 By the way, in the competitor microbenchmark Quarkus is shown as consuming more RSS (more RAM).This is also explained by the worker thread pool being operated whereas the competitor did not have a worker thread pool. The Quarkus Reactive Routes solution (on a pure IO event run) shows a 30% RSS usage reduction.
 
-![rss](/assets/images/posts/iothread-benchmark/rss.webp)
+![rss](rss.webp)
 
 In this graph, the lower, the better. We see that the pure IO thread solution manages to increase throughput with little to no change to the memory usage (RSS), that's very good!
 

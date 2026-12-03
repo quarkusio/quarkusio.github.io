@@ -18,7 +18,7 @@ We know that many users are still using Java 11 and we are not forcing you to mo
 
 That said - the [usage data development builds](https://quarkus.io/usage/) in the last 30 days shows less than 8% using Java 11 for Quarkus Development.
 
-![javaversions used by 32plus](/assets/images/posts/javaversions-used-by-32plus.webp)
+![javaversions used by 32plus](javaversions-used-by-32plus.webp)
 
 We expect the Java 11 number to be higher in production but the trend is clear - Java 11 usage is low and declining.
 

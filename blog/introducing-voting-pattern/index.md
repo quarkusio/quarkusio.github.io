@@ -237,7 +237,7 @@ Making the `StoryEvaluator` interface extend the `MonitoredAgent` interface allo
 
 Giving a look at the topology of this agentic system clearly shows how the three patterns are nested: at the top, a sequential planner first invokes the `CreativeWriter` and then enters the review loop. Inside the loop, the `VotingPlanner` fans out to the three critics in parallel, collects and aggregates their results, and then the `StoryEditor` rewrites the story. The loop continues until the average score reaches 8.5 or five iterations have been completed.
 
-![The topology of the voting-based story evaluation system](/assets/images/posts/agentic/voting-topology.webp)
+![The topology of the voting-based story evaluation system](voting-topology.webp)
 *The topology of the voting-based story evaluation system*
 
 We can try to put this agentic system at work, for instance asking it to generare a story on the topic of "a lonely robot finding friendship" and see how it iteratively refines the story based on the critics' feedback, finally producing a result like this:
@@ -248,7 +248,7 @@ In the forgotten corner of a dust-choked factory that hummed with dying motors a
 
 The execution history of this sample run illustrates the sequence of agents invoked to fulfill the request.
 
-![A sample execution of the voting-based story evaluation system](/assets/images/posts/agentic/voting-execution.webp)
+![A sample execution of the voting-based story evaluation system](voting-execution.webp)
 *A sample execution of the voting-based story evaluation system*
 
 The parallel execution of the three critics is clearly visible in the Gantt-like chart: in each iteration of the review loop they run concurrently, and only after all three have completed does the editor receive the aggregated critique and produce an improved version of the story.

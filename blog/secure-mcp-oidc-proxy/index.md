@@ -13,7 +13,7 @@ In the [Use MCP OAuth2 Flow to access Quarkus MCP Server](https://quarkus.io/blo
 
 The demo flow diagram in this section is very similar to the one from the [Use MCP OAuth2 Flow to access Quarkus MCP Server](https://quarkus.io/blog/secure-mcp-server-oauth2/#demo-flow-diagram) blog post. It shows how [MCP Inspector](https://github.com/modelcontextprotocol/inspector) can use [OAuth2 Dynamic Client Registration](https://datatracker.ietf.org/doc/html/rfc7591) instead of requiring that an OAuth2 Client is pre-registered, and with the [Quarkus OIDC Proxy](https://github.com/quarkiverse/quarkus-oidc-proxy) interposing between MCP Client and Keycloak.
 
-![Demo Flow Diagram](/assets/images/posts/secure_mcp_oidc_proxy/demo_flow_diagram.webp)
+![Demo Flow Diagram](demo_flow_diagram.webp)
 
 When [OAuth2 Dynamic Client Registration](https://datatracker.ietf.org/doc/html/rfc7591) is used, MCP Client such as [MCP Inspector](https://github.com/modelcontextprotocol/inspector) requires configuring an MCP *Streamable HTTP* endpoint URL only.
 
@@ -142,17 +142,17 @@ The Keycloak configuration has already been prepared in the `quarkus-mcp-realm.j
 
 Let's have a closer look. Please go to `http://localhost:8080/q/dev-ui` and select an `OpenId Connect` card:
 
-![Keycloak Admin](/assets/images/posts/secure_mcp_oidc_proxy/devui_oidc_card.webp)
+![Keycloak Admin](devui_oidc_card.webp)
 
 Click on `Keycloak Admin`, login as `admin:admin` and check the `quarkus-mcp-realm` realm configuration.
 
 The `quarkus-mcp-realm` has only Keycloak specific clients registered that are required to support various Keycloak realm operations, it has no custom clients registered. This realm has a single user, `alice` with a password `alice`. It also has a custom `quarkus-mcp-server` client scope with an audience mapping:
 
-![Keycloak quarkus-mcp-server client scope](/assets/images/posts/secure_mcp_oidc_proxy/quarkus_mcp_server_client_scope.webp)
+![Keycloak quarkus-mcp-server client scope](quarkus_mcp_server_client_scope.webp)
 
 The `quarkus-mcp-server` scope has an audience mapping:
 
-![Keycloak quarkus-mcp-server audience mapping](/assets/images/posts/secure_mcp_oidc_proxy/quarkus_mcp_server_audience.webp)
+![Keycloak quarkus-mcp-server audience mapping](quarkus_mcp_server_audience.webp)
 
 The `quarkus-mcp-realm` realm have the `quarkus-mcp-server` client scope with the `quarkus-mcp-server` audience mapping to let users specify the `quarkus-mcp-server` scope in order to request the correct token audience when [MCP Inspector](https://github.com/modelcontextprotocol/inspector) initiates OAuth2 Flow.
 
@@ -167,7 +167,7 @@ Now let's start the MCP server in dev mode:
 mvn quarkus:dev
 ```
 
-![MCP server dev mode](/assets/images/posts/secure_mcp_oidc_proxy/quarkus_mcp_server_dev_mode.webp)
+![MCP server dev mode](quarkus_mcp_server_dev_mode.webp)
 
 You can see that default *Streamable HTTP* and SSE endpoints are available at `http://localhost:8080/mcp` and `http://localhost:8080/mcp/sse` respectively.
 
@@ -181,7 +181,7 @@ npx @modelcontextprotocol/inspector@0.16.7
 > [!NOTE]
 > While [MCP Inspector](https://github.com/modelcontextprotocol/inspector) provides a very good OAuth2 Flow support, it is still a very active project and at the moment, you may observe [MCP Inspector](https://github.com/modelcontextprotocol/inspector) failing to connect to the OAuth2 provider in some versions. [MCP Inspector](https://github.com/modelcontextprotocol/inspector) v0.16.7 is currently recommended.
 
-![MCP Inspector Connect](/assets/images/posts/secure_mcp_oidc_proxy/mcp_inspector_connect_view.webp)
+![MCP Inspector Connect](mcp_inspector_connect_view.webp)
 
 As you can see, no pre-configured OAuth2 Client ID is set.
 
@@ -198,17 +198,17 @@ Please keep your browser's `Developer Tools`'s `Network` tab open if you would l
 
 We are now going to use the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)'s `Guided OAuth Flow` to register an OAuth2 Client, login a user and acquire tokens.
 
-![MCP Inspector OAuth2 Settings](/assets/images/posts/secure_mcp_oidc_proxy/mcp_inspector_oauth2_settings.webp)
+![MCP Inspector OAuth2 Settings](mcp_inspector_oauth2_settings.webp)
 
 Click on `Open Auth Settings` which you can find opposite the Connection settings that you saw in the [Step 2: Start the MCP Inspector](#start-mcp-inspector) section, and click on the `Guided OAuth2 Flow`:
 
-![MCP Inspector OAuth2 Settings Progress](/assets/images/posts/secure_mcp_oidc_proxy/mcp_inspector_oauth2_flow_progress.webp)
+![MCP Inspector OAuth2 Settings Progress](mcp_inspector_oauth2_flow_progress.webp)
 
 The `Guided OAuth2 Flow` may not be highlighted after you select it but [MCP Inspector](https://github.com/modelcontextprotocol/inspector) will run it once you press `Continue`.
 
 Press `Continue` to do the `Metadata Discovery`:
 
-![OAuth2 Metadata Discovered](/assets/images/posts/secure_mcp_oidc_proxy/oauth2_metadata_discovered.webp)
+![OAuth2 Metadata Discovered](oauth2_metadata_discovered.webp)
 
 As you can see, [MCP Inspector](https://github.com/modelcontextprotocol/inspector) discovers the MCP Server's [OAuth2 Protected Resource Metadata](https://datatracker.ietf.org/doc/html/rfc9728) first, finds out the [OIDC Proxy](https://github.com/quarkiverse/quarkus-oidc-proxy)'s URL, and uses it to fetch the the OIDC Proxy's metadata. As mentioned in the [Demo MCP OAuth2 Flow Diagram](#demo-flow-diagram) section, [OIDC Proxy](https://github.com/quarkiverse/quarkus-oidc-proxy) provides its metadata by discovering Keycloak's metadata and replacing Keycloak-specific URLs with its own proxy-managed URLs, but does not transform other Keycloak metadata.
 
@@ -216,13 +216,13 @@ The next step is the `Client Registration`, press `Continue`.
 
 [MCP Inspector](https://github.com/modelcontextprotocol/inspector) posts a client registration request that you can see in the browser's developer tools:
 
-![OAuth2 Client Registration Request](/assets/images/posts/secure_mcp_oidc_proxy/oauth2_client_registration_request.webp)
+![OAuth2 Client Registration Request](oauth2_client_registration_request.webp)
 
 Note that the `token_endpoint_auth_method` property is set to `none` - this is how a `public` OAuth2 Client is registered, since managing confidential OAuth2 Clients that have secrets is harder for Single-page application (SPA) such as [MCP Inspector](https://github.com/modelcontextprotocol/inspector).
 
 The `Client Registration` succeeds:
 
-![OAuth2 Client Registration Response](/assets/images/posts/secure_mcp_oidc_proxy/oauth2_reg_client_response.webp)
+![OAuth2 Client Registration Response](oauth2_reg_client_response.webp)
 
 > [!NOTE]
 > The `client_id` is a dynamically generated value. You will see a different `client_id` when you work with this blog post.
@@ -242,11 +242,11 @@ OK, let's update the registered client in Keycloak.
 
 Login to Keycloak as described in the [Keycloak Configuration](#keycloak-configuration) section, select the `quarkus-mcp-realm` in `Manage Realms` and the registered client in this realm's `Clients`:
 
-![Keycloak Registered Client](/assets/images/posts/secure_mcp_oidc_proxy/keycloak_reg_client_dashboard.webp)
+![Keycloak Registered Client](keycloak_reg_client_dashboard.webp)
 
 Click on its `Client Scopes` tab, and add `profile` and `quarkus-mcp-server` scopes as `Default` scopes:
 
-![Add Scopes Registered Client](/assets/images/posts/secure_mcp_oidc_proxy/add_scopes_to_registered_client.webp)
+![Add Scopes Registered Client](add_scopes_to_registered_client.webp)
 
 Usually, these scopes should be optional for them to be requested at the authorization code flow login time, but in this case we set them as default scopes since the registered client is currently not aware of such scopes at the registration and login times due to the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)'s limitation described above in this section.
 
@@ -256,35 +256,35 @@ Let's go back to the [MCP Inspector](https://github.com/modelcontextprotocol/ins
 
 Press `Continue` to begin the `Preparing Authorization` step and you will see an `Authorization URL` displayed:
 
-![OAuth2 Prepare Authorization](/assets/images/posts/secure_mcp_oidc_proxy/oauth2_prepare_authorization.webp)
+![OAuth2 Prepare Authorization](oauth2_prepare_authorization.webp)
 
 Click on it using the provided button on the right, and you will be redirected to Keycloak, via [OIDC Proxy](https://github.com/quarkiverse/quarkus-oidc-proxy), to login:
 
-![Keycloak Realm Login](/assets/images/posts/secure_mcp_oidc_proxy/keycloak_realm_login.webp)
+![Keycloak Realm Login](keycloak_realm_login.webp)
 
 Login as `alice:alice`, and now Keycloak will request you to give your consent to the registered MCP Inspector Client to access Quarkus MCP Server:
 
-![Keycloak Consent Screen](/assets/images/posts/secure_mcp_oidc_proxy/keycloak_consent_screen.webp)
+![Keycloak Consent Screen](keycloak_consent_screen.webp)
 
 This is what using scopes during the client registration, and `quarkus-mcp-server` scope in particular, give you: a must have option to authorize the registered MCP client application to access the MCP Server on your behalf.
 
 Press `Yes`, Keycloak will redirect you back to the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)'s callback page in another tab that will display the authorization code:
 
-![Copy Authorization Code](/assets/images/posts/secure_mcp_oidc_proxy/copy_authorization_code.webp)
+![Copy Authorization Code](copy_authorization_code.webp)
 
 Copy and paste this code into the `Prepare Authorization` field in the `Guided OAuth Flow` view:
 
-![OAuth2 Prepare Authorization](/assets/images/posts/secure_mcp_oidc_proxy/oauth2_request_authorization.webp)
+![OAuth2 Prepare Authorization](oauth2_request_authorization.webp)
 
 Press `Continue`. [MCP Inspector](https://github.com/modelcontextprotocol/inspector) now successfully acquires the tokens:
 
-![OAuth2 Get Tokens](/assets/images/posts/secure_mcp_oidc_proxy/token_request_response.webp)
+![OAuth2 Get Tokens](token_request_response.webp)
 
 As you can see, 3 tokens, the access and refresh tokens but also the ID token are returned. [MCP Inspector](https://github.com/modelcontextprotocol/inspector) does not really need the ID token, it only needs an access token in order to be able to access the MCP server, and optionally, the refresh token to get another access token when the current one expires. We'll have a look at how to drop the ID token in the [Encrypt access and refresh tokens and drop ID token](#use-oidc-proxy-to-encrypt-tokens) section.
 
 Copy the access token from the provided JSON data and paste it into [jwt.io](https://www.jwt.io/):
 
-![OAuth2 Access Token Claims](/assets/images/posts/secure_mcp_oidc_proxy/access_token_claims.webp)
+![OAuth2 Access Token Claims](access_token_claims.webp)
 
 It contains a required `quarkus-mcp-server` audience, exactly what the [MCP Server expects](#mcp-server-configuration).
 
@@ -292,11 +292,11 @@ Now you are ready to press `Connect` in the Connection view that you saw in the 
 
 At this point, the access token is already available, so [MCP Inspector](https://github.com/modelcontextprotocol/inspector) uses this token to let you select and run the `user-name-provider` tool:
 
-![User Name Provider Call](/assets/images/posts/secure_mcp_oidc_proxy/username_provider_call.webp)
+![User Name Provider Call](username_provider_call.webp)
 
 Now press `Disconnect` first, and then `Clear OAuth State`:
 
-![Disconnect and clear OAuth2 state](/assets/images/posts/secure_mcp_oidc_proxy/disconnect_clear_oauth2_state.webp)
+![Disconnect and clear OAuth2 state](disconnect_clear_oauth2_state.webp)
 
 But keep the [MCP server running](#start-mcp-server), do not stop it.
 
@@ -363,11 +363,11 @@ Save the updated configuration, Quarkus MCP Server will notice them in dev mode.
 
 Now please go back to the [Step 3: Use MCP Inspector to register OAuth2 Client and access MCP Server](#use-mcp-inspector-to-access-mcp-server) section and repeat the same steps, including updating another registered client in Keycloak. Once you completed the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)'s `Guided OAuth Flow`, check the returned tokens:
 
-![Token response without the ID token](/assets/images/posts/secure_mcp_oidc_proxy/token_request_response_without_idtoken.webp)
+![Token response without the ID token](token_request_response_without_idtoken.webp)
 
 As you can see an ID token is no longer returned. Now copy the access token value. [jwt.io](https://www.jwt.io/) no longer accepts encrypted JWT tokens, but you can find another JWT decoder online such as [FusionAuth JWT Decoder](https://fusionauth.io/dev-tools/jwt-decoder). Paste the access token - the actual claims are encrypted but it can still show the JWT headers:
 
-![Encrypted access token](/assets/images/posts/secure_mcp_oidc_proxy/oauth2_encrypted_access_token.webp)
+![Encrypted access token](oauth2_encrypted_access_token.webp)
 
 These are not signing but encryption algorithms. `RSA-OAEP` encrypts the generated content encryption key while `A256GCM` algorithm uses this key to encrypt claims.
 

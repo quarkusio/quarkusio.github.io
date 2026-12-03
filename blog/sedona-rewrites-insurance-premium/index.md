@@ -1,8 +1,6 @@
 # Sedona rewrites insurance premium actuarial engine using Quarkus
 
-# Sedona rewrites insurance premium actuarial engine using Quarkus
-
-![Sedona logo](/assets/images/posts/quarkus-user-stories/sedona/sedona-logo.webp)
+![Sedona logo](sedona-logo.webp)
 
 [Sedona](https://sedona.fr), founded in 1998 and headquartered in Paris, is a consulting and information technology services company with offices in 3 countries: France, Switzerland, and China. Sedona has 180 experts worldwide, with 40% of those based out of the Paris office.
 

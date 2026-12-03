@@ -2,7 +2,7 @@
 
 # Quarkus Superheroes to the Rescue!
 
-![Duke Superhero](/assets/images/posts/quarkus-superheroes-to-the-rescue/duke_superhero.webp)
+![Duke Superhero](duke_superhero.webp)
 
 Are you a developer building microservices? Do you struggle with developing and testing individual microservices that are part of a larger system? Do you want to learn about building REST-based and event-driven applications?
 
@@ -37,19 +37,19 @@ The initial version of the Quarkus Superheroes application was released in early
 
 A web-based user interface, shown in Figure 1, allows superheroes to fight against supervillains. Previous fight outcomes are also shown on this page.
 
-![Super Heroes UI](/assets/images/posts/quarkus-superheroes-to-the-rescue/fight_screen.webp)
+![Super Heroes UI](fight_screen.webp)
 *Super Heroes User Interface*
 
 An additional user interface, shown in Figure 2, displays previous fight statistics, including the percentage of wins for heroes vs. villains and the top 10 winners and the number of wins for each.
 
-![Event Statistics UI](/assets/images/posts/quarkus-superheroes-to-the-rescue/event_stats.webp)
+![Event Statistics UI](event_stats.webp)
 *Fight Statistics*
 
 ## Under the Cape!
 
 Figure 3 shows the overall architecture of the application.
 
-![Overall architecture](/assets/images/posts/quarkus-superheroes-to-the-rescue/application_architecture.webp)
+![Overall architecture](application_architecture.webp)
 *Overall Architecture*
 
 There are four Quarkus applications, each of which will be described further below, an [Angular^](http://angular.io/) application, and some backing services: [Prometheus^](https://prometheus.io), [PostgreSQL^](https://www.postgresql.org), [Apache Kafka^](https://kafka.apache.org), and [Apicurio Schema Registry^](https://www.apicur.io/registry).

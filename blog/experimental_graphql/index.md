@@ -1,7 +1,5 @@
 # Experimental GraphQL
 
-# Experimental GraphQL
-
 This blog post is a follow up on the initial introductory post, [Supersonic Subatomic GraphQL](/blog/supersonic-subatomic-graphql/), and here we will explore more features, some that is experimental, that we hope to eventually move to the MicroProfile GraphQL Specification (based on your feedback !)
 
 We will look at the following:
@@ -50,7 +48,7 @@ public class PersonEndpoint {
 
 A Person is a basic POJO, that can have multiple relationships, that in turn has a Person. So making a call to the database to get a person, can end up retuning more people, depending on the number of relationships. In our example, we have Person 1 that has a `Spouse`, Person 2.
 
-![classdiagramm](/assets/images/posts/experimental-graphql/PersonClassDiagram.webp)
+![classdiagramm](PersonClassDiagram.webp)
 
 Now let's assume that `PersonService` makes a call to a database or some other storage to get the data. We can now inject the context object to get details on the request, and optimise our call:
 
@@ -272,7 +270,7 @@ Let's say this person is traveling to London, you can now do something like this
 
 At the moment the person and weather query will execute sequentially, and there is no real reason that this should be the case. We can get the weather at the same time that we get the person.
 
-![async1](/assets/images/posts/experimental-graphql/async1.webp)
+![async1](async1.webp)
 
 Let's change the java code:
 
@@ -323,7 +321,7 @@ Let's say this person actually wants to travel to London *and* New York, we can 
 
 We can now change the code to also fetch the exchange rates concurrently:
 
-![async2](/assets/images/posts/experimental-graphql/async2.webp)
+![async2](async2.webp)
 
 ```java
 public CompletableFuture<ExchangeRate> getExchangeRate(@Source Person person, CurencyCode against){
@@ -335,7 +333,7 @@ public CompletableFuture<ExchangeRate> getExchangeRate(@Source Person person, Cu
 
 If you want to get ALL people, and you are including a field (like `exchangeRate`) with a `Source` method, it means that for every person, we will call the `getExchangeRate` method. Depending on the number of people, that could be a lot of calls. So you might rather want to do a batch source method.
 
-![batch](/assets/images/posts/experimental-graphql/batch.webp)
+![batch](batch.webp)
 
 This will allow you to get all the people in one method and do one call to get their exchange rates.
 
@@ -459,7 +457,7 @@ public GraphQLSchema.Builder beforeSchemaBuild(@Observes GraphQLSchema.Builder b
 
 ### While running a request
 
-![events](/assets/images/posts/experimental-graphql/events.webp)
+![events](events.webp)
 
 In this example request:
 

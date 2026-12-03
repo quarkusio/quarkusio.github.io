@@ -4,7 +4,7 @@ We are in the process of getting Quarkus 3 ready - with the last alpha, we got o
 
 On top of it all is a new and improved Dev UI!
 
-![newdevui](/assets/images/posts/3.0.0.alpha5/newdevui.webp)
+![newdevui](newdevui.webp)
 
 The list of highlights for this release is:
 

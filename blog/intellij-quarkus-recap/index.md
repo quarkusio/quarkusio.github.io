@@ -31,29 +31,29 @@ Although not directly useful to users in most cases, the new Language Server con
 
 The state of the servers is visible, stop and restart is available with a right-click, and you can enable different levels of tracing:
 
-![Language server configuration](/assets/images/posts/intellij-quarkus-tools-oct23/lsp-console-config.webp)
+![Language server configuration](lsp-console-config.webp)
 
 The communication details between the IDE and the language servers are seen in the "LSP consoles" pane. In `verbose` mode, the messages can be expanded for more details:
 
-![Language server traces](/assets/images/posts/intellij-quarkus-tools-oct23/lsp-console-traces.webp)
+![Language server traces](lsp-console-traces.webp)
 
 This feature has proven invaluable in assisting us in diagnosing performance issues with the extension. It will enable users to provide valuable troubleshooting information in case any issues arise.
 
 ### Language Servers preferences
 
-A preference page is now available, under `Preferences | Languages & Frameworks | Language Servers`, allowing power users to configure language servers debugging and tracing: ![Language servers preferences](/assets/images/posts/intellij-quarkus-tools-oct23/lsp-settings.webp)
+A preference page is now available, under `Preferences | Languages & Frameworks | Language Servers`, allowing power users to configure language servers debugging and tracing: ![Language servers preferences](lsp-settings.webp)
 
 ## Application properties support
 
 ### Completion improvements
 
-Properties completion in `application.properties` files now displays icons and documentation (provided `Preferences | Editor | General | Code Completion | Show the documentation popup` is enabled): ![Quarkus properties completion](/assets/images/posts/intellij-quarkus-tools-oct23/properties-completion.webp)
+Properties completion in `application.properties` files now displays icons and documentation (provided `Preferences | Editor | General | Code Completion | Show the documentation popup` is enabled): ![Quarkus properties completion](properties-completion.webp)
 
-Completion is also available for enum values: ![Quarkus properties enum completion](/assets/images/posts/intellij-quarkus-tools-oct23/properties-completion-enum.webp)
+Completion is also available for enum values: ![Quarkus properties enum completion](properties-completion-enum.webp)
 
 ### Inlay hints
 
-Properties using expression values are now resolved as inlay hints: ![Resolved property expression as inlay hint](/assets/images/posts/intellij-quarkus-tools-oct23/properties-inlay-hint.webp)
+Properties using expression values are now resolved as inlay hints: ![Resolved property expression as inlay hint](properties-inlay-hint.webp)
 
 Inlay hints can be disabled in `Preferences | Languages & Frameworks | MicroProfile | Properties`
 
@@ -63,7 +63,7 @@ Inlay hints can be disabled in `Preferences | Languages & Frameworks | MicroProf
 
 Vert.x reactive routes now show a clickable codelens, that will open the browser to the configured URL, similar to JAX-RS endpoints:
 
-![Reactive routes](/assets/images/posts/intellij-quarkus-tools-oct23/reactive-routes.webp)
+![Reactive routes](reactive-routes.webp)
 
 ## Qute improvements
 
@@ -73,7 +73,7 @@ We've spent significant effort on making the best Qute support around.
 
 The Qute parser has been rewritten to allow for proper syntax coloration:
 
-| ![Qute Syntax coloration - light theme](/assets/images/posts/intellij-quarkus-tools-oct23/qute-syntax-coloration-light.webp) | ![Qute Syntax coloration - dark theme](/assets/images/posts/intellij-quarkus-tools-oct23/qute-syntax-coloration-dark.webp) |
+| ![Qute Syntax coloration - light theme](qute-syntax-coloration-light.webp) | ![Qute Syntax coloration - dark theme](qute-syntax-coloration-dark.webp) |
 | --- | --- |
 
 Coloration settings are available at `Preferences | Editor | Color Scheme | Qute`.
@@ -82,9 +82,9 @@ Coloration settings are available at `Preferences | Editor | Color Scheme | Qute
 
 Editing Qute templates is now better than ever, with new brackets autoclose, improved HTML integration, new completion icons. In particular, the enhanced snippet completion, that behaves like IntelliJ's live templates, available for different Qute sections:
 
-![Qute snippet completion](/assets/images/posts/intellij-quarkus-tools-oct23/qute-completion-snippets.gif)
+![Qute snippet completion](qute-completion-snippets.gif)
 
-Section `{#}` completion now displays user tags contributed by dependencies, like Renarde or Web Bundler: ![Renarde tags completion](/assets/images/posts/intellij-quarkus-tools-oct23/qute-renarde-tags-completion.webp)
+Section `{#}` completion now displays user tags contributed by dependencies, like Renarde or Web Bundler: ![Renarde tags completion](qute-renarde-tags-completion.webp)
 
 ### Improved {#insert} and {#include} support
 
@@ -92,27 +92,27 @@ The `{#insert}` and `{#include}` sections can be used to specify the extended te
 
 ### Navigation between templates/code
 
-You can navigate by `Ctrl+click` (`Cmd+click` on Mac), from one template to another (referenced as user tags, via `{#include}` or `{#insert}`), or from a template definition from a java file to the actual file: ![Qute navigation](/assets/images/posts/intellij-quarkus-tools-oct23/qute-template-navigation.gif)
+You can navigate by `Ctrl+click` (`Cmd+click` on Mac), from one template to another (referenced as user tags, via `{#include}` or `{#insert}`), or from a template definition from a java file to the actual file: ![Qute navigation](qute-template-navigation.gif)
 
 ### New template fragment support
 
-Fragment sections define a part of the template that can be treated and rendered as a separate template. Support for fragments includes snippet completion, hover and validation. In a java class, you can navigate to a referenced `#fragment` via code lens and document link ![qute fragment support](/assets/images/posts/intellij-quarkus-tools-oct23/qute-fragment-support.gif)
+Fragment sections define a part of the template that can be treated and rendered as a separate template. Support for fragments includes snippet completion, hover and validation. In a java class, you can navigate to a referenced `#fragment` via code lens and document link ![qute fragment support](qute-fragment-support.gif)
 
 ### Renarde support
 
 Quarkus Tools now provides support for the [Renarde](https://docs.quarkiverse.io/quarkus-renarde/dev/index.html) web framework:
 
-- Public methods of sub-classes of a Renarde `Controller` automatically show a clickable codelens, even though they're lacking a HTTP method annotation, as they're treated as valid JAX-RS endpoints: ![Renarde endpoint codelens](/assets/images/posts/intellij-quarkus-tools-oct23/qute-renarde-codelens.webp)
+- Public methods of sub-classes of a Renarde `Controller` automatically show a clickable codelens, even though they're lacking a HTTP method annotation, as they're treated as valid JAX-RS endpoints: ![Renarde endpoint codelens](qute-renarde-codelens.webp)
 
-- Completion on the Renarde `uri` and `uriabs` namespaces lists available Renarde controllers: ![Renarde uri completion](/assets/images/posts/intellij-quarkus-tools-oct23/qute-renarde-completion.webp)
+- Completion on the Renarde `uri` and `uriabs` namespaces lists available Renarde controllers: ![Renarde uri completion](qute-renarde-completion.webp)
 
-- Quick-fix is available to add missing input fields to a `{#form}` section: ![Renarde form quickfix](/assets/images/posts/intellij-quarkus-tools-oct23/qute-renarde-form-quickfix.gif)
+- Quick-fix is available to add missing input fields to a `{#form}` section: ![Renarde form quickfix](qute-renarde-form-quickfix.gif)
 
 ### Type-Safe Message Bundles partial support
 
 We have introduced partial support for Qute type-safe message bundles. If you defined `@MessageBundle` classes in your code, you'll automatically get autocompletion for those messages in your Qute templates, with the messages rendered as inlay hints:
 
-![Message bundle support for Qute templates](/assets/images/posts/intellij-quarkus-tools-oct23/qute-message-bundles.webp)
+![Message bundle support for Qute templates](qute-message-bundles.webp)
 
 Rendering messages from properties files is not yet supported.
 
@@ -122,15 +122,15 @@ Rendering messages from properties files is not yet supported.
 
 Validation has been enhanced with the following features:
 
-- GraphQL `void` operations are now allowed in Quarkus 3.1 and higher and the correct placement of GraphQL directives is now checked: ![GraphQL directives placement validation](/assets/images/posts/intellij-quarkus-tools-oct23/java-validation-graphql-directives.webp)
+- GraphQL `void` operations are now allowed in Quarkus 3.1 and higher and the correct placement of GraphQL directives is now checked: ![GraphQL directives placement validation](java-validation-graphql-directives.webp)
 
-- Quarkus `BuildItem` subclasses are checked whether they're `final` or `abstract`: ![BuildItem validation](/assets/images/posts/intellij-quarkus-tools-oct23/java-builditem-validation.webp)
+- Quarkus `BuildItem` subclasses are checked whether they're `final` or `abstract`: ![BuildItem validation](java-builditem-validation.webp)
 
 ### Severity mappings
 
 We've tried to bind some Microprofile and Qute diagnostics reported by the language servers to IntelliJ's Inspections settings, as it felt more natural than having specialized preference pages. But, since this is a bit of a hack, the inspections settings are mostly ignored, except for a couple severity settings. The limitations are described in each inspection description:
 
-![Inspection severity mapping](/assets/images/posts/intellij-quarkus-tools-oct23/inspections-severity-mapping.webp)
+![Inspection severity mapping](inspections-severity-mapping.webp)
 
 In most cases:
 
@@ -144,19 +144,19 @@ We've introduced quick fixes that allow you to disable validation for certain er
 
 Unassigned `@ConfigProperty` properties (i.e not declared in `application.properties`) in java files, or unknown properties (seemingly unused) declared in `application.properties` can now be excluded from validation via a quick-fix, e.g:
 
-![Quick-fix to exclude property from validation](/assets/images/posts/intellij-quarkus-tools-oct23/exclusions-quickfix.webp)
+![Quick-fix to exclude property from validation](exclusions-quickfix.webp)
 
 You can then update those exclusions in `Preferences | Editor | Inspections | MicroProfile | Java files | Unassigned properties` or `Preferences | Editor | Inspections | MicroProfile | Properties files | Unassigned properties`
 
-![Inspections settings](/assets/images/posts/intellij-quarkus-tools-oct23/exclusions-settings.webp)
+![Inspections settings](exclusions-settings.webp)
 
 Similarly you can exclude a particular Qute template from validation, or its entire module
 
-![Exclude Qute template from validation](/assets/images/posts/intellij-quarkus-tools-oct23/exclude-qute-validation.webp)
+![Exclude Qute template from validation](exclude-qute-validation.webp)
 
 You can then head over to `Preferences | Editor | Inspections | Qute | Templates | Validation`,
 
-![Qute validation settings](/assets/images/posts/intellij-quarkus-tools-oct23/qute-validation-settings.webp)
+![Qute validation settings](qute-validation-settings.webp)
 
 ## Miscellaneous improvements
 

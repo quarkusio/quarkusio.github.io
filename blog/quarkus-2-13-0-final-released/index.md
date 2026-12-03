@@ -28,7 +28,7 @@ Quarkus 2.13.0.Final introduces a brand new Kafka Dev UI. It brings several exci
 
 Feedback and contributions are very welcome in this area.
 
-![kafka dev ui](/assets/images/posts/quarkus-2-13-0-final-released/kafka-dev-ui.webp)
+![kafka dev ui](kafka-dev-ui.webp)
 
 ## Full changelog
 

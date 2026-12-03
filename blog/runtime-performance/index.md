@@ -65,7 +65,7 @@ Comparing a native Quarkus application to Thorntail running on a JVM, the maximu
 
 {sp}
 
-![Throughput as a function of concurrent users](/assets/images/posts/performance/throughput.webp)
+![Throughput as a function of concurrent users](throughput.webp)
 
 {sp}
 
@@ -103,11 +103,11 @@ If we look at the Maximum response time; Thorntail took {thorntailMaxResponseTim
 
 {sp}
 
-![Mean Response Time as a function of concurrent users](/assets/images/posts/performance/meanLatency.webp)
+![Mean Response Time as a function of concurrent users](meanLatency.webp)
 
 {sp}
 
-![Mean Response Time as a function of concurrent users](/assets/images/posts/performance/maxLatency.webp)
+![Mean Response Time as a function of concurrent users](maxLatency.webp)
 
 {sp}
 

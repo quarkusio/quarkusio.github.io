@@ -83,7 +83,7 @@ JMS support in Quarkus is spread across several extensions, and all of them work
 
 Quarkus JMS sits on top of whichever `ConnectionFactory` you have, and handles session management, payload conversion and the listener lifecycle:
 
-![Quarkus JMS stack: three APIs on a shared runtime, optional pooled JMS and IronJacamar, and the providers that supply the ConnectionFactory](/assets/images/posts/quarkus-jms/quarkus-jms-stack.webp)
+![Quarkus JMS stack: three APIs on a shared runtime, optional pooled JMS and IronJacamar, and the providers that supply the ConnectionFactory](quarkus-jms-stack.webp)
 
 ## Getting started with typed destinations and @JmsListener
 

@@ -1,6 +1,6 @@
 # Quinoa - A Quarkus extension to create Modern UI with no hassle
 
-![Quinoa Bowl](/assets/images/posts/quinoa/quinoa.webp)
+![Quinoa Bowl](quinoa.webp)
 
 Quinoa... To be honest I wasn't really a fan at first, but then my wife made them in a bowl like a salad with avocado and raw salmon. Now I really enjoy it with a touch of soy sauce. Let's not digress too much, I am not here to talk about healthy food in this post, this is about an extension to enjoy coding modern UI with Quarkus.
 

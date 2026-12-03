@@ -4,7 +4,7 @@ Since the [launch](https://quarkus.io/blog/ja-quarkus-io/) of Japanese [ja.quark
 
 These sites are now accessible via the drop-down "globe" menu in the top-right corner.
 
-![globe menu](/assets/images/posts/l10n-of-quarkusio/globe-menu.webp)
+![globe menu](globe-menu.webp)
 
 I find it amazing and want to thank the \~30 contributors who have helped to translate the website into these languages and continues to do so!
 

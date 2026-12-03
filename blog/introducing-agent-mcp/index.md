@@ -1,7 +1,5 @@
 # Introducing Quarkus Agent MCP: teaching AI agents to speak Quarkus
 
-# Introducing Quarkus Agent MCP: teaching AI agents to speak Quarkus
-
 AI coding agents like Claude Code, GitHub Copilot, Cursor, Windsurf, and JetBrains AI are already capable of generating code, fixing bugs, and refactoring entire modules. But they become much more effective when they have context about the framework you are using: that Quarkus dev mode hot-reloads on the next request rather than on file save, that Panache entities need `@Transactional` for writes, that REST clients should be injected via CDI rather than instantiated manually.
 
 [Quarkus Agent MCP](https://github.com/quarkusio/quarkus-agent-mcp) gives agents exactly that context. It is a standalone [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that lets any compatible AI agent create, manage, and work effectively with Quarkus applications by providing Quarkus-specific tools, documentation, and extension-level coding patterns.
@@ -20,7 +18,7 @@ The answer is **lifecycle**. The built-in Dev MCP server lives inside the Quarku
 
 Quarkus Agent MCP runs as a separate process. It wraps `quarkus dev` as a child process and stays alive when the application crashes. The agent can read the logs, get structured exception details, fix the code, and watch the app recover on its own.
 
-![Quarkus Agent MCP Architecture](/assets/images/posts/agent-mcp/architecture-diagram.webp)
+![Quarkus Agent MCP Architecture](architecture-diagram.webp)
 
 ## Getting started
 

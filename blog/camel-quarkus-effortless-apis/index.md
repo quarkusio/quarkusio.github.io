@@ -1,8 +1,6 @@
 # Riding Camel Quarkus: effortless APIs
 
-# Riding Camel Quarkus: effortless APIs
-
-![Camel Quarkus](/assets/images/posts/camel-quarkus-effortless-apis/camel-quarkus.webp)
+![Camel Quarkus](camel-quarkus.webp)
 
 Discover Camel, the swiss-knife of integration brought to Quarkus. The example encourages API best practices, with effortless coding effort showcasing AtlasMap for data transformation.
 
@@ -20,7 +18,7 @@ Developers often kickstart their projects unaware that Apache Camel has perfecte
 
 Let’s pick a helpful example that highlights the benefits of using Camel Quarkus in contrast with other development approaches. Implementing and evolving API services sounds like a use case almost every reader can relate to. We’ll use the broadly adopted OpenApi specification.
 
-![Putting together APIs](/assets/images/posts/camel-quarkus-effortless-apis/openapi.webp)
+![Putting together APIs](openapi.webp)
 *Piecing together an OpenAPI service*
 
 Of course, the example illustrated in this article plays in the context of integration, where you’re enabling access or integrating source systems, performing data processing of some sort, and connecting and sending data to back endpoints.
@@ -35,12 +33,12 @@ Although these are two different strategies to implement APIs, with their pros a
 
 In our example, the development team does not own the API. Their task is to implement the services to expose and comply with the given API specification. A different team in the organisation is responsible for designing, releasing, and delivering API governance. The picture below illustrates a contract-first approach.
 
-![Contract-first approach](/assets/images/posts/camel-quarkus-effortless-apis/dev-contract-first.webp)
+![Contract-first approach](dev-contract-first.webp)
 *Contract-first approach*
 
 A code-first strategy implies the API specification derives from the implemented code. You can use libraries to auto-generate the specification based on the code the developer has crafted. Code-first would be more appropriate for fast prototyping or simply when you have complete control over the API with a very open, relaxed and flexible approach to your development with little or no impact on others.
 
-![Code-first approach](/assets/images/posts/camel-quarkus-effortless-apis/dev-code-first.webp)
+![Code-first approach](dev-code-first.webp)
 *Code-first approach*
 
 <br>
@@ -53,7 +51,7 @@ Camel has its domain-specific language (DSL) to define processing flows, known a
 
 Camel provides an additional domain-specific language for specific REST implementations: the REST DSL. When implementing REST services with Camel, you chain both DSLs to define the service’s end-to-end behaviour.
 
-![Camel DSLs chained to process incoming requests](/assets/images/posts/camel-quarkus-effortless-apis/camel-basics-dsl.webp)
+![Camel DSLs chained to process incoming requests](camel-basics-dsl.webp)
 *Camel DSLs chained to process incoming requests.*
 
 Camel forwards incoming REST requests from the REST DSL to the main DSL via the Camel ‘direct’ component, which is essentially a connector used for internal invocations, as if calling a Java method from a line of Java code.
@@ -68,7 +66,7 @@ To be more specific, in the previous diagram, the REST DSL comes handy when deve
 
 Camel allows you to auto-generate the REST DSL out of an OpenAPI specification. This automation simplifies the work by letting the developer just focus on the processing flow implementation.
 
-![Automated REST DSL](/assets/images/posts/camel-quarkus-effortless-apis/camel-easy-ride.webp)
+![Automated REST DSL](camel-easy-ride.webp)
 *Automated REST DSL, hand coded Main DSL.*
 
 The automated code generation shown above is enabled via the configuration of the following Maven plugin:
@@ -102,7 +100,7 @@ Also, you’ll observe we’re picking the OpenApi specification from the projec
 
 Let’s pretend we do fetch the OpenApi definition from a remote server. Under that assumption, the diagram below shows how the project is kept simple and clean. Maven injects both the OpenApi and REST definition into the target directory at compilation time. When packaging the solution, it includes all necessary artefacts to run.
 
-![Source is clean. Essential artefacts are generated and injected](/assets/images/posts/camel-quarkus-effortless-apis/maven-automation.webp)
+![Source is clean. Essential artefacts are generated and injected](maven-automation.webp)
 *Source is clean. Essential artefacts are generated and injected*
 
 > [!NOTE]
@@ -116,14 +114,14 @@ Let’s look at our chosen (example) API service and see how to drive its implem
 
 This first version of the service has a single operation to retrieve the details of an individual. By setting up our project to parse and auto-generate the REST DSL as described in the previous section, we just need to implement a single Camel Route to process incoming service calls, as illustrated below:
 
-![First version of the service to implement](/assets/images/posts/camel-quarkus-effortless-apis/service-version-1.webp)
+![First version of the service to implement](service-version-1.webp)
 *First version of the service to implement.*
 
 We’ll keep the use case relatively thin; our focus stays at “Easy APIs with Camel Quarkus”.  But still, we want the scenario to be within an integration context to showcase some Camel Quarkus capabilities.
 
 Our Camel route connects with a legacy backend that enables access to ‘individual’ data. The processing logic requires adapting the incoming OpenApi call to the legacy backend system’s interface. This data adaptation requires data transformation both during the request and response flows.
 
-![End to end processing flow](/assets/images/posts/camel-quarkus-effortless-apis/service-e2e.webp)
+![End to end processing flow](service-e2e.webp)
 *End to end processing flow.*
 
 In a classic development approach, the developer needs to incorporate a Java data model to operate and handle incoming and outgoing data, for example, by defining Java classes and data structures to represent the data the service needs to manipulate.
@@ -138,12 +136,12 @@ With Apache Camel, we can keep the implementation very clean by using Camel func
   <li>It does not require predefined Java data models</li>
 </ul>
 
-![AtlasMap combines 2 actions in 1: structural and format transformations](/assets/images/posts/camel-quarkus-effortless-apis/map-json-xml.webp)
+![AtlasMap combines 2 actions in 1: structural and format transformations](map-json-xml.webp)
 *AtlasMap combines 2 actions in 1: structural and format transformations.*
 
 Let’s start looking at the route definition the developer needs to produce and how Camel links the OpenAPI operation to its code implementation:
 
-![Camel uses the operationId as a link to invoke the Camel route](/assets/images/posts/camel-quarkus-effortless-apis/openapi-camel-link.webp)
+![Camel uses the operationId as a link to invoke the Camel route](openapi-camel-link.webp)
 *Camel uses the `+operationId+` as a link to invoke the Camel route.*
 
 Camel Quarkus uses the `operationId` from the OpenAPI specification to trigger an internal call (using the `direct` component) and expects a Camel consumer (`from` tag) with a matching `operationId` value to process the client request.
@@ -166,7 +164,7 @@ from("direct:getDetails")
 
 You can easily create the data mapping definitions using AtlasMap’s VSCode extension. When editing the Camel route in VSCode, you’ll find a contextual and actionable hint you can click (over the ‘atlasmap’ code line) that launches the AtlasMap editor with the data mapping definition loaded.
 
-![VSCode prepends an action link to open the visual mapping editor](/assets/images/posts/camel-quarkus-effortless-apis/vscode-codelens.webp)
+![VSCode prepends an action link to open the visual mapping editor](vscode-codelens.webp)
 *VSCode prepends an action link to open the visual mapping editor.*
 
 > [!TIP]
@@ -174,7 +172,7 @@ You can easily create the data mapping definitions using AtlasMap’s VSCode ext
 
 The picture below shows the data mapping definition in AtlasMap for the request flow:
 
-![Mapping definition for the request flow](/assets/images/posts/camel-quarkus-effortless-apis/atlasmap-mapping-request.webp)
+![Mapping definition for the request flow](atlasmap-mapping-request.webp)
 
 The property `id` (left) represents the `{id}` path parameter from the HTTP URL. It maps  to the target XML data structure, connected to the `id` node (right). You define mappings with drag and drop actions from left to the right.
 
@@ -197,12 +195,12 @@ The two main actions in this route are:
 
 The expected XML interaction with the legacy backend system is as follows:
 
-![Call from Camel to the backend](/assets/images/posts/camel-quarkus-effortless-apis/camel-backend-call.webp)
+![Call from Camel to the backend](camel-backend-call.webp)
 *Call from Camel to the backend.*
 
 The response data mapping definition would be defined in AtlasMap as shown below:
 
-![Mapping definition for the response flow](/assets/images/posts/camel-quarkus-effortless-apis/atlasmap-mapping-response.webp)
+![Mapping definition for the response flow](atlasmap-mapping-response.webp)
 
 The data structure on the left represents the source XML to map (backend response), and the data structure on the right represents the target JSON data to compose and send back to the client.
 
@@ -239,7 +237,7 @@ Version 1.0 was only intended for internal consumption. Now there is a demand to
 
 Version 2.0 defines a new operation the developer needs to implement. Hopefully, the impact on the current code will not be too significant.
 
-![Second version of the service with a new operation](/assets/images/posts/camel-quarkus-effortless-apis/service-version-2.webp)
+![Second version of the service with a new operation](service-version-2.webp)
 *Second version of the service with a new operation.*
 
 The main goal of the new operation is to anonymise sensitive data in the JSON response payload to send back. Other than that, the same logic applies, we prepare and invoke the backend in the same manner to obtain the individual data.
@@ -269,7 +267,7 @@ The new route is almost identical to the first one. You will observe only two di
 
 The data mapping definition from 2) looks as follows in the AtlasMap editor:
 
-![Mapping definition anonymised for the response flow](/assets/images/posts/camel-quarkus-effortless-apis/atlasmap-mapping-response-anonymous.webp)
+![Mapping definition anonymised for the response flow](atlasmap-mapping-response-anonymous.webp)
 
 The main highlight from above is the definition of an `‘anonymous’` constant that maps to the `‘fullName’` and `‘passportId’` target fields:
 
@@ -327,7 +325,7 @@ Once the application is up and running, open a browser and discover the service 
 
 Click and try out the v1.0 operation:
 
-![First operation in Swagger client](/assets/images/posts/camel-quarkus-effortless-apis/swagger-op1.webp)
+![First operation in Swagger client](swagger-op1.webp)
 
 Enter a dummy value for the `{id}` parameter, for example, `‘123’`. If your legacy system (stub) is up and running, you should obtain the following response:
 
@@ -343,7 +341,7 @@ Enter a dummy value for the `{id}` parameter, for example, `‘123’`. If your 
 
 Now, give a go to our v.2.0 operation:
 
-![Second operation in Swagger client](/assets/images/posts/camel-quarkus-effortless-apis/swagger-op2.webp)
+![Second operation in Swagger client](swagger-op2.webp)
 
 You should obtain the following response:
 

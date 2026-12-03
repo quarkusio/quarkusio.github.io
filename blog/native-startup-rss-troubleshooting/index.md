@@ -56,21 +56,21 @@ The areas of interest in the flamegraphs are those stacktraces that contain `App
 
 For Quarkus 2.7.6.Final, the flamegraph looks like this:
 
-![startup rss startup flamegraph for Quarkus 2.7.6.Final](/assets/images/posts/native-startup-rss-troubleshooting/rss-before-mmap.svg)
+![startup rss startup flamegraph for Quarkus 2.7.6.Final](rss-before-mmap.svg)
 
 And here's a screenshot highlighting the stacktraces that contain slow path allocations:
 
-![slow path new allocations for Quarkus 2.7.6.Final](/assets/images/posts/native-startup-rss-troubleshooting/rss-before-slowPathNew.webp)
+![slow path new allocations for Quarkus 2.7.6.Final](rss-before-slowPathNew.webp)
 
 Observing the number of stacktraces that contain `slowPathNew` invocations above, i.e. 2, we can say that the `main` thread in Quarkus 2.7.6.Final allocates roughly 2MB of heap chunks.
 
 For Quarkus 2.13.4.Final, the flamegraph looks like this:
 
-![startup rss startup flamegraph for Quarkus 2.13.4.Final](/assets/images/posts/native-startup-rss-troubleshooting/rss-after-mmap.svg)
+![startup rss startup flamegraph for Quarkus 2.13.4.Final](rss-after-mmap.svg)
 
 Focusing on the same area, we observe that the `slowPathNew` stacktrace count is 5 in this case, so the `main` thread allocates roughly 5MB of heap chunks:
 
-![slow path new allocations for Quarkus 2.13.4.Final](/assets/images/posts/native-startup-rss-troubleshooting/rss-after-slowPathNew.webp)
+![slow path new allocations for Quarkus 2.13.4.Final](rss-after-slowPathNew.webp)
 
 The increase in object allocation at runtime startup between these two Quarkus versions, combined with the idiosyncrasies of how thread local allocation works in SubstrateVM, is what was causing the increase in RSS consumption. In other words, even though both HotSpot and SubstrateVM experience higher allocations, SubstrateVM's fixed thread-local allocation heap chunk sizes make this more apparent, compared to the dynamic thread-local allocation logic in HotSpot.
 
@@ -107,7 +107,7 @@ $ getting-started/target/getting-started-1.0.0-SNAPSHOT-runner -XX:+FlightRecord
 
 After shutting down Quarkus, we can use [Adoptium's Eclipse Mission Control](https://adoptium.net/jmc) to visualize a flamegraph for all the `jdk.ObjectAllocationInNewTLAB` events. We can also do a similar focus on `ApplicationImpl.doStart()` method to observe which slow path allocations get triggered from there:
 
-![new tlab events from ApplicationImpl.doStart() method Quarkus 3.2.1.Final](/assets/images/posts/native-startup-rss-troubleshooting/jmc-new-tlab-event-from-doStart.webp)
+![new tlab events from ApplicationImpl.doStart() method Quarkus 3.2.1.Final](jmc-new-tlab-event-from-doStart.webp)
 
 Looking at the flamegraph, we can count 7 stacktraces for slow path allocations for the `main` thread. Whether this is a problem, or maybe code execution has shifted from another thread to `main`, would be something we would need to explore further and see if there's a regression.
 

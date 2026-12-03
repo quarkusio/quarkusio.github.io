@@ -10,11 +10,11 @@ If this error can be fixed through an automatic action, it will be available fro
 
 In this example, we will add a default value for a property defined with `@ConfigProperty`:
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.14.0/quarkus-tools1.gif)
+![quarkus tools1](quarkus-tools1.gif)
 
 In this other example, a MicroProfile REST Client is defined and bound to a REST resource but the `@RestClient` annotation is missing from the binding:
 
-![quarkus tools2](/assets/images/posts/intellij-quarkus-tools-1.14.0/quarkus-tools2.gif)
+![quarkus tools2](quarkus-tools2.gif)
 
 ## Moving Forward
 

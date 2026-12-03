@@ -1,8 +1,6 @@
 # Ennovative Solutions uses Quarkus with AWS Lambda to deliver a better customer experience with their new product PURQR
 
-# Ennovative Solutions uses Quarkus with AWS Lambda to deliver a better customer experience with their new product PURQR
-
-![EnnovativeSolutions logo](/assets/images/posts/quarkus-user-stories/ennovativesolutions/ennovativesolutions-purqr.webp)
+![EnnovativeSolutions logo](ennovativesolutions-purqr.webp)
 
 [Ennovative Solutions](https://www.ennovative-solutions.be/) is an IT Consulting and Services company out of Diepenbeek, Belgium. By working with many customers, including ones in retail, they identified that many of them were suffering low sales due to poor customer experience. As a result, in 2019, they created a new application called [PURQR](https://www.purqr.com/?fbclid=IwAR2nSQcVWEOEIiL0XLva4IAkjJWmehU8FdS2YtMAwpC1jFdflGbvmmmOwT8) (Purchasing via QR codes), which is a new cloud platform that comes with both a backend application and a mobile application to manage retailers’ physical store showrooms. By using the mobile app, one can perform in store analytics, e.g. popular products & categories, best performing salespersons, etc., and deliver a more personalized experience to end customers. The platform also manages appointments and customer data so when they leave the showroom they can receive an overview of what they liked via mail. In addition, PURQR integrates to customers’ quoting systems. For example, one of its goals is to provide customers with a more personalized follow-up quote to turn it into a sale. The solution also keeps customer information for further communication and possible co-sale and up-sale opportunities. Because one scans the products as part of its processes, one can get insights into popular products that the company can then stock up on.  Their cloud platform can improve customer experience and also increase sales.
 
@@ -34,7 +32,7 @@ Most of the microservices are HTTP-based and sit behind an Amazon API Gateway an
 
 Here’s a high-level pictorial of the PURQR system that uses Quarkus with AWS Lamdba:
 
-![PURQR high-levelArch](/assets/images/posts/quarkus-user-stories/ennovativesolutions/purqr-architecture.webp)
+![PURQR high-levelArch](purqr-architecture.webp)
 
 As depicted in the logical architecture diagram above, the Quarkus-based microservices all run as AWS Lambda functions. It is worth mentioning that all these microservices run in test and production in Quarkus native mode, which leverages GraalVM native image. For local development and debugging purposes, they run these microservices in Quarkus JVM mode using [AWS Serverless Application Model](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/what-is-sam.html) (SAM) on their local machines.
 

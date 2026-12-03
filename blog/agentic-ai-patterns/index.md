@@ -39,7 +39,7 @@ This interface, that still has to be considered experimental and could be enrich
 
 In essence, the architecture of the LangChain4j agentic framework can be seen as a two-layered system, where the planner layer is responsible for determining the sequence of agent invocations, while the execution layer handles the actual execution of these agents based on the planner's directives. Both layers are designed to be easily extensible, allowing users to implement custom planners and execution frameworks like Quarkus to adapt some runtime aspects, like the thread pool used to run the different agents, to its needs. The `AgenticScope` acts as the shared context between these two layers, maintaining the state of the entire agentic system throughout its execution.
 
-![The planner and execution layers of the LangChain4j agentic architecture](/assets/images/posts/agentic/planner.webp)
+![The planner and execution layers of the LangChain4j agentic architecture](planner.webp)
 *The planner and execution layers of the LangChain4j agentic architecture*
 
 All the built-in agentic patterns provided out of the box by the `langchain4j-agentic` module have been rewritten using this new `Planner` abstraction. The pull requests implementing this architecture have already been merged, and this article won’t go into much detail about their internals here, as you can find a full explanation in [its description](https://github.com/langchain4j/langchain4j/pull/3929).
@@ -90,7 +90,7 @@ As mentioned earlier, in this example, the goal corresponds to the final output 
 
 The example discussed in the pull request to demonstrate this pattern in action is an agentic system that generates horoscope-based write-ups. The complete source code is available [here](https://github.com/langchain4j/langchain4j/tree/main/langchain4j-agentic-patterns/src/test/java/dev/langchain4j/agentic/patterns/goap/horoscope). This system is composed of several subagents, each responsible for a specific task, such as extracting user data from the prompt, fetching horoscope information from an external source, generating content based on that data, and formatting the final write-up. In this setup, the graph of agent dependencies, which also determines the sequence of their activations, is as follows:
 
-![The GOAP-determined sequence of agents invocation to generate an horoscope-based writeup](/assets/images/posts/agentic/goap.webp)
+![The GOAP-determined sequence of agents invocation to generate an horoscope-based writeup](goap.webp)
 *The GOAP-determined sequence of agents invocation to generate an horoscope-based writeup*
 
 The primary advantage of this goal-oriented strategy is that it deterministically identifies the shortest sequence of steps necessary to transition from the initial state to the final goal. However, in some cases, a sequence of agent invocations calculated purely along the optimal path in the dependency graph can become a limitation. For instance, by definition, a shortest path contains no loops, yet in practice, a loop may be necessary to allow an agent to reflect on its own work and iteratively refine its output.

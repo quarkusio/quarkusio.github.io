@@ -6,19 +6,19 @@ We are very pleased to announce the 1.1.0 release of Quarkus Tools for IntelliJ.
 
 ### Code completion (Ctrl + ENTER)
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.1.0/quarkus-tools1.webp)
+![quarkus tools1](quarkus-tools1.webp)
 
 ### Property documentation
 
 Select a property and press Ctrl+Q
 
-![quarkus tools2](/assets/images/posts/intellij-quarkus-tools-1.1.0/quarkus-tools2.webp)
+![quarkus tools2](quarkus-tools2.webp)
 
 ### Syntax validation
 
 Wrong property key names or values are reported
 
-![quarkus tools3](/assets/images/posts/intellij-quarkus-tools-1.1.0/quarkus-tools3.webp)
+![quarkus tools3](quarkus-tools3.webp)
 
 ## Moving Forward
 

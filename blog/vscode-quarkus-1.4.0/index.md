@@ -20,29 +20,29 @@ And now for an overview of the new features in vscode-quarkus 1.4.0:
 
 [MicroProfile Fault Tolerance](https://github.com/eclipse/microprofile-fault-tolerance) properties are now managed in \*.properties and yaml files, by providing the correct properties, according to classes and methods annotated with Fault Tolerance annotations:
 
-![MicroProfile Fault Tolerance properties support](/assets/images/posts/quarkus-vs-code-1.4.0/faulttolerance_properties.webp)
+![MicroProfile Fault Tolerance properties support](faulttolerance_properties.webp)
 
 ## MicroProfile Health support
 
 Validation and quick fixes for [MicroProfile Health](https://github.com/eclipse/microprofile-health) in Java files are now available:
 
-![MicroProfile Health Java diagnostics support](/assets/images/posts/quarkus-vs-code-1.4.0/health_java_diagnostics.webp)
+![MicroProfile Health Java diagnostics support](health_java_diagnostics.webp)
 
 ## MicroProfile LRA support
 
 [MicroProfile LRA](https://github.com/eclipse/microprofile-lra) (Long Running Actions) properties are now supported in the \*.properties and yaml files:
 
-![MicroProfile LRA properties support](/assets/images/posts/quarkus-vs-code-1.4.0/lra_properties.webp)
+![MicroProfile LRA properties support](lra_properties.webp)
 
 ## MicroProfile Metrics support
 
 [MicroProfile Metrics](https://github.com/eclipse/microprofile-metrics) properties are now supported in the \*.properties and yaml files:
 
-![MicroProfile Metrics properties support](/assets/images/posts/quarkus-vs-code-1.4.0/metrics_properties.webp)
+![MicroProfile Metrics properties support](metrics_properties.webp)
 
 In Java files, you benefit from snippets to quickly generate part of the Metrics annotations:
 
-![MicroProfile Metrics Java snippets support](/assets/images/posts/quarkus-vs-code-1.4.0/metrics_java_snippets.webp)
+![MicroProfile Metrics Java snippets support](metrics_java_snippets.webp)
 
 These Metrics snippets only appear if the Java project has MicroProfile Metrics as a dependency.
 
@@ -50,17 +50,17 @@ These Metrics snippets only appear if the Java project has MicroProfile Metrics 
 
 [MicroProfile Open API](https://github.com/eclipse/microprofile-open-api) properties are now managed in \*.properties and yaml files:
 
-![MicroProfile Open API properties support](/assets/images/posts/quarkus-vs-code-1.4.0/openapi_properties.webp)
+![MicroProfile Open API properties support](openapi_properties.webp)
 
 In Java files, you benefit from snippets to quickly generate part of the Open API annotations:
 
-![MicroProfile Open API Java snippets support](/assets/images/posts/quarkus-vs-code-1.4.0/openapi_java_snippets.webp)
+![MicroProfile Open API Java snippets support](openapi_java_snippets.webp)
 
 These Open API snippets only appear if the Java project depends on MicroProfile Open API.
 
 The code action `Sources... / Generate OpenAPI Annotations` provides the ability to generate stub Open API annotations in a Java file:
 
-![MicroProfile Open API Java code action support](/assets/images/posts/quarkus-vs-code-1.4.0/openapi_java_codeaction.webp)
+![MicroProfile Open API Java code action support](openapi_java_codeaction.webp)
 
 The code action generates an Open API `@Operation` annotation for each method that returns a response:
 
@@ -68,17 +68,17 @@ The code action generates an Open API `@Operation` annotation for each method th
 
 [MicroProfile Open Tracing](https://github.com/eclipse/microprofile-opentracing) properties are now managed in \*.properties and yaml files:
 
-![MicroProfile Open Tracing properties support](/assets/images/posts/quarkus-vs-code-1.4.0/opentracing_properties.webp)
+![MicroProfile Open Tracing properties support](opentracing_properties.webp)
 
 ## MicroProfile Rest Client support
 
 Validation and quick fixes for [MicroProfile Rest Client](https://github.com/eclipse/microprofile-rest-client) in Java files are now available:
 
-![MicroProfile Rest Client Java diagnostics support](/assets/images/posts/quarkus-vs-code-1.4.0/restclient_java_diagnostics.webp)
+![MicroProfile Rest Client Java diagnostics support](restclient_java_diagnostics.webp)
 
 CodeLens for Rest Client are now available:
 
-![MicroProfile Rest Client Java Code Lens support](/assets/images/posts/quarkus-vs-code-1.4.0/restclient_java_codelens.webp)
+![MicroProfile Rest Client Java Code Lens support](restclient_java_codelens.webp)
 
 ## Moving Forward
 

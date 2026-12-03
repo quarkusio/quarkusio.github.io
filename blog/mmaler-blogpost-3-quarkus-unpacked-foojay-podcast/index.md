@@ -1,6 +1,6 @@
 # Quarkus Unpacked: Insights from the Foojay Podcast
 
-![Quarkus Unpacked: Insights from the Foojay Podcast](/assets/images/posts/mmaler-blog-posts/quarkus-unpacked-foojay-podcast.webp)
+![Quarkus Unpacked: Insights from the Foojay Podcast](quarkus-unpacked-foojay-podcast.webp)
 
 I recently had the pleasure of joining the [Foojay podcast](https://www.youtube.com/watch?v=_nJCTTrnZkE) to talk about Quarkus in depth. The conversation covered a lot of ground, from what makes Quarkus different to the practical trade-offs between JVM and native mode. This post captures the key questions and answers from that discussion, lightly edited for readability.
 

@@ -74,7 +74,7 @@ The last interesting observation we made was that the results for `plain Java 18
 Program execution in seconds for different limits (in millicores) \[cols="h,,,,",options="header",width="20%\]\
 |=== ||plain Java (180Mb)|Quarkus Native (180Mb)|Quarkus JVM (180Mb)|Quarkus Native (50Mb) |50m|283|18|306|61 |100m|95|9|120|32 |250m|38|4|43|11 |500m|17|3|21|8 |1000m|11|3|11|5 |1500m|9|3|8|5 |2000m|7|3|7|5 |No Limit|8|3|6|5 |===
 
-![results](/assets/images/posts/quarkus-user-stories/ocpdeploy/results.webp)
+![results](results.webp)
 
 ## A few issues
 

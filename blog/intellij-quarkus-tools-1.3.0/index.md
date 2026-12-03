@@ -6,7 +6,7 @@ We are very pleased to announce the 1.3.0 release of Quarkus Tools for IntelliJ.
 
 The Quarkus project wizard adds a new codestarts option, allowing to enable/disable codestarts generation for Quarkus extensions that support this feature.
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.3.0/quarkus-tools1.webp)
+![quarkus tools1](quarkus-tools1.webp)
 
 ## Moving Forward
 

@@ -1,8 +1,6 @@
 # For fast innovation and to stay ahead of the competition, Talkdesk chooses Quarkus
 
-# For fast innovation and to stay ahead of the competition, Talkdesk chooses Quarkus
-
-![Talkdesk logo](/assets/images/posts/quarkus-user-stories/talkdesk/td_logo_2019_cmyk_darkblue.webp)
+![Talkdesk logo](td_logo_2019_cmyk_darkblue.webp)
 
 Talkdesk, founded in 2011, is a fast growing company with a cloud Contact Center as a service (CCaaS) solution featuring increased productivity, higher cost savings and better customer experience. Their platform includes voice solutions, digital channels, workforce engagement management, reporting and analytics, AI and automation, and integrations to third-party software, like Twilio, Salesforce, Zendesk and many others.
 

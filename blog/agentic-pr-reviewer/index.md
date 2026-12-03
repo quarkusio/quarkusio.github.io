@@ -171,7 +171,7 @@ public interface CoverageFloor {
 
 Finally, very large pull requests don't fit in the token budget of the reviewers. The files left out of the main diff are split into chunks, and a `@ParallelMapperAgent` reviews all of them in parallel, one chunk reviewer per chunk.
 
-![The reviewer panel: the decision router, the coverage floor and the chunked review of very large pull requests](/assets/images/posts/agentic/pr-reviewer-routing.webp)
+![The reviewer panel: the decision router, the coverage floor and the chunked review of very large pull requests](pr-reviewer-routing.webp)
 *The reviewer panel: the decision router, the coverage floor and the chunked review of very large pull requests*
 
 ## Putting findings on trial: the debate pattern
@@ -201,7 +201,7 @@ The prosecutor and the defender argue in parallel for up to two rounds, each one
 
 The contested findings are debated one at a time, inside a `@LoopAgent` that takes the next one at each iteration, and stops when there are no more contested findings or when the cost cap is reached.
 
-![Findings: the validation of the findings and the debates of the contested ones](/assets/images/posts/agentic/pr-reviewer-debates.webp)
+![Findings: the validation of the findings and the debates of the contested ones](pr-reviewer-debates.webp)
 *Findings: the validation of the findings and the debates of the contested ones*
 
 ## Scoring: voting only when it matters
@@ -390,19 +390,19 @@ An `AgentListener` bean, which the extension attaches to every agent, publishes 
 
 Let's try the reviewer on a real pull request, [langchain4j#6731](https://github.com/langchain4j/langchain4j/pull/6731), one of ours, which allows any agent or agentic pattern to declare its own activation condition, so that a single agent no longer needs to be wrapped in a `@ConditionalAgent`, as the context gatherer above is. An extract of the report produced by the reviewer for this pull request follows.
 
-![A review rendered by the web interface](/assets/images/posts/agentic/pr-reviewer-web-report.png)
+![A review rendered by the web interface](pr-reviewer-web-report.png)
 *A review rendered by the web interface*
 
 The same report also scores the pull request, with a score from 0 to 10 for each metric, and an overall score with its confidence, and a verdict: `APPROVE`, `COMMENT` or `REQUEST_CHANGES`. The scores are produced by the scorers, and the verdict is the result of the calibrator.
 
-![The scores produced by the reviewers](/assets/images/posts/agentic/pr-reviewer-scores.png)
+![The scores produced by the reviewers](pr-reviewer-scores.png)
 *The scores produced by the reviewers*
 
 It is a large change, about 2900 added and 300 deleted lines across 56 files, and we reviewed it using the OpenAI models and the small local decision model for the routing.
 
 Making `PrReviewSystem` extend `MonitoredAgent` allows us to save the trace of every review in an HTML page, which shows the topology of the system and the history of its executions:
 
-![The execution of the review of langchain4j#6731](/assets/images/posts/agentic/pr-reviewer-execution.webp)
+![The execution of the review of langchain4j#6731](pr-reviewer-execution.webp)
 *The execution of the review of langchain4j#6731*
 
 ### The review: routing, findings and a debate

@@ -16,7 +16,7 @@ Well, let's start from the beginning. Go to <https://code.quarkus.io> to create 
 - SmallRye Reactive Messaging - Kafka Connector
 - Apache Avro
 
-![project](/assets/images/posts/kafka-avro/project.webp)
+![project](project.webp)
 
 Download the project and open it in your favorite IDE.
 

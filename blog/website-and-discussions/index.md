@@ -19,7 +19,7 @@ Back in August we started looking into enabling GitHub discussions for community
 > [!TIP]
 > If you are interested in the details, the rationale and considerations for GitHub discussions are described in detail in [this pull-request](https://github.com/quarkusio/quarkus/pull/19479).
 
-![GitHub Discussions for Quarkus Repository](/assets/images/posts/website-and-discussions/githubdiscussions.webp)
+![GitHub Discussions for Quarkus Repository](githubdiscussions.webp)
 
 Hopefully the categories are self-explanatory - intent is to have an initial set of categories as a starting place for discussions. We will add more categories as we get more feedback and see how users post.
 

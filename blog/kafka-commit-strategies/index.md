@@ -8,13 +8,13 @@ Kafka organizes records (*i.e.* messages) around *topics*. Each topic has a name
 
 Topics are divided into partitions. Each partition is an ordered, immutable sequence of records. Sending a message to a topic appends it to the selected partition. Each message from a partition gets a sequential id number called *offset*. It uniquely identifies each message within the partition. So, with Kafka, you can identify an individual record using a `<topic, partition, offset>` tuple.
 
-![topics partitions](/assets/images/posts/kafka-commit-strategies/topics-partitions.webp)
+![topics partitions](topics-partitions.webp)
 
 When an application consumes messages from Kafka, it uses a Kafka consumer. With this consumer, it polls batches of messages from a specific topic, for example, `movies` or `actors`. Retrieved messages belong to partitions assigned to this consumer. And that aspect is essential.
 
 Consumers belong to a consumer group, identified with a name (`A` and `B` in the picture above). A group contains one or more consumers. In general, when you scale up your application, it creates a consumer joining the same group.
 
-![consumer groups](/assets/images/posts/kafka-commit-strategies/consumer-groups.webp)
+![consumer groups](consumer-groups.webp)
 
 Each consumer group receives each record from a topic once. To achieve this, it assigns each consumer from a group to a set of partitions. For example, in the above picture, the consumer from the application A1 receives the records from the partitions 0 and 1. A2 receives the records from the partition 2. App B is the only consumer from its consumer group. So, it gets the records from all three partitions. Consequently (ignore rebalance or other subtilities for now), each record from a topic is only received once per consumer group, by a specific consumer from that group.
 

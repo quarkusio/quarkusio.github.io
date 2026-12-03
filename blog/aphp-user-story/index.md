@@ -1,6 +1,6 @@
 # Quarkus adoption by APHP (Assistance Publique des Hôpitaux de Paris)
 
-![aphp logo blue](/assets/images/posts/quarkus-user-stories/aphp/aphp-logo-blue.webp)
+![aphp logo blue](aphp-logo-blue.webp)
 
 ## About APHP
 

@@ -60,7 +60,7 @@ And in the worst case, at least you got your flamegraphs o/.
 
 ### Compatibility layers
 
-![Netty trying to determine whether virtual threads are available](/assets/images/posts/leyden-1/flamegraph-compatibility-layer.webp)
+![Netty trying to determine whether virtual threads are available](flamegraph-compatibility-layer.webp)
 *Netty trying to determine whether virtual threads are available*
 
 Many libraries include compatibility layers to support multiple JDK versions. Typically, they rely on reflection to determine whether features like virtual threads are available.
@@ -85,7 +85,7 @@ Why is reading annotations so costly? Because parsing them has a cost. It happen
 
 #### Netty and marker annotations
 
-![Netty trying to determine if a ChannelHandler is sharable](/assets/images/posts/leyden-1/flamegraph-marker-annotation.webp)
+![Netty trying to determine if a ChannelHandler is sharable](flamegraph-marker-annotation.webp)
 *Netty trying to determine if a `ChannelHandler` is sharable*
 
 The Netty case is particularly interesting because it reads annotations to determine the capabilities of interface implementations.
@@ -104,7 +104,7 @@ Let's set that aside for now.
 
 What's also interesting is that Hibernate ORM collects metadata about its own annotations at runtime, both Hibernate-specific annotations and JPA annotations. And that's a lot of annotations, and a lot of metadata to process.
 
-![Hibernate ORM collecting metadata about its own annotations](/assets/images/posts/leyden-1/flamegraph-hibernate-annotations.webp)
+![Hibernate ORM collecting metadata about its own annotations](flamegraph-hibernate-annotations.webp)
 *Hibernate ORM collecting metadata about its own annotations*
 
 For example, for each JPA or Hibernate annotation, it determines the annotation target (class, method, field), or whether it is inherited.
@@ -133,7 +133,7 @@ And you can be sure that some resources will be loaded from your classpath:
 
 Why would you try to load a non-existing class? That's a good question.
 
-![Hibernate ORM trying to load non-existing package-info](/assets/images/posts/leyden-1/flamegraph-packageinfo.webp)
+![Hibernate ORM trying to load non-existing package-info](flamegraph-packageinfo.webp)
 *Hibernate ORM trying to load non-existing `package-info`*
 
 Remember `package-info.java` files? Hibernate ORM, for instance, tries to load them to inspect package-level annotations. In a lot of cases, these files don't exist, and that's perfectly normal.
@@ -142,7 +142,7 @@ Caching class loading is within the scope of Leyden, but Leyden does not cache n
 
 In Quarkus, when using Leyden, we decided to generate empty `package-info` classes for all packages containing entities that don't already have one. This way, Hibernate ORM doesn't have to attempt to load non-existing classes.
 
-![JBoss Logging loading a non-existing class](/assets/images/posts/leyden-1/flamegraph-non-existing-class.webp)
+![JBoss Logging loading a non-existing class](flamegraph-non-existing-class.webp)
 *JBoss Logging loading a non-existing class*
 
 Another example is JBoss Logging internationalization: it attempts to load a class for the current locale, and if that class doesn't exist, it falls back to the default class.
@@ -157,7 +157,7 @@ Granted, it doesn't read the entire JAR, each archive has an index, but still.
 
 #### ServiceLoader
 
-![A ServiceLoader storm](/assets/images/posts/leyden-1/flamegraph-serviceloader-storm.webp)
+![A ServiceLoader storm](flamegraph-serviceloader-storm.webp)
 *A `ServiceLoader` storm*
 
 Let's look at the `ServiceLoader` case in more detail, it's particularly interesting.
@@ -170,7 +170,7 @@ We'll go into more detail in the next blog post, where we'll talk more about Pro
 
 #### UUID generation
 
-![Generating a UUID for the first time](/assets/images/posts/leyden-1/flamegraph-uuid.webp)
+![Generating a UUID for the first time](flamegraph-uuid.webp)
 *Generating a UUID for the first time*
 
 This one is easy: whenever you generate a `UUID`, the JDK will initialize a `SecureRandom` instance. And initializing a `SecureRandom` instance doesn't come for free, oh no.
@@ -182,7 +182,7 @@ Sure, if your application ends up needing a `SecureRandom` anyway, you don't car
 
 #### BigDecimal
 
-![Initialization of BigDecimal](/assets/images/posts/leyden-1/flamegraph-bigdecimal.webp)
+![Initialization of BigDecimal](flamegraph-bigdecimal.webp)
 *Initialization of `BigDecimal`*
 
 In the same vein, the `BigDecimal` class has a static initializer that actually performs a fair amount of work. Initializing `BigDecimal` can take a noticeable amount of time.
@@ -200,7 +200,7 @@ We replaced that code, only to discover another issue: `BigDecimal` was also bei
 
 #### Time zones
 
-![Loading the time zone database](/assets/images/posts/leyden-1/flamegraph-timezone.webp)
+![Loading the time zone database](flamegraph-timezone.webp)
 *Loading the time zone database*
 
 We all know time zones are hard. But now we also know that loading them is slow.
@@ -209,7 +209,7 @@ The time zone database is quite large, and loading it, for example when calling 
 
 Who would need a time zone in a server application, right? For instance, your logging layer, which wants to print timestamps in the local time zone.
 
-![Loading the zone rules](/assets/images/posts/leyden-1/flamegraph-zoneid.webp)
+![Loading the zone rules](flamegraph-zoneid.webp)
 *Loading the zone rules*
 
 And what's also interesting is that there's an additional cost for transforming the time zone to a `ZoneId`, as you also have to load the zone rules.

@@ -2,7 +2,7 @@
 
 In a [previous blog post](https://quarkus.io/blog/kafka-avro/) about Kafka and Avro, we used an *emitter* to send Kafka messages.
 
-![architecture](/assets/images/posts/reactive-messaging-emitter/architecture.webp)
+![architecture](architecture.webp)
 
 In this post, we are going look at this emitter construct a little bit more closely.
 
@@ -63,7 +63,7 @@ emitter.send(Message.of(movie).addMetadata(metadata));
 
 Emitters form a bridge between the imperative and the reactive worlds. When you emit a message, this message is not processed immediately. The downstream component consuming the message are part of a *Reactive Streams*. Passing the message immediately would violate the Reactive Streams protocol. We must be sure that the downstream components are ready to accept this message. As a result, the emitter is not pushing the message directly, but enqueue it in a buffer used to handle the downstream capacity (requests in Reactive Streams lingo).
 
-![buffer](/assets/images/posts/reactive-messaging-emitter/buffer.webp)
+![buffer](buffer.webp)
 
 The downstream component receives the messages according to the requests it makes, ensuring its capacity is never exceeded.
 

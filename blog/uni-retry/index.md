@@ -32,11 +32,11 @@ In Quarkus, most of the time, you return the `Uni`, and Quarkus subscribes to it
 
 This laziness is the retry secret. In the following sequence diagram, you can see that the request is sent when we get a subscriber:
 
-![subscription](/assets/images/posts/mutiny-retry/subscription.webp)
+![subscription](subscription.webp)
 
 An interesting consequence of this is that if you subscribe twice, you emit two requests, and so get two responses:
 
-![double subscription](/assets/images/posts/mutiny-retry/double-subscription.webp)
+![double subscription](double-subscription.webp)
 
 But let’s go back to retry. What’s a retry? A retry is a reaction to a failure, so you are going to write: `uni.onFailure().retry()`. You also need to indicate how long do you want to retry:
 
@@ -52,7 +52,7 @@ In this snippet, we retry *indefinitely* until we get a successful result.
 
 But, how does it work under the hood? It’s quite simple. If it gets a failure, it just re-subscribes:
 
-![retry](/assets/images/posts/mutiny-retry/retry.webp)
+![retry](retry.webp)
 
 It resubscribes until it gets a successful response. In other words, retrying is resubscribing.
 
@@ -73,7 +73,7 @@ uni.subscribe().with(
 
 `atMost` indicates that at most `n` attempts will be done before failing. If we still get a failure after that number of resubscription, the last failure is sent to the subscriber.
 
-![retry failed](/assets/images/posts/mutiny-retry/retry-failed.webp)
+![retry failed](retry-failed.webp)
 
 You can also use `until` and decide to retry by looking at the received failure:
 

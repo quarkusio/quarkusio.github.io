@@ -2,7 +2,7 @@
 
 Another week, another interesting question. This week, someone asks me about combining Kafka and the Rest Client. That is a recurring subject, and most of the time, the goal is to achieve the following process:
 
-![kafka rest architecture](/assets/images/posts/kafka-rest-client/kafka-rest-architecture.webp)
+![kafka rest architecture](kafka-rest-architecture.webp)
 
 In other words, we want to call a remote service for each Kafka message we receive. Therefore, we have a first topic ("in") containing the data we are consuming, for instance, "transactions". Then, we have the central piece of the architecture: the processing component. It consumes the incoming transactions, and for each of them, calls a remote service. It also writes the response (produced by the remote service) to another Kafka topic "out".
 
@@ -141,7 +141,7 @@ So, when a transaction is written to the Kafka `transaction` topic, it gets rece
 
 If you look inside the `output` topic, you will see the `TransactionResult` flowing:
 
-![output](/assets/images/posts/kafka-rest-client/output.webp)
+![output](output.webp)
 
 ### We are done!
 

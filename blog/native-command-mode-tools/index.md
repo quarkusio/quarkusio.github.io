@@ -64,7 +64,7 @@ Windows is essentially the same but requires a little more attention and knowled
 
 After triggering a release from the GitHub UI, the jobs for all target environments are triggered. The artifacts for all platforms are will be available within minutes and can be consumed by your users. Building, hosting: 100% free and no external service or registration needed.
 
-![github actions](/assets/images/posts/quarkus-native-app/github-actions.webp)
+![github actions](github-actions.webp)
 
 ## Command-mode for UI-based applications
 
@@ -116,7 +116,7 @@ Ending the application when the browser window closes requires some feedback. Th
 
 A problem I was facing is that `Desktop.getDesktop().browse(...)` does not seem to work reliably when run in native mode with the GraalVM version I was using ([issue](https://github.com/oracle/graal/issues/2430)). The alternative, like already stated before, is to control the browser more directly and for example open a Chrome window via [Runtime.exec(...)](https://docs.oracle.com/javase/7/docs/api/java/lang/Runtime.html#exec(java.lang.String)). See the [main method](https://github.com/38leinaD/quarkus-native-app-starter/blob/master/src/main/java/org/acme/LsMain.java) of the starter project for some possibilities to experiment with.
 
-![quarkus native webui](/assets/images/posts/quarkus-native-app/quarkus-native-webui.gif)
+![quarkus native webui](quarkus-native-webui.gif)
 
 ## Summary
 

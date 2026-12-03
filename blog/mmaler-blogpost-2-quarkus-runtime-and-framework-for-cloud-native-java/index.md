@@ -1,8 +1,6 @@
 # Quarkus: A Runtime and Framework for Cloud-Native Java
 
-# Quarkus: A Runtime and Framework for Cloud-Native Java
-
-![Quarkus: Runtime and Framework for Cloud-Native Java](/assets/images/posts/mmaler-blog-posts/quarkus-as-a-powerful-runtime.webp)
+![Quarkus: Runtime and Framework for Cloud-Native Java](quarkus-as-a-powerful-runtime.webp)
 
 Public clouds such as AWS, Microsoft Azure, and Google Cloud, and platforms like Red Hat OpenShift, favor services that start fast and stay lean. Quarkus is engineered for exactly that. Build time processing reduces runtime overhead and results in rapid startup, a small memory footprint, and frictionless deployment across Kubernetes, OpenShift, serverless, and managed container services in any cloud. If your Java services need to start in milliseconds, run dense on shared nodes, and still feel great to build, Quarkus was made for that job.
 
@@ -14,7 +12,7 @@ Quarkus itself can also work as a framework, as it constitutes a higher-level la
 
 In modern software development, runtimes and frameworks form the foundation of productivity and consistency. Frameworks promote uniformity, simplify infrastructure, and enable automation at scale.
 
-![A brief timeline leading to modern Java and Quarkus](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/1-history.webp)
+![A brief timeline leading to modern Java and Quarkus](1-history.webp)
 
 Quarkus is a cloud-native Java runtime that integrates multiple frameworks and optimizes them for fast startup, low memory use, and smooth deployment across any cloud. It runs well on Kubernetes and Red Hat OpenShift, and it also integrates with native cloud services, from compute platforms such as AWS EC2 and Google Cloud Run to serverless offerings and managed container platforms.
 
@@ -32,15 +30,15 @@ Beyond staple traits of modern frameworks, Quarkus introduces two platform-defin
 
   .Quarkus performs at build time what traditional frameworks do at runtime: reading configuration files, scanning annotations, and building a model of the application.
 
-  ![Buildtime principle in Quarkus: being fast by doing less at runtime](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/2-build-time-principle.webp)
+  ![Buildtime principle in Quarkus: being fast by doing less at runtime](2-build-time-principle.webp)
 
   .Thanks to buildtime initialization, the resulting application starts faster and consumes less memory.
 
-  ![Benefits of Quarkus buildtime processing on the JVM](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/3-BuildTimeP-Benefits-JVM.webp)
+  ![Benefits of Quarkus buildtime processing on the JVM](3-BuildTimeP-Benefits-JVM.webp)
 
   .All the benefits of buildtime initialization also apply when compiling to a native binary.
 
-  ![Benefits of Quarkus native image compared to JVM](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/4-BuildTimeP-Benefits-native.webp)
+  ![Benefits of Quarkus native image compared to JVM](4-BuildTimeP-Benefits-native.webp)
 
 
 - **Extensibility**: Quarkus exposes extension points for everything from startup hooks to request filters. Over 800 [extensions](https://extensions.quarkus.io) allow seamless integration with modern technologies such as Kafka, OpenTelemetry, and OpenID Connect.
@@ -62,7 +60,7 @@ This makes Quarkus both powerful and approachable.
 
 You can start with a simple REST endpoint and scale it into a production-grade service without changing your development model.
 
-![Frictionless developer experience: live reload, dev services, continuous testing](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/6-Frictionless.webp)
+![Frictionless developer experience: live reload, dev services, continuous testing](6-Frictionless.webp)
 *Frictionless developer experience: Vastly improved development feedback loop, unified approach to producing different package types, and using proven APIs that Java developers already know.*
 
 These features give developers structure, sensible defaults, and clear conventions during development, and they deliver fast startup, low memory use, and operational consistency in production.
@@ -86,7 +84,7 @@ Always measure your workload:
 
 Taken together, these in production choices provide measurable wins:
 
-![Real-world success stories using Quarkus](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/7-success-stories.webp)
+![Real-world success stories using Quarkus](7-success-stories.webp)
 
 - [Vodafone Greece replaces Spring Boot with Quarkus](https://quarkus.io/blog/vodafone-greece-replaces-spring-boot/)
 - [Quarkus vs. Spring Boot](https://www.logicmonitor.com/blog/quarkus-vs-spring)
@@ -149,7 +147,7 @@ Quarkus unifies the strengths of a development framework and a runtime. As a fra
 
 Quarkus is built in the open under the Apache License 2.0, governed with the Commonhaus model, and developed end-to-end on GitHub. Beyond the core project, the ecosystem includes the [Quarkiverse Hub](https://hub.quarkiverse.io/), a community-run collection of [Quarkus extensions](https://quarkus.io/extensions/) and related projects. The Quarkiverse Hub provides repository hosting with build, CI, and release publishing, so features land as versioned, testable modules you can adopt, fork, or extend.
 
-![Setting expectations for performance and developer experience with Quarkus](/assets/images/posts/mmaler-blog-posts/2-Quarkus-as-a-powerful-runtime/8-expectations.webp)
+![Setting expectations for performance and developer experience with Quarkus](8-expectations.webp)
 
 So, that’s all for now, thank you for reading, and let’s meet again in the third article of this series, which will cover building your own stack with Quarkus.
 

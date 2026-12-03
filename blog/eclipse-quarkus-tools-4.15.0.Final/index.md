@@ -6,19 +6,19 @@ In a previous [post](/blog/eclipse-got-quarkused), we announced the first versio
 
 There is now completion, hover, documentation and validation for kubernetes.\*, openshift.**, s2i.**, docker.\* properties
 
-![quarkus20](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus20.webp)
+![quarkus20](quarkus20.webp)
 
 Enter `kubernetes` prefix:
 
-![quarkus21](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus21.webp)
+![quarkus21](quarkus21.webp)
 
 Enter `openshift` prefix:
 
-![quarkus22](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus22.webp)
+![quarkus22](quarkus22.webp)
 
 Enter `s2i` prefix:
 
-![quarkus23](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus23.webp)
+![quarkus23](quarkus23.webp)
 
 ## Language support for MicroProfile REST Client properties
 
@@ -45,7 +45,7 @@ public interface MyServiceClient {
 
 The related MicroProfile Rest config properties will have language feature support (completion, hover, validation, etc.).
 
-![quarkus24](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus24.webp)
+![quarkus24](quarkus24.webp)
 
 Change the Java code so that the configuration key is changed:
 
@@ -68,7 +68,7 @@ public interface MyServiceClient {
 
 and notice the code assist is changed accordingly:
 
-![quarkus25](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus25.webp)
+![quarkus25](quarkus25.webp)
 
 ## Language support for MicroProfile Health
 
@@ -89,7 +89,7 @@ public class MyHealth {
 
 you will get a validation error (as the class does not implement the `HealthCheck` interface:
 
-![quarkus26](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus26.webp)
+![quarkus26](quarkus26.webp)
 
 Similarely, if you have a class that implements `HealthCheck` but is not annotated with `Health`, some workflow applies:
 
@@ -112,7 +112,7 @@ public class MyHealth implements HealthCheck {
 
 you will get a validation error (as the class is not annotated with `Health` interface:
 
-![quarkus27](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus27.webp)
+![quarkus27](quarkus27.webp)
 
 As there are several ways to fix the problem, then several quick fixes are proposed.
 
@@ -122,9 +122,9 @@ With the Quarkus extensions ecosystem growing, we improved information about ext
 
 When you select an extension in the wizard, you will see the extension description in the lower side of the wizard. If the extension has a guide on the Quarkus web site, a link will also be displayed and clicking on that link will open the guide on your local web browser.
 
-![quarkus28](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus28.webp)
+![quarkus28](quarkus28.webp)
 
-![quarkus29](/assets/images/posts/eclipse-quarkus-tools-4.15.0.Final/quarkus29.webp)
+![quarkus29](quarkus29.webp)
 
 ## Moving Forward
 

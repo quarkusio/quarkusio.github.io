@@ -1,6 +1,6 @@
 # Testing Quarkus with Citrus
 
-![Citrus & Quarkus](/assets/images/posts/citrus/citrus-quarkus.webp)
+![Citrus & Quarkus](citrus-quarkus.webp)
 
 This post shows how to combine Quarkus with the [Citrus](https://citrusframework.org) test framework in order to write automated tests for event-driven applications. [Citrus](https://citrusframework.org) is an Open Source Java test framework focusing on messaging and integration testing in general.
 
@@ -10,7 +10,7 @@ Developers can easily empower the **@QuarkusTest** with Citrus capabilities in o
 
 In this post we use a Quarkus demo application called `food-market`. You can find the demo application code and all Citrus tests in [this GitHub code repository](https://github.com/citrusframework/citrus-samples/tree/main/demo/sample-quarkus). The Quarkus application connects to Kafka streams as an event-driven application that produces and consumes various events (e.g. bookings, supplies, shipping events). The processed events and their individual status are stored in a PostgreSQL database.
 
-![Food Market App](/assets/images/posts/citrus/food-market-demo-application.webp)
+![Food Market App](food-market-demo-application.webp)
 
 The food-market application matches incoming `booking` and `supply` events and produces `shipping` and `booking-completed` events accordingly.
 
@@ -76,7 +76,7 @@ This completes the setup of all required Citrus modules. Now we can move on to w
 
 We want to write an automated test that makes sure that all inbound events (`booking` and `supply`) are being processed properly and that the resulting outbound  events (`booking-completed` and `shipping`) are being produced as expected.
 
-![Citrus test setup](/assets/images/posts/citrus/citrus-demo-test-setup.webp)
+![Citrus test setup](citrus-demo-test-setup.webp)
 
 Citrus as a test framework will act as all surrounding components producing client events and verifying resulting outbound events. Also, Citrus will have a look into the database in order to verify the persisted domain model objects. Later on in a more advanced test scenario Citrus will also receive and verify the mail message content that is sent by the food-market Quarkus application.
 

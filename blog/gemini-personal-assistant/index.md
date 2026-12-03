@@ -32,13 +32,13 @@ Designing an integrated application and AI security architecture is essential fo
 
 Using API keys provides an easiest option for accessing LLM:
 
-![Use API keys to access LLM](/assets/images/posts/gemini-personal-assistant/use-api-keys-to-access-llm.webp)
+![Use API keys to access LLM](use-api-keys-to-access-llm.webp)
 
 When an AI service serves many users in the organization, the API key must be organization wide for everyone in the organization be able to have their data analyzed by LLM. API key is a long time token which must be kept secured.
 
 If your application works with users who log-in with an OpenId Connect provider such as Google, which also hosts LLM, managing API keys with a long lifespan safely is a security challenge that can be avoided given that the time-constrained access tokens acquired during the Google authentication are already available. Furthermore, the organization wide API keys can not be used to access Google services on behalf of the currently logged-in user.
 
-![Use access tokens to access LLM](/assets/images/posts/gemini-personal-assistant/use-access-tokens-to-access-llm.webp)
+![Use access tokens to access LLM](use-access-tokens-to-access-llm.webp)
 
 As you can see, using access tokens to access Gemini looks similar to using API keys. The difference is, the access token is scoped by the current user authentication, it is time constrained and it can be used to access any Google service that requires an access token.
 
@@ -60,7 +60,7 @@ Ok, let's create our secure Gemini Personal Assistant.
 
 Gemini Personal Assistant is a WebSockets chatbot which is only available to users authenticated with Google.
 
-![Gemini Personal Assistant](/assets/images/posts/gemini-personal-assistant/chatbot-architecture.webp)
+![Gemini Personal Assistant](chatbot-architecture.webp)
 
 Users who login to the application with Google can access the Personal Assistant bot and ask it to help to analyze and manage the schedule for the next few days or weeks.
 
@@ -388,53 +388,53 @@ mvn quarkus:dev
 
 and go to `http://localhost:8080`:
 
-![Main demo screen](/assets/images/posts/gemini-personal-assistant/entry-demo-screen.webp)
+![Main demo screen](entry-demo-screen.webp)
 
 After you login with Google, you will be greeted and offered an option to work with Gemini Personal Assistant:
 
-![Welcome demo screen](/assets/images/posts/gemini-personal-assistant/welcome-demo-screen.webp)
+![Welcome demo screen](welcome-demo-screen.webp)
 
 After selecting the Personal Assistant icon, you will be greated by Personal Assistant. Let's ask it something about the schedule:
 
-![Check schedule question](/assets/images/posts/gemini-personal-assistant/check-schedule-question.webp)
+![Check schedule question](check-schedule-question.webp)
 
 Personal Assistant has managed to get a user name and a list of user calendars with the help of tools.
 
 Let's ask it to check the primary calendar:
 
-![Check schedule primary calendar](/assets/images/posts/gemini-personal-assistant/check-schedule-primary-calendar.webp)
+![Check schedule primary calendar](check-schedule-primary-calendar.webp)
 
 I asked it to use the one with my email address and the assitant was able to find it with the help from one of the tools which provides my email address. Sometimes, Personal Assistant can figure out which calendar is a primary one from the system prompt alone, which informs it that a calendar whose `primary` field is set to `true` is a primary calendar. But sometimes it needs hints.
 
 Now it gives the schedule update:
 
-![Check schedule answer](/assets/images/posts/gemini-personal-assistant/check-schedule-answer.webp)
+![Check schedule answer](check-schedule-answer.webp)
 
 Actually, as it happens, my friend just called and asked to delay our scheduled lunch by 1 hour, let's ask Gemini Personal Assistant to do it:
 
-![Event update request](/assets/images/posts/gemini-personal-assistant/event-update-request.webp)
+![Event update request](event-update-request.webp)
 
 And I can confirm my primary calendar was updated successfully, with the event rescheduled for 1 hour later. We'll touch on how to manage tools with side-effects later in this post.
 
 Let's ask the question about the events from another calendar:
 
-![Arsenal tickets question](/assets/images/posts/gemini-personal-assistant/arsenal-tickets-question.webp)
+![Arsenal tickets question](arsenal-tickets-question.webp)
 
 Personal Assistant is learning so it may need a bit of help to find the right calendar:
 
-![Arsenal calendar confirmation](/assets/images/posts/gemini-personal-assistant/arsenal-calendar-confirmation.webp)
+![Arsenal calendar confirmation](arsenal-calendar-confirmation.webp)
 
 and now it is happy to give an update:
 
-![Arsenal tickets answer](/assets/images/posts/gemini-personal-assistant/arsenal-tickets-answer.webp)
+![Arsenal tickets answer](arsenal-tickets-answer.webp)
 
 It also offers its help to add it to (another) calendar. Let's say yes, but I'm not sure it does not conflict with other events in my primary calendar:
 
-![Event conflict concern](/assets/images/posts/gemini-personal-assistant/event-conflict-concern.webp)
+![Event conflict concern](event-conflict-concern.webp)
 
 Gemini Personal Assistant assures me that no, there is no conflict:
 
-![No conflicts confirmation](/assets/images/posts/gemini-personal-assistant/no-conflicts-confirmation.webp)
+![No conflicts confirmation](no-conflicts-confirmation.webp)
 
 And we can continue the conversation with a friendly Gemini Personal Assistant.
 

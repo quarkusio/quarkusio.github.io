@@ -14,7 +14,7 @@ By correcting implementation errors in a benchmark test, and carefully designing
 
 The test that was shared with us is a simple load test that updates a database via REST invocations;
 
-![reactiveBenchmark](/assets/images/posts/reactive-post-benchmark/reactiveBenchmark.webp)
+![reactiveBenchmark](reactiveBenchmark.webp)
 
 1. A load generator creates a continuous stream of HTTP POST requests to a REST api. In this case [wrk](https://github.com/wg/wrk)
 2. A Quarkus application process the request via [RESTEasy Reactive](https://quarkus.io/guides/resteasy-reactive)
@@ -24,7 +24,7 @@ The source code for the test can be found here: <https://github.com/thiagohora/t
 
 To learn more about creating Reactive Applications with Quarkus, please read the [Getting Started With Reactive](https://quarkus.io/guides/getting-started-reactive) guide
 
-## Initial Results ![Unhappy](/assets/images/posts/reactive-post-benchmark/emoji-unhappy.webp)
+## Initial Results ![Unhappy](emoji-unhappy.webp)
 
 Initial results for Quarkus were not promising;
 
@@ -149,7 +149,7 @@ public Uni<ZipCode> create(ZipCode zipCode) {
 
 Ah Ha! the endpoint is annotated with `@Transactional`. The application is using Hibernate Reactive, so instead we need to use the  `@ReactiveTransactional` annotation. For further details, please read the [Simplified Hibernate Reactive with Panache](https://quarkus.io/guides/hibernate-reactive-panache#transactions) guide. This can be confusing, but conversations have started about how to clarify the different requirements and warn users if there is an issue.
 
-## Quarkus Application Fixed ![Happy](/assets/images/posts/reactive-post-benchmark/emoji-happy.webp)
+## Quarkus Application Fixed ![Happy](emoji-happy.webp)
 
 ```java
 @POST
@@ -197,7 +197,7 @@ mysql> select count(*) from ZipCode;
 > [!NOTE]
 > The test has been designed to query the database if a ZipCode already exists, before attempting to insert a new ZipCode. There are a finite number of ZipCodes, so as the test progresses, the number of ZipCode entries will tend towards the maximum number of ZipCodes. The workload progresses from being write heavy to read heavy.
 
-## Same results ![Unhappy](/assets/images/posts/reactive-post-benchmark/emoji-unhappy.webp)
+## Same results ![Unhappy](emoji-unhappy.webp)
 
 but... my hard disk on my machine was making a **lot** of noise during the test! The Quarkus result of **390.21 req/sec** is suspiciously similar to the comparison baseline of **336.86 req/sec**, and...
 
@@ -227,7 +227,7 @@ The application is using less than **0.5** cores on a **32** core machine... hmm
 >
 > If a **system component** is the performance bottleneck (i.e. not the application under test), we are not actually stress testing the application.
 
-## Move to a faster Disk ![Happy](/assets/images/posts/reactive-post-benchmark/emoji-happy.webp)
+## Move to a faster Disk ![Happy](emoji-happy.webp)
 
 Let's move the database files to a faster disk;
 
@@ -259,7 +259,7 @@ Sit back, Relax and Profit! **25,599.85 req/sec!**
 >
 > While it is easy to claim we have resolved the issue, for comparisons, we still do not have a controlled environment to run tests!
 
-## System bottleneck still exists ![Unhappy](/assets/images/posts/reactive-post-benchmark/emoji-unhappy.webp)
+## System bottleneck still exists ![Unhappy](emoji-unhappy.webp)
 
 the Quarkus process is now using 4.5 cores...
 
@@ -314,7 +314,7 @@ The easiest option is to simply constrain the application.
 >
 > Choosing to scale up the system, or constrain the application, is a decision dependent on the goals of the testing.
 
-## Constrain application ![Happy](/assets/images/posts/reactive-post-benchmark/emoji-happy.webp)
+## Constrain application ![Happy](emoji-happy.webp)
 
 We will remove the MySQL/System bottleneck by constraining the application to 4 CPU cores, therefore reducing the maximum load the application can drive to the database. We achieve this by running the application in docker;
 
@@ -354,7 +354,7 @@ Ok, so we are not at Max Throughput, but we **have** removed the system outside 
 >
 > If any application *is* at the system limit, the results are invalid.
 
-## All network traffic is not equal! ![Unhappy](/assets/images/posts/reactive-post-benchmark/emoji-unhappy.webp)
+## All network traffic is not equal! ![Unhappy](emoji-unhappy.webp)
 
 Further investigation showed that Quarkus is not running with TLS enabled between the application and database, so database network traffic is running un-encrypted. Let's fix that;
 
@@ -388,9 +388,9 @@ This provided us with a final, comparable throughput result of **14,955.61 req/s
 > [!IMPORTANT]
 > **For comparisons, we need to ensure that each framework is performing the same work**
 
-![apples to oranges](/assets/images/posts/reactive-post-benchmark/apples-to-oranges.webp)
+![apples to oranges](apples-to-oranges.webp)
 
-## Results ![Happy](/assets/images/posts/reactive-post-benchmark/emoji-happy.webp)
+## Results ![Happy](emoji-happy.webp)
 
 Is Quarkus really 600x times slower than Framework X/Y/Z? **Of course not!**
 
@@ -402,7 +402,7 @@ On my machine;
 4. constraining the application, so that a fairer comparison with other frameworks can be made resulted in **18,667.87 req/sec**
 5. and finally, enabling TLS encryption to the database gives a final result of **14,955.61 req/sec**
 
-![results](/assets/images/posts/reactive-post-benchmark/results.webp)
+![results](results.webp)
 
 > [!IMPORTANT]
 > Run **5** gives us our baseline for comparison, **14,955.61 req/sec**

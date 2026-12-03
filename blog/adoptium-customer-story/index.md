@@ -1,8 +1,6 @@
 # Eclipse Adoptium Uses Quarkus for high volume Java SE distribution API
 
-# Eclipse Adoptium Uses Quarkus for high volume Java SE distribution API
-
-![Adoptium logo](/assets/images/posts/quarkus-user-stories/adoptium/adoptium-logo.webp)
+![Adoptium logo](adoptium-logo.webp)
 
 Java is used by [millions^](https://www.daxx.com/blog/development-trends/number-software-developers-world) of developers worldwide and according to Redmonk, [recently moved^](https://redmonk.com/sogrady/2021/08/05/language-rankings-6-21/) back to the #2 most used programming language. There are many distributions of the Java runtime and development kit, but the Eclipse Temurin (formerly known as AdoptOpenJDK) distribution has proven to be the [most popular^](https://snyk.io/jvm-ecosystem-report-2021/). Recently, the AdoptOpenJDK project was moved into the Eclipse Foundation as [Eclipse Adoptium^](https://adoptium.net/). The goal of Adoptium is to promote and support high-quality, TCK certified runtimes and associated technology for use across the Java ecosystem. It does this by performing regular builds, tests, certifications, and of course serving binaries to those millions of developers that need to evaluate, prototype, and run production workloads with Java. Like other open source Eclipse projects, the team behind the distribution API are mostly volunteers, so they are constantly looking for optimizations of their time and resources and technology used to deliver on their mission.
 
@@ -12,7 +10,7 @@ While developers can download distributions directly from the [Adoptium website^
 
 The sheer volume of AdoptOpenJDK downloads, [about 500,000 per day^](https://dash.adoptium.net/trends), meant that performance would become a key consideration for the API. In addition, Adoptium does not have a traditional datacenter, so all of this runs in the cloud on Microsoft Azure, where costs can increase when you have continuously running workloads that take up unnecessary space.
 
-![Download trends](/assets/images/posts/quarkus-user-stories/adoptium/download-trends.webp)
+![Download trends](download-trends.webp)
 *"Recent download statistics for Adoptium distributions*
 
 "\]

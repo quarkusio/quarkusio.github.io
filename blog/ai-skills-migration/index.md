@@ -74,7 +74,7 @@ npx skills add quarkusio/skills --skill migrate-spring-to-quarkus -g
 
 Open a terminal and navigate to your Spring Boot project (Petclinic, TODO, etc) to be migrated and launch your agent.
 
-![Application to migrate](/assets/images/posts/ai-skills-migration/01-project-to-migrate.webp)
+![Application to migrate](01-project-to-migrate.webp)
 
 > [!TIP]
 > Don't forget to configure the agent authentication mode using the API Key and/or subscription according to the provider before to launch it !
@@ -99,14 +99,14 @@ claude "Migrate this Spring Boot project to Quarkus using the full migration str
 >
 > The agent selects the correct installed skill by matching the phrase 'Migrate this Spring Boot' from the user's prompt with the skill's description.
 
-![skill invocation](/assets/images/posts/ai-skills-migration/03-skill-invocation.webp)
+![skill invocation](03-skill-invocation.webp)
 *Skill invocation*
 
 ### Step 3: Analysis and strategy selection
 
 The agent first scans the application using different tools executed locally and presents to the user a summary. Depending on which agent you use, the tools executed and the mode (code, ask, etc), the result will be different but nevertheless you should be able to see most of the information around a Java application as: JDK, Build tool, version, modules, etc.
 
-![analysis overview](/assets/images/posts/ai-skills-migration/04-analysis-overview.webp)
+![analysis overview](04-analysis-overview.webp)
 *AI analysis overview*
 
 > [!NOTE]
@@ -120,7 +120,7 @@ This branch will include, at the end of the migration process, a single commit w
 
 As preamble to execute the set of the instructions, AI will report that it will now read the different "references" files and load the [modules](https://github.com/quarkusio/skills/blob/main/skills/migrate-spring-to-quarkus/SKILL.md#step-3-execute-modules) to get the instructions:
 
-![skill load modules](/assets/images/posts/ai-skills-migration/05-skill-load-modules.webp)
+![skill load modules](05-skill-load-modules.webp)
 *Skill load the modules*
 
 As mentioned at the beginning of the blog, the module's instructions will be selected only if the condition declared part of the GATE CHECK is passing.
@@ -128,12 +128,12 @@ As mentioned at the beginning of the blog, the module's instructions will be sel
 > [!TIP]
 > By looking to the "Gate result", you can immediately see which module has been selected and is currently processed
 
-![Gate JDK check](/assets/images/posts/ai-skills-migration/06-gate-check.webp)
+![Gate JDK check](06-gate-check.webp)
 *Gate JDK check*
 
 The agent populates a list of "check boxes" corresponding to the list of the modules and will change the symbols during the migration process.
 
-![Module Build system](/assets/images/posts/ai-skills-migration/08-module-build-executed.webp)
+![Module Build system](08-module-build-executed.webp)
 *Module Build System*
 
 Here are some example messages produced during the execution of the "Code" module when Spring annotations were detected in Java source files.
@@ -141,7 +141,7 @@ Here are some example messages produced during the execution of the "Code" modul
 > [!NOTE]
 > The messages will depend on the selected model and tokens window size !
 
-![Module code executed](/assets/images/posts/ai-skills-migration/07-module-code-executed.webp)
+![Module code executed](07-module-code-executed.webp)
 *Module Code*
 
 > [!NOTE]
@@ -154,7 +154,7 @@ Here are some example messages produced during the execution of the "Code" modul
 
 After all modules complete, the agent runs the verification [instructions](https://github.com/quarkusio/skills/blob/main/skills/migrate-spring-to-quarkus/SKILL.md#step-4-verify-the-migration). The checks we are doing allow to verify if the application has been migrated, that we have a Quarkus application and that the application can be launched using: `mvn quarkus:dev`.
 
-![Verification checks](/assets/images/posts/ai-skills-migration/09-verification-checks.webp)
+![Verification checks](09-verification-checks.webp)
 *Verification checks*
 
 ### Step 6: Migration report
@@ -176,7 +176,7 @@ Next, the report will detail:
 - Removed code
 - Skill Improvement Suggestions
 
-![migration report](/assets/images/posts/ai-skills-migration/10-migration-report-1.webp)
+![migration report](10-migration-report-1.webp)
 *Migration report example*
 
 > [!TIP]

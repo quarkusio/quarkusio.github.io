@@ -119,7 +119,7 @@ The code is similar to a regular implementation of a CRUD service with Quarkus, 
 
 As we have seen in the code, the development model is synchronous. The interactions with the database uses blocking APIs: you wait for the replies. That's where virtual thread introduces their magic. Instead of blocking a platform thread, it only blocks the virtual threads:
 
-![Threading model of the application](/assets/images/posts/virtual-threads/crud-database.webp)
+![Threading model of the application](crud-database.webp)
 
 Thus, when another request comes, the carrier thread can handle it. It radically reduces the number of platform threads required when there are many concurrent requests. As a result, the number of worker threads, generally used when using a synchronous and blocking development model, is not the bottleneck anymore.
 

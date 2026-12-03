@@ -1,7 +1,5 @@
 # Stylish API
 
-# Stylish API
-
 In this blog post we are going to look at the new styling and other new options available in OpenAPI and Swagger UI Quarkus extensions (version 1.10+).
 
 All the source code for the examples below is [available here](https://github.com/phillip-kruger/openapi-example).
@@ -12,7 +10,7 @@ All the source code for the examples below is [available here](https://github.co
 
 The default style for Swagger UI has changed from the vanilla Swagger UI to a Quarkus branded page:
 
-![quarkus_brand](/assets/images/posts/stylish-api/quarkus_brand.webp)
+![quarkus_brand](quarkus_brand.webp)
 
 In this post we mostly focus on Swagger UI, but the styling options also apply to the [GraphQL UI](https://quarkus.io/guides/microprofile-graphql#graphiql-ui) and the [Health UI](https://quarkus.io/guides/microprofile-health#health-ui).
 
@@ -26,7 +24,7 @@ You can change the theme by setting the `quarkus.swagger-ui.theme` property, for
 quarkus.swagger-ui.theme=outline
 ```
 
-![themed](/assets/images/posts/stylish-api/themed.webp)
+![themed](themed.webp)
 
 You can also go back to the original (vanilla) Swagger UI theme:
 
@@ -34,7 +32,7 @@ You can also go back to the original (vanilla) Swagger UI theme:
 quarkus.swagger-ui.theme=original
 ```
 
-![original](/assets/images/posts/stylish-api/original.webp)
+![original](original.webp)
 
 Theme options available:
 
@@ -51,7 +49,7 @@ Theme options available:
 
 As part of the custom branding, you can supply your own logo to replace the Quarkus logo. For example, let's say you own a company that makes everything, ACME, and you are using REST Services for your online store, and wants to brand the Swagger UI Page:
 
-![acme logo](/assets/images/posts/stylish-api/acme_logo.webp)
+![acme logo](acme_logo.webp)
 
 > [!NOTE]
 > Hot reload is not working for logo changes, and remember browser cache, you might need to [force refresh](https://refreshyourcache.com/en/cache/) your browser.
@@ -96,7 +94,7 @@ body{
 
 1. here set the `topbar` background color.
 
-![acme css](/assets/images/posts/stylish-api/acme_css.webp)
+![acme css](acme_css.webp)
 
 You can change any styling element in this css file, you need to place this file called `style.css` in `src/main/resources/META-INF/branding`.
 
@@ -124,7 +122,7 @@ mp.openapi.extensions.smallrye.info.license.url=http://www.apache.org/licenses/L
 
 The UI is now fully branded:
 
-![acme footer](/assets/images/posts/stylish-api/acme_footer.webp)
+![acme footer](acme_footer.webp)
 
 ## Other Swagger UI Options
 
@@ -138,7 +136,7 @@ quarkus.swagger-ui.urls-primary-name=petstore
 
 This will change the `topbar` to have a dropdown box with the urls provided:
 
-![petstore](/assets/images/posts/stylish-api/petstore.webp)
+![petstore](petstore.webp)
 
 Another example, `supportedSubmitMethods` can hide the `Try it out` button for certain HTTP Method Types:
 
@@ -148,7 +146,7 @@ quarkus.swagger-ui.supported-submit-methods=get
 
 Note below the missing `Try it out` button on the `POST`
 
-![try it out](/assets/images/posts/stylish-api/tryitout.webp)
+![try it out](tryitout.webp)
 
 All the other Swagger UI options are now available to configure the UI.
 
@@ -164,7 +162,7 @@ If you are using the `smallrye-health` extension, you can add the Health Endpoin
 quarkus.health.openapi.included=true
 ```
 
-![health](/assets/images/posts/stylish-api/health.webp)
+![health](health.webp)
 
 ### Disable at Runtime
 

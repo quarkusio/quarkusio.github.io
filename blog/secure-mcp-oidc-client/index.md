@@ -13,7 +13,7 @@ We will work with [Keycloak](https://www.keycloak.org/) and rely on it to demons
 <a id="demo-architecture"></a>
 ## Demo architecture
 
-![Command Line Poem Service Architecture](/assets/images/posts/secure_mcp_oidc_client/demo-architecture.webp)
+![Command Line Poem Service Architecture](demo-architecture.webp)
 
 As you can see in the diagram above, a command line agent uses a `Poem Service` AI service to create a poem. The `Poem Service` uses `AI Gemini` and requests `MCP Client` to complete a tool call to help `AI Gemini` to find out the service account name.
 
@@ -245,17 +245,17 @@ Go to `http://localhost:8081` and login as a Keycloak admin, with the `admin` na
 
 Select the `quarkus` realm:
 
-![Quarkus Realm](/assets/images/posts/secure_mcp_oidc_client/quarkus-realm.webp)
+![Quarkus Realm](quarkus-realm.webp)
 
 First, create a `quarkus-mcp-client` OIDC client that the Quarkus MCP client will use to acquire OAuth2 `client_credentials` tokens for accessing the MCP server.
 
 Start with the `General Settings`:
 
-![Quarkus MCP Client](/assets/images/posts/secure_mcp_oidc_client/quarkus-mcp-client.webp)
+![Quarkus MCP Client](quarkus-mcp-client.webp)
 
 and enable `Client authentication` and `Service accounts roles` capabilities:
 
-![Quarkus MCP Client Service Account](/assets/images/posts/secure_mcp_oidc_client/quarkus-mcp-client-service-account.webp)
+![Quarkus MCP Client Service Account](quarkus-mcp-client-service-account.webp)
 
 Save the `quarkus-mcp-client` OIDC client. Click on its `Credentials` tab and copy the generated secret to export it later as the [OIDC client secret](#oidc-client-secret) in order to run the command line AI `Poem Service` application.
 
@@ -265,19 +265,19 @@ Keycloak supports several options for adding an audience (`aud`) claim to issued
 
 Go to the `Client scopes` and create an `Optional` `quarkus-mcp-server-scope`:
 
-![Quarkus MCP Server Scope](/assets/images/posts/secure_mcp_oidc_client/quarkus-mcp-server-scope.webp)
+![Quarkus MCP Server Scope](quarkus-mcp-server-scope.webp)
 
 Once the `quarkus-mcp-server-scope` scope is created, go to its `Mappings` tab, and choose `Configure a new mapper` option and select `Audience`:
 
-![Quarkus MCP Server Scope Audience](/assets/images/posts/secure_mcp_oidc_client/quarkus-mcp-server-scope-aud.webp)
+![Quarkus MCP Server Scope Audience](quarkus-mcp-server-scope-aud.webp)
 
 Name this mapper as `quarkus-mcp-server-as-audience` and choose `quarkus-mcp-server` as an `Included Client Audience`:
 
-![Quarkus MCP Server Scope Audience Details](/assets/images/posts/secure_mcp_oidc_client/quarkus-mcp-server-scope-aud-details.webp)
+![Quarkus MCP Server Scope Audience Details](quarkus-mcp-server-scope-aud-details.webp)
 
 Once the `quarkus-mcp-server-scope` is created, add it as an `Optional` scope to the `quarkus-mcp-client`:
 
-![Add Scope to Client](/assets/images/posts/secure_mcp_oidc_client/add-quarkus-mcp-server-scope-to-quarkus-mcp-client.webp)
+![Add Scope to Client](add-quarkus-mcp-server-scope-to-quarkus-mcp-client.webp)
 
 Now, when Quarkus MCP client will use the `quarkus-mcp-client` OIDC client to acquire tokens, it will request a `quarkus-mcp-server-scope` token scope, resulting in Keycloak issuing tokens with an audience that contains the `quarkus-mcp-server` - exactly what the Quarkus MCP server requires.
 
@@ -492,7 +492,7 @@ For the command line `Poem Service` to [run successfully](#run-poem-service), Qu
 
 Here is how a token that Keycloak issues to the MCP client looks like:
 
-![Token with quarkus-mcp-server audience](/assets/images/posts/secure_mcp_oidc_client/token-with-quarkus-mcp-server-aud.webp)
+![Token with quarkus-mcp-server audience](token-with-quarkus-mcp-server-aud.webp)
 
 The token `aud` claim contains two audience values, one of them is a required `quarkus-mcp-server` audience.
 
@@ -500,7 +500,7 @@ For the MCP `quarkus-mcp-server` server to complete the Quarkus MCP client reque
 
 Here is how an exchanged token that a Keycloak issues to the MCP server looks like:
 
-![Token with quarkus-mcp-service audience](/assets/images/posts/secure_mcp_oidc_client/token-with-quarkus-mcp-service-aud.webp)
+![Token with quarkus-mcp-service audience](token-with-quarkus-mcp-service-aud.webp)
 
 The token `aud` claim contains a required `quarkus-mcp-service` audience.
 

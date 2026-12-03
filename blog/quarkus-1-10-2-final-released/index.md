@@ -63,7 +63,7 @@ More specifically on the Swagger UI front, all the Swagger UI configuration knob
 
 If you are using Qute, our template engine, you will be pleased to see our shiny new error pages, which points you to the error and makes you even more productive:
 
-![qute error page](/assets/images/posts/quarkus-1-10-2-final-released/qute-error-page.webp)
+![qute error page](qute-error-page.webp)
 
 ### Hibernate ORM Runtime Config
 

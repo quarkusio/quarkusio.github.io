@@ -2,7 +2,7 @@
 
 When your application writes a *record* into a Kafka topic or when it consumes a *record* from a Kafka topic, a mechanism of serialization and deserialization happens. The serialization process transforms the business objects you want to send to Kafka into bytes. The deserialization process is the opposite. It receives the bytes from Kafka and recreates the business objects.
 
-![serde](/assets/images/posts/kafka-serde/serde.webp)
+![serde](serde.webp)
 
 This blog post explores different approaches for this serialization and deserialization and explains how you can implement a custom serializer and deserializer. It also highlights facilities provided by the Kafka connector from Quarkus.
 
@@ -66,7 +66,7 @@ But, no worries, Quarkus has a few magic tricks for you.
 
 In the rest of this post, we will use the following application:
 
-![system](/assets/images/posts/kafka-serde/system.webp)
+![system](system.webp)
 
 The code can be found on <https://github.com/cescoffier/quarkus-kafka-serde-demo>. We will develop three variants:
 
@@ -84,7 +84,7 @@ In the [json-serde directory](https://github.com/cescoffier/quarkus-kafka-serde-
 
 To run this application, open two terminals. In the first one, navigate to `json-serde/json-serde-publisher`, and run `mvn quarkus:dev`. In the second terminal, navigate to `json-serde/json-serde-consumer`, and run `mvn quarkus:dev`. Then, open a browser to <http://localhost:8080>. Every 5 seconds, a new picture of a hero is displayed.
 
-![heroes screenshot](/assets/images/posts/kafka-serde/heroes-screenshot.webp)
+![heroes screenshot](heroes-screenshot.webp)
 
 ## Using Avro
 

@@ -1,6 +1,6 @@
 # Revolutionizing time tracking: how Quarkus transformed our backend development
 
-![GRAN logo](/assets/images/posts/quarkus-user-stories/gran/gran-logo.webp)
+![GRAN logo](gran-logo.webp)
 
 GRAN Software Solutions is a German company that designs and builds modern backend solutions. We work with large automotive clients and others to restructure and create new solutions. We also develop and offer SaaS tools to help us and others in our daily work.
 
@@ -8,7 +8,7 @@ One such tool we built for ourselves and others is a time tracking application c
 
 ## The time tracking challenge
 
-![Frustrated Developer](/assets/images/posts/quarkus-user-stories/gran/frustrated-developer.webp)
+![Frustrated Developer](frustrated-developer.webp)
 
 We needed to create a time tracking application because the existing solutions on the market did not meet our specific requirements. They were either not designed for developers, lacked the simplicity we needed, or were loaded with unnecessary features. We wanted to build a tool that was perfectly tailored to our needs, using the extensive experience we had gained from working on client projects over the years. We also wanted to create a more modern and user-friendly design, which would be fun to use and incorporate newer technologies such as Quarkus.
 
@@ -52,19 +52,19 @@ Although Quarkus primarily targets Java programming language, Kotlin support is 
 
 We executed the database migration on application startup, which was very important for us. Fortunately, Quarkus has excellent Flyway support, so all our database migrations were in one place and executed during our backend booting process. This kept our database schema and data transparent and reproducible.
 
-![Database Migrations](/assets/images/posts/quarkus-user-stories/gran/db-migrations.webp)
+![Database Migrations](db-migrations.webp)
 *Using Flyway to execute database migrations*
 
 For our deployments, we use Kubernetes. Before using Quarkus, we described our application requirements using helm packaging, but with Quarkus, we opted for another approach as Quarkus offers a great Kubernetes extension. Instead of writing any code, we described our Kubernetes resources using an `application.yaml` file, keeping our complete application configuration in one place. This extension generated Kubernetes resource files behind the scenes, which we then applied to our Kubernetes cluster. This works well for us.
 
-![Kubernetes configuration](/assets/images/posts/quarkus-user-stories/gran/k8s-config.webp)
+![Kubernetes configuration](k8s-config.webp)
 *Using the Kubernetes extension to generate Kubernetes resources*
 
 For packaging our backend API, we used the Jib extension. To package our application in a container, all we had to do was use the `application.yaml` file and set all the required parameters such as image name tags repository, and so on. We didn't have to maintain the Docker file on our own, which was very convenient.
 
 Our time tracking application needs to send emails to our users and admins on various occasions. To keep things simpler, we decided not to go for any third-party API-driven email-sending approach. Instead, we send emails ourselves, and for that purpose, we use Qute email templates, which make composing and sending emails to our users very simple. This extension provides support for coding coroutines, allowing for non-blocking sending and higher throughput.
 
-![Qute Templates](/assets/images/posts/quarkus-user-stories/gran/qute-templates.webp)
+![Qute Templates](qute-templates.webp)
 *Using Qute email templates to send emails*
 
 ## Development journey

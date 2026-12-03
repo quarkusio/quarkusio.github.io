@@ -8,7 +8,7 @@ The Quarkus wizard can be used from `File -> New -> Module -> Quarkus`.
 
 It has been improved so that it is now possible to filter the list of displayed Quarkus extension by name pattern and allow or disallow the inclusion of non platforms Quarkus extensions.
 
-![quarkus tools2](/assets/images/posts/intellij-quarkus-tools-1.12.0/quarkus-tools2.gif)
+![quarkus tools2](quarkus-tools2.gif)
 
 ## Improved Quarkus run experience
 
@@ -18,7 +18,7 @@ The experience has been improved so that developers can easily open Quarkus Dev 
 
 After the application is started, a console is displayed by IntelliJ. From that console, you can open a browser to either the Quarkus Dev UI or to the Quarkus application. Right click in the console and a Quarkus submenu will be displayed. It has 2 submenus: Open Dev UI and Open application. When one of these menus is selected, a new browser window is opened to the desired location.
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.12.0/quarkus-tools1.gif)
+![quarkus tools1](quarkus-tools1.gif)
 
 ## Moving Forward
 

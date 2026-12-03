@@ -17,7 +17,7 @@ public Fraud detect(Transaction tx) {
 
 The processing of each message runs on separate virtual threads. So, for each message from the `input-channel`, a new virtual thread is created (as seen in [this blog post](https://quarkus.io/blog/virtual-thread-1/), virtual thread creation is cheap).
 
-![Threading model of the messaging application](/assets/images/posts/virtual-threads/virtual-thread-messaging.webp)
+![Threading model of the messaging application](virtual-thread-messaging.webp)
 
 This execution model can be used with any Quarkus reactive messaging connector, including AMQP 1.0, Apache Pulsar, and Apache Kafka. The concurrency of this processing is no longer limited by the number of worker threads, as it would with the `@Blocking` annotation. Thus, this novel execution model simplifies the development of highly concurrent data streaming applications.
 
@@ -71,7 +71,7 @@ While we use Redis in this application, you will face identical problems with ma
 
 If you run the application and open the UI, you will see that the concurrency reached a maximum of 1024, as expected.
 
-![The application reached 1024 as top concurrency](/assets/images/posts/virtual-threads/fraud-detection-screenshot.webp)
+![The application reached 1024 as top concurrency](fraud-detection-screenshot.webp)
 
 ## A note about pinning and monopolization
 

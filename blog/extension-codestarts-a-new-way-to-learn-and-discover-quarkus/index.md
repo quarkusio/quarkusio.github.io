@@ -14,7 +14,7 @@ All this, using your chosen build tool (Maven, Gradle or also Gradle with Kotlin
 
 It’s been slowly making its way in for a while now (since 1.7), Codestarts are now the official way of generating your Quarkus applications starting from 1.10!
 
-![cloud native quarkus app](/assets/images/posts/codestarts/cloud-native-quarkus-app.webp)
+![cloud native quarkus app](cloud-native-quarkus-app.webp)
 
 ## Existing Extension codestarts
 
@@ -40,7 +40,7 @@ You can also find them on most of our Quarkus tooling:
 
 My favorite one is the new Qute example with a subatomic-particles generator :)
 
-![qute and quarks](/assets/images/posts/codestarts/qute-and-quarks.webp)
+![qute and quarks](qute-and-quarks.webp)
 
 - [Here on code.quarkus.io](https://code.quarkus.io/?g=its.subatomic&a=subatomic-particles-generator&v=1.0.0-SNAPSHOT&b=MAVEN&s=xTN&cn=code.quarkus.io)
 - With the CLI:

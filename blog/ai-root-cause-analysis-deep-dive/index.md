@@ -6,7 +6,7 @@ In the [introductory post](/blog/ai-root-cause-analysis/), we showed what AI Roo
 
 The system has a layered architecture connecting monitored applications to the AI analysis engine through an observability stack:
 
-![Architecture](/assets/images/posts/ai-rca/architecture.svg)
+![Architecture](architecture.svg)
 
 Your applications just need OpenTelemetry instrumentation -- no code changes required. The AI module connects to your existing LGTM stack via MCP and optionally to your running Quarkus applications via Quarkus Dev MCP for source examination and dashboard generation.
 
@@ -36,7 +36,7 @@ When you hit `GET /analyze/{n}`, the following sequence unfolds:
 
 If source examination or dashboard generation is enabled, a post-analysis pipeline kicks in using `DevMcpAiService` -- a separate `@RegisterAiService` that uses Dev MCP tools to read application source code and write Grafana dashboard JSON back to each workspace.
 
-![Analysis Pipeline](/assets/images/posts/ai-rca/blog-deep-analysis-pipeline.svg)
+![Analysis Pipeline](blog-deep-analysis-pipeline.svg)
 
 ## Data Filtering: Staying Within Context Limits
 
@@ -76,13 +76,13 @@ Beyond application-level chaos, the test suite also covers infrastructure-level 
 
 **Database chaos** routes JDBC connections through Toxiproxy to MySQL:
 
-![DB Chaos Testing](/assets/images/posts/ai-rca/blog-db-chaos.svg)
+![DB Chaos Testing](blog-db-chaos.svg)
 
 Tests include slow queries (3s latency injection), connection pool exhaustion (4s latency + small pool + concurrent requests), and full database outages (connection cut). JDBC telemetry creates separate database query spans, so the AI sees `GET /poke (3019ms) -> SELECT ... (3015ms)` and can identify database-level root causes.
 
 **Weather API chaos** routes REST client calls through Toxiproxy to an external API:
 
-![Weather Chaos Testing](/assets/images/posts/ai-rca/blog-weather-chaos.svg)
+![Weather Chaos Testing](blog-weather-chaos.svg)
 
 Tests include slow external API responses and full API outages.
 

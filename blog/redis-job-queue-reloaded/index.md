@@ -20,7 +20,7 @@ However, this architecture has a drawback. If the processing of the popped fight
 
 An approach to handle that problem is to introduce more queues. In addition to the main queue (the Redis list from the image above), we introduce one queue per simulator. Thus, each simulator has its private queue.
 
-![reloaded](/assets/images/posts/redis-job-queue/reloaded.webp)
+![reloaded](reloaded.webp)
 
 These private queues form a safety net.
 

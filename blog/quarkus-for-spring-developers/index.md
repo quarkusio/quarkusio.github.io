@@ -3,7 +3,7 @@
 The arrival of Quarkus 1.0 brings an innovative platform for developing Linux container- and kubernetes-native Java microservices. Developers typically have to set aside their existing knowledge as they begin to evaluate new and innovative runtime frameworks. Quarkus is different because it was created by a collection of engineers with a deep expertise in a broad collection of Java technologies. This includes Spring API compatibility, brought to Quarkus by the same engineers that bring Spring Boot support to [Red Hat Runtimes](https://www.redhat.com/en/products/runtimes).
 
 > [!TIP]
-> ![Quarkus for Spring Developers](/assets/images/posts/quarkus-for-spring-developers/2021_RHD_Quarkus_Spring_EBook_Final.webp)
+> ![Quarkus for Spring Developers](2021_RHD_Quarkus_Spring_EBook_Final.webp)
 >
 > A free 140-page book, [Quarkus for Spring Developers](https://red.ht/quarkus-spring-devs), is now available that discusses this topic in greater, and updated, detail.
 
@@ -11,11 +11,11 @@ The arrival of Quarkus 1.0 brings an innovative platform for developing Linux co
 
 It is becoming increasingly apparent that containerization in general and Kubernetes in particular is forcing a re-evaluation of Java for the development of cloud native applications. Kubernetes is a  highly dynamic shared infrastructure that becomes more cost effective as the number of applications a cluster can host grows and the responsiveness to application lifecycle changes improves, like redeployments and scaling up/down. Traditional Java cloud native runtimes have layered new functionality on an existing stack, without really re-thinking the underlying stack itself. This results in larger memory consumption and slower startup times, to the point where organizations are now willing to forgo their deep Java expertise to retrain and retool for Go and Node.js to drive more value out of their large investment in Kubernetes clusters.
 
-![Traditional Java Stack](/assets/images/posts/quarkus-for-spring-developers/TraditionalStack.webp)
+![Traditional Java Stack](TraditionalStack.webp)
 
 This is the very problem that Quarkus addresses.  Quarkus is optimized for memory density and rapid startup time. Quarkus applications running on the JVM can deliver nearly twice as many application instances in the same amount of RAM when compared to other cloud native Java stacks, and up to 7x more instances when packaged as a native binary. This is more than simply compiling to a native binary using [SubstrateVM](https://github.com/oracle/graal/tree/master/substratevm) (a feature of [GraalVM](https://www.graalvm.org/)). Quarkus has optimized traditionally “highly dynamic” frameworks for Kubernetes immutable infrastructure, resulting in reduced memory utilization and faster initialization. These optimized and [well-documented](https://quarkus.io/guides/) frameworks, called “extensions”, consist of best of breed and standard APIs. The result is [significant improvements in runtime efficiency](https://quarkus.io/assets/images/home/quarkus_metrics_graphic_bootmem_wide.svg).
 
-![Quarkus Stack](/assets/images/posts/quarkus-for-spring-developers/QuarkusStack.webp)
+![Quarkus Stack](QuarkusStack.webp)
 
 ## What existing knowledge can Spring developers bring to Quarkus?
 

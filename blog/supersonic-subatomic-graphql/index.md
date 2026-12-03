@@ -31,7 +31,7 @@ Read the full [MicroProfile GraphQL Specification](https://download.eclipse.org/
 
 You can now use [code.quarkus.io](https://code.quarkus.io/) to get going with Quarkus and include the [SmallRye GraphQL Extension](https://github.com/smallrye/smallrye-graphql).
 
-![Code](/assets/images/posts/supersonic-subatomic-graphql/code_quarkus.webp)
+![Code](code_quarkus.webp)
 
 This will create a Quarkus starter application with the following dependencies:
 
@@ -140,7 +140,7 @@ Above method will get a person by `personId`. As you can see the method is made 
 
 The Person Object is a POJO that represents a Person (User or Member) in the system. It has many fields, some that are other complex POJOs:
 
-![Person](/assets/images/posts/supersonic-subatomic-graphql/person.webp)
+![Person](person.webp)
 
 However, the `Query` annotation makes it possible to query the exact fields we are interested in.
 
@@ -169,7 +169,7 @@ Notice that you have 'code insight' in the editor. That is because GraphQL has a
 
 We can request only the fields we are interested in, making the payload much smaller.
 
-![GraphiQL](/assets/images/posts/supersonic-subatomic-graphql/graphiql.webp)
+![GraphiQL](graphiql.webp)
 
 We can also combine queries, i.e., lets say we want to get the fields for person 1 as shown above, and also the name and surname for person 2, we can do the following:
 
@@ -346,7 +346,7 @@ The client is not yet a Quarkus Extension, so we add it in our project like this
 
 Now we can create a POJO that contains only fields that we are interested in. Looking at `Person` and `Score` in the client module, it is much smaller than the definition on the server side:
 
-![Client](/assets/images/posts/supersonic-subatomic-graphql/client.webp)
+![Client](client.webp)
 
 All we need to do now is to add an interface that defines the queries that we are interested in:
 

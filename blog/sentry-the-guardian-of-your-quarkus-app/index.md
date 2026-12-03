@@ -54,19 +54,19 @@ You are now pretty confident that in the very unlikely event of an error in your
 
 Bip bip, you've got mail.. ewww snap an error 🥳 (and you are happy that you haven't missed it)
 
-![Sentry Email Notification](/assets/images/posts/quarkus-sentry/sentry-email.webp)
+![Sentry Email Notification](sentry-email.webp)
 
 You now enter the really pretty Sentry application. It is also smart enough to group similar events into issues (or you can also decide to group them yourself).
 
-![Sentry Issue List](/assets/images/posts/quarkus-sentry/sentry-issues.webp)
+![Sentry Issue List](sentry-issues.webp)
 
 It's now time to generate and link an issue on your favorite tracker (GitHub, Bitbucket, GitLab, ...). It will contain a lot of contextual information about the errors (endpoint, params, stacktrace, environment, ...) to help your team fix that nasty bug.
 
-![Sentry issue details](/assets/images/posts/quarkus-sentry/sentry-issue.webp)
+![Sentry issue details](sentry-issue.webp)
 
 If you want to go a bit further you can start cooking some custom rules to dispatch alerts with your own taste.
 
-![Sentry Alerts Configuration](/assets/images/posts/quarkus-sentry/sentry-alerts-config.webp)
+![Sentry Alerts Configuration](sentry-alerts-config.webp)
 
 Bonus point, Sentry is also available for your [frontend](https://sentry.io/for/javascript/).
 

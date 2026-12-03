@@ -22,14 +22,14 @@ Both organizations use GitHub repositories and GitHub Actions as CI and automati
 4. The release workflow starts by *preparing* the release. It sets the project's version to the configured version and creates a tag with the new updated code. It also updates the main branch (or the source branch of the pull request) to the next development version and commits this change to the branch.
 5. Once the preparation step is complete, the tag is checked out, and the release artifacts are created. This phase is called *release perform*. During that phase, binary artifacts are created from the tagged sources. The artifacts are signed and pushed to Maven Central.
 
-![The release process used by Quarkiverse and SmallRye](/assets/images/posts/release_process/original-release-process.webp)
+![The release process used by Quarkiverse and SmallRye](original-release-process.webp)
 
 The last step, the *release perform*, is where the flaw exists. Here’s why:
 
 - To sign the artifacts, the workflow uses an organization-wide GPG key
 - To publish the artifacts, the workflow uses organization-wide credentials
 
-![The flaw in the release process](/assets/images/posts/release_process/flaw.webp)
+![The flaw in the release process](flaw.webp)
 
 The GPG passphrase and the Maven Central credential are stored as secrets in the project’s GitHub repository but shared across the entire organization. They are not freely accessible. You cannot print them in the log (without a bit of magic), and cannot be accessed from forks.
 
@@ -56,7 +56,7 @@ At first, we explored the idea of using repository-specific credentials. While t
 
 Instead, we devised a more robust and secure solution involving two repositories: one for the code being released and a separate one for executing the release perform phase itself. Crucially, the repository with the source code no longer has access to organization-wide credentials—only the second repository does.
 
-![The new release process](/assets/images/posts/release_process/new-release-process.webp)
+![The new release process](new-release-process.webp)
 
 When the second workflow (red) is complete, it unblocks the first one (blue). Thus, you know when the second workflow is completed and if it was successful.
 

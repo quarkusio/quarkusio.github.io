@@ -13,7 +13,7 @@ The agent's toolbox can be composed of:
 - Methods providing data from a data store
 - Methods provided by the application code itself
 
-![Agents can invoke tools](/assets/images/posts/agentic/agent.webp)
+![Agents can invoke tools](agent.webp)
 *Agents can invoke tools*
 
 In Quarkus, agents are represented by interfaces annotated with `@RegisterAiService.` They are called *AI services*. In that aspect, they are not different from the *workflow patterns*. The main difference is that the methods of an agent interface are annotated with `@ToolBox` to declare the tools that the LLM can use to complete the task:
@@ -41,7 +41,7 @@ This [first example](https://github.com/mariofusco/quarkus-agentic-ai/blob/main/
 2. A web service returning the geographic coordinates of a given city - this is a remote call;
 3. A second web service providing the weather forecast for the given latitude and longitude - another remote call.
 
-![Weather agent architecture](/assets/images/posts/agentic/weather-agent.webp)
+![Weather agent architecture](weather-agent.webp)
 *Weather agent architecture*
 
 We do not indicate when and how these tools are used; we just add them to the toolbox. The LLM decides when to call them and with which parameters.
@@ -141,7 +141,7 @@ In essence, this control flow is quite similar to the prompt chaining workflow (
 
 The observability automatically provided by Quarkus (in the GitHub project, observability is disabled by default, but it can be turned on with the `-Dobservability` flag) allows one to visually trace the sequence of tasks accomplished by the agent in order to execute its task.
 
-![Tracing sequential execution of the prompt chaining pattern](/assets/images/posts/agentic/weather-trace.webp)
+![Tracing sequential execution of the prompt chaining pattern](weather-trace.webp)
 *Tracing weather agent execution*
 
 ### A more general-purpose AI agent
@@ -197,7 +197,7 @@ curl http://localhost:8080/ask/how%20many%20seconds%20would%20it%20take%20for%20
 
 To reply to this question, the agent invokes the web search tool twice: once to find the length of Pont des Arts and once to retrieve a leopard's speed.
 
-![An agent using an external web search tool](/assets/images/posts/agentic/ai-agent.webp)
+![An agent using an external web search tool](ai-agent.webp)
 *An agent using an external web search tool*
 
 Then, the agent puts this information together and generates an output like:
@@ -304,7 +304,7 @@ restaurant.location.longitude=5
 
 The final architectural design of the chatbot is the following:
 
-![The restaurant chatbot agent](/assets/images/posts/agentic/restaurant-agent.webp)
+![The restaurant chatbot agent](restaurant-agent.webp)
 *The restaurant chatbot agent*
 
 Once the customer provides all necessary details, the chatbot confirms the booking and presents a reservation summary. The final booking is then stored in the database. It is possible to give this a try by accessing the URL:
@@ -313,7 +313,7 @@ Once the customer provides all necessary details, the chatbot confirms the booki
 
 A typical example of user interaction could be something like this:
 
-![An example of interaction with the restaurant chatbot agent](/assets/images/posts/agentic/restaurant.webp)
+![An example of interaction with the restaurant chatbot agent](restaurant.webp)
 *An example of interaction with the restaurant chatbot agent*
 
 ## Conclusions and next steps

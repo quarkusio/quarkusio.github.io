@@ -137,7 +137,7 @@ The minimum requirements for the virtual machine are the following:
 - OS: Fedora Minimal (latest stable) - aarch64 ([link](https://download.fedoraproject.org/pub/fedora-secondary/releases/32/Spins/aarch64/images/Fedora-Minimal-32-1.6.aarch64.raw.xz))
 - Runtime: GraalVM (latest) - aarch64  ([link](https://github.com/graalvm/graalvm-ce-builds/releases/download/vm-20.2.0/graalvm-ce-java11-linux-aarch64-20.2.0.tar.gz))
 
-![vm cpu config](/assets/images/posts/quarkus-native-on-a-raspberry-pi/vm-cpu-config.webp)
+![vm cpu config](vm-cpu-config.webp)
 
 As a side note, please consider increasing the disk sizing of the VM in case you want to reuse it for additional builds and tests.
 
@@ -230,7 +230,7 @@ As a side note, the resulting SD card will contain 3 partitions:
 2. *Boot* - 525 Mb
 3. *Root* - Occupies the remaining unallocated space in the SD card
 
-![sd card partitions](/assets/images/posts/quarkus-native-on-a-raspberry-pi/sd-card-partitions.webp)
+![sd card partitions](sd-card-partitions.webp)
 
 ### Enabling 64bit on RPi cpu
 
@@ -433,7 +433,7 @@ The application starts in 55 ms and stops in 7 ms. This is impressive if you con
 
 The following screenshot of the output of the "top" command on the RPi shows how cheap it is to run Quarkus native apps on top of the container technology:
 
-![native quarkus getting started on arm8 memory footprint](/assets/images/posts/quarkus-native-on-a-raspberry-pi/native-quarkus-getting-started-on-arm8-memory-footprint.webp)
+![native quarkus getting started on arm8 memory footprint](native-quarkus-getting-started-on-arm8-memory-footprint.webp)
 
 Roughly 22 megs for a java-based application exposing a simple web page and a REST API!
 
@@ -441,7 +441,7 @@ Roughly 22 megs for a java-based application exposing a simple web page and a RE
 
 The following screenshot shows the webpage served by the quarkus microservice running natively on podman installed in the RPi:
 
-![native quarkus getting started on arm8 web page](/assets/images/posts/quarkus-native-on-a-raspberry-pi/native-quarkus-getting-started-on-arm8-web-page.webp)
+![native quarkus getting started on arm8 web page](native-quarkus-getting-started-on-arm8-web-page.webp)
 
 ## Conclusions
 

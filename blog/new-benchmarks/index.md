@@ -8,7 +8,7 @@ Performance is important to Quarkus, but our published performance graphics were
 
 If you've ever visited the [quarkus.io](https://quarkus.io) site (and of course you have, because you're here), you'll probably have spotted the performance charts near the bottom of the front page. The Quarkus team are proud of our performance, because good performance means high scalability, low latency, low resource usage, lower costs, and better sustainability. Basically, performance matters. This is what we used to show:
 
-![The previous performance graphic](/assets/images/posts/new-benchmarks/old-benchmark-light.webp)
+![The previous performance graphic](old-benchmark-light.webp)
 
 But despite the importance of performance, our performance charts had a few problems. Firstly, the numbers are out of date. How out of date? Well, it's hard to say, because there's no date on the chart. In fact, there's no information at all about how the numbers were measured, and no link to the benchmark source code. This means no one can reproduce it, which means no one can validate. If it's not reproducible, it's not trustworthy.
 

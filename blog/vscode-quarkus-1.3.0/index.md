@@ -31,11 +31,11 @@ This feature takes into account the path name and the HTTP server port from your
 
 Clicking on the CodeLens URL will open the URL in your default browser.
 
-![URL CodeLens](/assets/images/posts/quarkus-vs-code-1.3.0/codelensURL.gif)
+![URL CodeLens](codelensURL.gif)
 
 Once the Quarkus application stops running, the CodeLens URL will no longer appear.
 
-![URL CodeLens](/assets/images/posts/quarkus-vs-code-1.3.0/codelensURL2.gif)
+![URL CodeLens](codelensURL2.gif)
 
 Please keep in mind, CodeLens in VS Code are only updated when certain events happen. If the URL CodeLens does not appear, some easy ways to trigger a CodeLens update are by switching tabs or by starting to type in any file. Also make sure that the `quarkus.tools.codeLens.urlCodeLensEnabled` VS Code setting is set to `true`.
 
@@ -43,13 +43,13 @@ Please keep in mind, CodeLens in VS Code are only updated when certain events ha
 
 Hovering over the name value in a `@ConfigProperty` annotation will now display the value of the hovered property. Currently, the value will either come from the `application.properties` file, or the default value field.
 
-![Hover @ConfigProperty name](/assets/images/posts/quarkus-vs-code-1.3.0/hoverconfigproperty.gif)
+![Hover @ConfigProperty name](hoverconfigproperty.gif)
 
 ## Language support for Kubernetes, Openshift, S2i and Docker properties
 
 There is now completion, hover, documentation and validation for `kubernetes.*`, `openshift.*`, `s2i.*`, `docker.*` properties coming from the [Kubernetes Quarkus extension](https://quarkus.io/guides/kubernetes#enable-kubernetes-support).
 
-![Language support for Kubernetes, Openshift, S2i and Docker properties](/assets/images/posts/quarkus-vs-code-1.3.0/kubopedocs2i.gif)
+![Language support for Kubernetes, Openshift, S2i and Docker properties](kubopedocs2i.gif)
 
 ## Language support for MicroProfile REST Client properties
 
@@ -70,7 +70,7 @@ public interface MyServiceClient {
 
 The related MicroProfile Rest config properties will have language feature support (completion, hover, validation, etc.).
 
-![Language support for MP Rest properties](/assets/images/posts/quarkus-vs-code-1.3.0/mpRest.gif)
+![Language support for MP Rest properties](mpRest.gif)
 
 More information about using the MicroProfile REST Client with Quarkus is available on the Quarkus guides [here](https://quarkus.io/guides/rest-client).
 
@@ -82,7 +82,7 @@ As a result, there is now completion support for `application.yaml` files. Simil
 
 This feature depends on the VS Code [YAML extension](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml). If it is not currently installed, a new prompt will propose to install it.
 
-![Completion in application.yaml](/assets/images/posts/quarkus-vs-code-1.3.0/yamlcompletion.gif)
+![Completion in application.yaml](yamlcompletion.gif)
 
 Language feature support for the `application.yaml` file is in its experimental stages. Compared to `application.properties` support, there are some limitations:
 
@@ -109,23 +109,23 @@ unknown.test4=d
 
 Ignoring all four properties from unknown property validation is easily done by the Quick Fix, which adds `unknown.*` to the `quarkus.tools.validation.unknown.excluded` workspace configuration array.
 
-![Quick Fix to ignore unknown property validation](/assets/images/posts/quarkus-vs-code-1.3.0/codeaction.gif)
+![Quick Fix to ignore unknown property validation](codeaction.gif)
 
 ## Go to definition support for enum values in `application.properties`
 
 Until now, Go to definition was only supported for config property keys and not the values. This release brings the Go to definition feature for enum values.
 
-![Go to definiton for enum values](/assets/images/posts/quarkus-vs-code-1.3.0/enumvalue.gif)
+![Go to definiton for enum values](enumvalue.gif)
 
 ## New extensions descriptions toggle
 
 As the number of Quarkus extensions continues to rise, the new extension descriptions in the extension selection prompts helps recognize and discover new extensions. The extension selection prompt appears when selecting Quarkus extensions from the `Quarkus: Generate a Quarkus project` and `Quarkus: Add extensions to current project` wizards.
 
-![Before and after comparison](/assets/images/posts/quarkus-vs-code-1.3.0/extensionsBeforeAfter.webp)
+![Before and after comparison](extensionsBeforeAfter.webp)
 
 There is also a new button on the top right of the prompt that toggles whether or not the extension descriptions should appear.
 
-![Toggle description](/assets/images/posts/quarkus-vs-code-1.3.0/toggleDescription.gif)
+![Toggle description](toggleDescription.gif)
 
 ## Different ways to open a new Quarkus project
 
@@ -147,7 +147,7 @@ After creating a new project with the `Quarkus: Generate a Quarkus project` wiza
 
 Here is one of the scenarios in action, when a new project has been generated while a workspace is already open.
 
-![Create new project](/assets/images/posts/quarkus-vs-code-1.3.0/newProject.gif)
+![Create new project](newProject.gif)
 
 ## Syntax highlighting for Qute languages
 
@@ -155,7 +155,7 @@ Here is one of the scenarios in action, when a new project has been generated wh
 
 Thanks to the new language modes, Qute-specific syntax highlighting and commenting are now provided.
 
-![Switch to Qute-specific language mode](/assets/images/posts/quarkus-vs-code-1.3.0/qute.gif)
+![Switch to Qute-specific language mode](qute.gif)
 
 For more information about the Qute templating engine, please refer to the [Quarkus templating engine guide](https://quarkus.io/guides/qute).
 

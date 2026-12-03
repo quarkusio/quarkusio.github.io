@@ -1,6 +1,6 @@
 # How Trax keeps aircraft maintenance real-time with Quarkus
 
-![Trax logo](/assets/images/posts/quarkus-user-stories/trax/trax-logo.png)
+![Trax logo](trax-logo.png)
 
 Quarkus turns up in places most people never think to look for it. This one lives on the ramp, in the hangar, and in the hands of the mechanic standing under a wing at 3am.
 

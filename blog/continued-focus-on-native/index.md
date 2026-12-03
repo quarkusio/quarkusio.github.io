@@ -32,11 +32,11 @@ Beyond GraalVM 25, we are tracking the evolution of GraalVM closely as we have d
 
 The collaboration between Quarkus, Mandrel and GraalVM developers continues to be strong. What’s more, Mandrel is being developed as part of the GraalVM Github organization and the GraalVM for JDK 21 community effort was established as part of those community gatherings. Mandrel developers assumed maintainer roles for the [https://github.com/graalvm/graalvm-community-jdk21u/\[GraalVM](https://github.com/graalvm/graalvm-community-jdk21u/[GraalVM) for JDK 21 maintenance repository\]. We hope to establish a similar model for GraalVM 25 and its downstream, Mandrel 25. The Mandrel team is certainly interested in stepping up for community maintenance of GraalVM 25 when the time comes.
 
-![GraalVM Summit 2025 - Crowd](/assets/images/posts/continued-focus-native/summit_2025_crowd_banner.webp)
+![GraalVM Summit 2025 - Crowd](summit_2025_crowd_banner.webp)
 
 For the past few years Quarkus and Mandrel developers have been attending the GraalVM Community summit. A powerful platform to exchange ideas and experience with the GraalVM technology. In 2025, five Quarkus/Mandrel developers attended the GraalVM Community Summit. We believe the event was a great success. These gatherings are paramount to the Quarkus and GraalVM collaboration. We were glad to see that there is shared interest in making the public [GraalVM github repository](https://github.com/oracle/graal/) a true upstream with an open governance model. This would further strengthen the GraalVM community and would help self-sustain certain areas.  Some of this has been already tested with the [https://github.com/graalvm/graalvm-community-jdk21u/\[GraalVM](https://github.com/graalvm/graalvm-community-jdk21u/[GraalVM) for JDK 21 upstream\] community repository.
 
-![Quarkus/Mandrel Developers at the GraalVM 2025 Summit](/assets/images/posts/continued-focus-native/grid_people.webp)
+![Quarkus/Mandrel Developers at the GraalVM 2025 Summit](grid_people.webp)
 
 <a id="commitment-to-subatomic-java"></a>
 ## Commitment to delivering "Supersonic Subatomic Java"

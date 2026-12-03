@@ -30,7 +30,7 @@ message HelloReply {
 
 `protoc`, the Proto Compiler, generates the stub (client) and base implementations (service) from these proto files for the different targetted languages:
 
-![Protoc generation](/assets/images/posts/grpc/protoc.webp)
+![Protoc generation](protoc.webp)
 
 To enable the gRPC support in Quarkus, add the `quarkus-grpc` extension. You can do that by adding the following dependency to your project or run the following command.
 

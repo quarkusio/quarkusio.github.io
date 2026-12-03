@@ -80,7 +80,7 @@ ArC, our CDI implementation, is one of the components that consumes the Jandex i
 
 Interestingly though, ArC does not consume the Jandex index as is:
 
-![annotations transformers](/assets/images/posts/solving-problems-with-extensions-2/annotations-transformers.svg)
+![annotations transformers](annotations-transformers.svg)
 
 Annotations transformers can add, remove, update existing annotations before consumption by ArC. These are used by several features in Quarkus, for instance Hibernate Validator interceptor support.
 

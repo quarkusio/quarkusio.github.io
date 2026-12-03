@@ -149,7 +149,7 @@ public String upload(@RestForm("file") FileUpload fileUploadRequest) {
 
 There is a simple HTML/JavaScript frontend that allows you to upload a PDF document and view the results.  In the example below 3 different lease documents were uploaded and analyzed.
 
-![Lease Analyzer Results](/assets/images/posts/quarkus-user-stories/melloware/lease-analyzer.webp)
+![Lease Analyzer Results](lease-analyzer.webp)
 *Lease Analyzer Results*
 
 You can find the complete example code on [GitHub^](https://github.com/melloware/quarkus-lease-analyzer).

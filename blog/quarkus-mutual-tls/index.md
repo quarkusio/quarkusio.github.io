@@ -16,7 +16,7 @@ The best approach to implement Mutual TLS between two services is to delegate it
 
 Let's have a look at how to implement mTLS with Quarkus if you don't have a service mesh environment like Istio.
 
-![MutualTLS Diagram](/assets/images/posts/quarkus-mutual-tls/mutual_tls.webp)
+![MutualTLS Diagram](mutual_tls.webp)
 
 ## Bootstrapping
 

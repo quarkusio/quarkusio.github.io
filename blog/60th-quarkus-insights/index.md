@@ -2,7 +2,7 @@
 
 After a summer break and little bit of COVID-19 delay, we will finally have the 60th(!) Quarkus Insights episode on Monday the 23rd August.
 
-![60th](/assets/images/posts/60th.webp)
+![60th](60th.webp)
 
 For those who don't know, Quarkus Insights is a (almost) weekly video/audio podcast where we host people from all parts of the Quarkiverse to sit down and talk about how to use Quarkus, what is coming next, user stories from the actual users and more!
 

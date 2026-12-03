@@ -2,7 +2,7 @@
 
 ## Quarkus Hackathon Finalists
 
-![homepage herocallout finalists](/assets/images/posts/announcements/homepage_herocallout_finalists.webp)
+![homepage herocallout finalists](homepage_herocallout_finalists.webp)
 
 The Quarkus community is excited to announce the finalists for the [Supersonic, Subatomic Java Hackathon](https://quarkus.devpost.com/). The submissions were outstanding and greatly exceeded our expectations. Thank you to all of the participants who submitted their Quarkus applications.
 

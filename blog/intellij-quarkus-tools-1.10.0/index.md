@@ -6,21 +6,21 @@ We are very pleased to announce the 1.10.0 release of Quarkus Tools for IntelliJ
 
 It is possible to run or debug a Quarkus application from the IDE configurations. Select the `Run -> Edit Configurations...` menu and click the `Add new...` link:
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.10.0/quarkus-tools1.webp)
+![quarkus tools1](quarkus-tools1.webp)
 
 Select the `Quarkus` configuration type:
 
-![quarkus tools2](/assets/images/posts/intellij-quarkus-tools-1.10.0/quarkus-tools2.webp)
+![quarkus tools2](quarkus-tools2.webp)
 
 The first module of the project is selected. For single Quarkus projects, it is ok. If you have a multi module Quarkus project, you can change the module to test. You can also specify a Quarkus profile to use (dev is the default) and environment variables (using the notation VARNAME=varvalue, separated by semicolon)
 
 Then click the `OK` button. The configuration will now appear on the top right side of the window:
 
-![quarkus tools3](/assets/images/posts/intellij-quarkus-tools-1.10.0/quarkus-tools3.webp)
+![quarkus tools3](quarkus-tools3.webp)
 
 If you click the Run icon, it will start the Quarkus application in dev mode. If you click the Debug button, it will start the Quarkus application in dev mode and connect a local Java debugger to the running application.
 
-![quarkus tools4](/assets/images/posts/intellij-quarkus-tools-1.10.0/quarkus-tools4.webp)
+![quarkus tools4](quarkus-tools4.webp)
 
 ## Moving Forward
 

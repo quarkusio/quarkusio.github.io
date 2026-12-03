@@ -13,7 +13,7 @@ We will show how to log in to Quarkus LangChain4j AI `Poem Service` application 
 <a id="demo-architecture"></a>
 ## Demo architecture
 
-![Poem Service Architecture](/assets/images/posts/secure_mcp_client/poem_service_architecture.webp)
+![Poem Service Architecture](poem_service_architecture.webp)
 
 As you can see in the diagram above, the user logs in into the Quarkus REST `Poem Service` application endpoint. To support the user request to create a poem, the `Poem Service` uses `AI Gemini` and requests `MCP Client` to complete a tool call to help `AI Gemini` to find out the name of the logged-in user.
 
@@ -25,7 +25,7 @@ This demo shows a typical `OAuth2` authorization code flow where a user logs-in 
 
 For example, let's temporarily update the diagram by removing the `AI Gemini`, replacing `MCP Client` with `REST Client`, `MCP Server` with `Poem Creator service` and `GitHub` with `OAuth2`:
 
-![Typical OAuth2 Authorization](/assets/images/posts/secure_mcp_client/typical_oauth2_authorization.webp)
+![Typical OAuth2 Authorization](typical_oauth2_authorization.webp)
 
 You will very likely find similarities between this diagram and what you do in your projects. It is the OAuth2 authorization code flow in action: the user logs in to the application and authorizes it to access another service offering a poem creation on the user's behalf.
 
@@ -434,17 +434,17 @@ We are ready to test our AI `Poem Service` application.
 
 Access <http://localhost:8080> and login to `Poem Service`:
 
-![Login to Poem Service](/assets/images/posts/secure_mcp_client/login_to_poem_service.webp)
+![Login to Poem Service](login_to_poem_service.webp)
 
 You should get a response with your name and a link to the `Poem Service` endpoint:
 
-![Poem Service Welcome Page](/assets/images/posts/secure_mcp_client/poem_service_welcome_page.webp)
+![Poem Service Welcome Page](poem_service_welcome_page.webp)
 
 At this point, Quarkus MCP Client was not involved in getting your name produced, it was done by the [GitHub Login Endpoint](#github-login-endpoint).
 
 Click on the link to get a poem created and have AI Gemini producing a poem about Java for you:
 
-![Poem Service Response](/assets/images/posts/secure_mcp_client/poem_service_response.webp)
+![Poem Service Response](poem_service_response.webp)
 
 This time, Quarkus MCP Client helped AI Gemini to get your name from the secure Quarkus MCP server.
 

@@ -245,7 +245,7 @@ plt.show()
 
 
     
-![png](/assets/images/posts/mandrel-23-0-image-size-increase/index_9_0.webp)
+![png](index_9_0.webp)
     
 
 
@@ -273,7 +273,7 @@ plt.show()
 
 
     
-![png](/assets/images/posts/mandrel-23-0-image-size-increase/index_11_0.webp)
+![png](index_11_0.webp)
     
 
 

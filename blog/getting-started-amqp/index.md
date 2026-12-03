@@ -14,7 +14,7 @@ Let's start with the very beginning, getting a new project structure with the ri
 - SmallRye Reactive Messaging - AMQP Connector
 - RESTEasy Jackson
 
-![getting started amqp code](/assets/images/posts/getting-started-amqp/getting-started-amqp-code.webp)
+![getting started amqp code](getting-started-amqp-code.webp)
 
 > [!TIP]
 > You can disable the "Example Code" to avoid the generated project containing examples.

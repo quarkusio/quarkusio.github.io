@@ -8,7 +8,7 @@ We implemented that with the amazing [Qute templating engine](https://quarkus.io
 
 Then we decided to move the templates from the file storage to a database using Qute's `TemplateLocator`. It helped us offer the tenants an easier, frictionless and self-serviced way of editing the templates.
 
-![before after](/assets/images/posts/qute-templates-from-db/before-after.webp)
+![before after](before-after.webp)
 
 Here's how we did it.
 

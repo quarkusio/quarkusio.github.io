@@ -12,7 +12,7 @@ This post walks through the investigation that found the culprit.
 
 The benchmark is a REST/CRUD application backed by PostgreSQL. The app runs on the host, PostgreSQL in a rootless podman container. Each HTTP request executes 2 SQL queries (confirmed via [pg_stat_statements](https://www.postgresql.org/docs/current/pgstatstatements.html)).
 
-![Throughput comparison: Local vs Perf-lab](/assets/images/posts/hidden-cost-rootless-container-networking/throughput-gap.svg)
+![Throughput comparison: Local vs Perf-lab](throughput-gap.svg)
 
 Spring delivers roughly the same throughput in both environments. Quarkus swings from 15.5K to 24.5K TPS — it is being held back locally. **Something in the local environment is capping Quarkus but not Spring.**
 
@@ -33,7 +33,7 @@ Both environments run Quarkus at 2.3GHz with the same workload and CPU pinning. 
 
 A [differential flamegraph](https://www.brendangregg.com/flamegraphs.html) of the JFR CPU profiles (collected via [async-profiler](https://github.com/async-profiler/async-profiler)) from the perf-lab and local Quarkus runs shows exactly where the extra kernel time is spent:
 
-[![Differential flamegraph: perf-lab vs local](/assets/images/posts/hidden-cost-rootless-container-networking/diff-flamegraph-gap.webp)](/assets/images/posts/hidden-cost-rootless-container-networking/diff-flamegraph-gap.svg)
+[![Differential flamegraph: perf-lab vs local](diff-flamegraph-gap.webp)](diff-flamegraph-gap.svg)
 
 Red frames appear more in the local run; blue frames appear more on the perf-lab. The brightest red hotspots are kernel spin locks (`_raw_spin_unlock_irqrestore`), nftables firewall evaluation (`nft_do_chain`, `nft_meta_get_eval`), and TCP packet processing (`tcp_clean_rtx_queue`, `skb_defer_free_flush`). The blue band at the bottom is application code that gets more CPU on the perf-lab — because the kernel isn't eating it. **The local kernel is spending cycles on network packet processing and firewall rules that the perf-lab doesn't need.**
 
@@ -92,7 +92,7 @@ With host networking, Quarkus reaches \~24,000 TPS — well above what pasta can
 
 A second differential flamegraph — this time comparing the local default (pasta) run with the local `--network=host` run — confirms the overhead is gone:
 
-[![Differential flamegraph: default pasta vs host networking](/assets/images/posts/hidden-cost-rootless-container-networking/diff-flamegraph.webp)](/assets/images/posts/hidden-cost-rootless-container-networking/diff-flamegraph.svg)
+[![Differential flamegraph: default pasta vs host networking](diff-flamegraph.webp)](diff-flamegraph.svg)
 
 Red means more CPU in the default (pasta) run; blue means more CPU with host networking. The red stacks that dominated the first flamegraph — `_raw_spin_unlock_irqrestore`, `nft_do_chain`, `tcp_clean_rtx_queue` — have disappeared.
 

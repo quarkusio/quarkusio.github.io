@@ -1,8 +1,6 @@
 # Why did Payair Technologies switch to Quarkus?
 
-# Why did Payair Technologies switch to Quarkus?
-
-![Payair Logo](/assets/images/posts/quarkus-user-stories/payair/payair_logo_rgb.webp)
+![Payair Logo](payair_logo_rgb.webp)
 
 Developing cloud-ready solutions has become an industry standard, especially in the enterprise world. Sooner or later your application has to face the problem of poor horizontal scalability or high memory usage and we all know it is better to be prepared.
 
@@ -28,7 +26,7 @@ The way this has been achieved can be summarized as follows:
 
 Below you can see a comparison of memory usage and boot time of sample applications:
 
-![Performance Chart](/assets/images/posts/quarkus-user-stories/payair/perf_black.webp)
+![Performance Chart](perf_black.webp)
 
 source: <https://quarkus.io>
 

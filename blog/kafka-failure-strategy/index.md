@@ -6,17 +6,17 @@ Failures are inevitable. There is nothing we can do about that, and that also ap
 
 But, first, we need to explain how it works under the hood. When using reactive messaging, your application receives [Messages](https://smallrye.io/smallrye-reactive-messaging/latest/concepts/concepts/#messages). Even if your method handles *payloads*, there are Messages under the hood, and it unwraps the payload just before calling your method.
 
-![messages](/assets/images/posts/kafka-failure-strategy/messages.webp)
+![messages](messages.webp)
 
 A message can be *acked* or *nacked*. If the message processing completes successfully, the message is acknowledged. You can manually trigger the acknowledgment (by calling the `ack()` method) or let the framework handle it automatically. In general, it's the outbound connector that acknowledges the message once the outgoing message has been sent to the broker successfully. If not configured otherwise, acknowledging a message acknowledges the *source* message, acknowledging its source, until we reach the root message, most probably created by an inbound connector:
 
-![Acknowledgement chain](/assets/images/posts/kafka-failure-strategy/ack-chain.webp)
+![Acknowledgement chain](ack-chain.webp)
 
 When the inbound connector receives the acknowledgment, it can act upon it and, for example, indicate to the broker that the message processing succeeded. In the context of Kafka, there are various commit strategies. We will cover these in a future post.
 
 But as said earlier, failures are inevitable. For example, you may have a misbehaving component throwing exceptions, or the outbound connector cannot send the messages because the remote broker is unavailable. In these cases, the message is *nacked*, indicating that the processing failed. Similarly to successful acknowledgment, negative acknowledgment can be triggered manually (using the `nack` method) or handled automatically. For example, if your method throws an exception, the message is nacked. As with *ack*, nacking a message nacks its source, and the nack is propagated until the inbound connector:
 
-![Negative acknowledgment chain](/assets/images/posts/kafka-failure-strategy/nack-chain.webp)
+![Negative acknowledgment chain](nack-chain.webp)
 
 It's the responsibility of the connector to decide how to react in this case. The Kafka connector proposes three failure handling strategies, and that's what we are going to detail now.
 
@@ -24,7 +24,7 @@ It's the responsibility of the connector to decide how to react in this case. Th
 
 The first strategy is the simplest, but not sure we can qualify it with "smoothly." It's the default strategy. As soon as a message is nacked, the connector reports the failure, and the application stops. If you use the health checks extension, the application is marked as unhealthy, and your orchestrator may restart the application.
 
-![Fail-Fast](/assets/images/posts/kafka-failure-strategy/fail-fast.webp)
+![Fail-Fast](fail-fast.webp)
 
 But, it's time to demonstrate it. I've created a simple application receiving movie titles from Kafka and failing (with an exception) if the title contains a `'` or `,`. You can check the code on this [Gist](https://gist.github.com/cescoffier/23ca7b2bcc8c49cee3db29b3f2b59e4a#file-kafkafailfast-java), or run it using:
 
@@ -74,7 +74,7 @@ This approach works well with sporadic, network-related issues. Still, if the so
 
 The second strategy is also straightforward: just close your eyes. When a message is nacked, it ignores the failure and continues the processing:
 
-![Ignore strategy](/assets/images/posts/kafka-failure-strategy/ignore.webp)
+![Ignore strategy](ignore.webp)
 
 The log indicates the failure, but it continues the processing with the next one. You can only use this strategy if you don't need to manage all the messages or if your application is handling the failure internally.
 
@@ -137,7 +137,7 @@ The [dead-letter queue](https://en.wikipedia.org/wiki/Dead_letter_queue) is a we
 
 You can, later, review the failing messages:
 
-![Dead-letter topic](/assets/images/posts/kafka-failure-strategy/dead-letter-topic.webp)
+![Dead-letter topic](dead-letter-topic.webp)
 
 To enable this strategy, you need to add the following attribute to your configuration:
 

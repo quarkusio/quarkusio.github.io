@@ -13,7 +13,7 @@ Service discovery solves that problem, as it provides a mechanism to register an
 
 Some environments, e.g., Kubernetes, provide ways to discover service locations and load-balance the traffic. Some do not. In some cases, the capabilities of the environment are not sufficient for the needs of the system.
 
-![SmallRye Stork](/assets/images/posts/smallrye-stork/stork.webp)
+![SmallRye Stork](stork.webp)
 
 To address these issues, we have created [SmallRye Stork](https://smallrye.io/smallrye-stork). Stork provides both features:
 

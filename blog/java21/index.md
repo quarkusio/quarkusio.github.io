@@ -34,7 +34,7 @@ Quarkus currently tests against Java 17, 21, and the next LTS preview. It's a lo
 
 Great question. Our usage data still shows strong Java 21 usage. Java 25 has benefits, but Quarkus already supports it, including FFM, without a hard dependency. Native compilation uses Mandrel 25 regardless.
 
-![Evolution of Java version usage](/assets/images/posts/java21/quarkus-java-version.png)
+![Evolution of Java version usage](quarkus-java-version.png)
 
 ## What changes for you?
 

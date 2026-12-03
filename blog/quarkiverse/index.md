@@ -2,7 +2,7 @@
 
 Today we're proud to announce [Quarkiverse Hub](https://github.com/quarkiverse), a GitHub organization where any contributor can host their Quarkus extensions.
 
-![quarkiverse repos](/assets/images/posts/quarkiverse/quarkiverse-repos.webp)
+![quarkiverse repos](quarkiverse-repos.webp)
 
 Hosting your extension in the Quarkiverse Hub makes it available to all Quarkus users through the Quarkus tooling.
 
@@ -18,7 +18,7 @@ By hosting an extension under the Quarkiverse Hub, the following features are en
 
 Registering and publishing artifacts to Maven central can become a daunting task. In Quarkiverse that is automated by GitHub Actions, requiring no manual interaction with any command line tools. Releasing an artifact is as simple as opening a pull-request changing the [`.github/project.yml`](https://github.com/quarkiverse/quarkiverse-template/blob/main/.github/project.yml) file in the extension's repository. Once the pull-request is merged, a GitHub action is triggered invoking `mvn release:prepare release:perform` and the extension is deployed to Maven central. The Quarkiverse wiki has [more details and troubleshooting tips](https://github.com/quarkiverse/quarkiverse/wiki/Release).
 
-![quarkiverse release](/assets/images/posts/quarkiverse/quarkiverse-release.webp)
+![quarkiverse release](quarkiverse-release.webp)
 
 **Automated cross-testing of your extension with Quarkus builds/releases**
 
@@ -38,7 +38,7 @@ The `quarkiverse-parent` artifact (inherited by each extension in Quarkiverse) e
 
 Get your versioned extension documentation automatically published (including guides)! Quarkiverse Hub uses [Antora](https://antora.org) to aggregate each extension documentation in the Quarkiverse docs website. Although the layout is still a work in progress, you can check it out at <https://quarkiverse.github.io/quarkiverse-docs/>
 
-![quarkiverse guides](/assets/images/posts/quarkiverse/quarkiverse-guides.webp)
+![quarkiverse guides](quarkiverse-guides.webp)
 
 **Automated inclusion in the upcoming Extension registry**
 
@@ -70,7 +70,7 @@ In order to automate extension releases and publication of docs, there are some 
 
 For more information, look at the [Quarkiverse Wiki](https://github.com/quarkiverse/quarkiverse/wiki)
 
-![quarkiverse way](/assets/images/posts/quarkiverse/quarkiverse-way.webp)
+![quarkiverse way](quarkiverse-way.webp)
 
 ## How do I sign-up?
 

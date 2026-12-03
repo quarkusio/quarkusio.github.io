@@ -1,6 +1,6 @@
 # Ship.Cars leverages Quarkus to reach its goals
 
-![Ship.Cars logo](/assets/images/posts/quarkus-user-stories/shipcars/sc_logo.webp)
+![Ship.Cars logo](sc_logo.webp)
 
 [Ship.Cars](https://ship.cars/) is a revolutionary partner in auto transport logistics, offering customizable software solutions specially tailored to accommodate all your car hauling requirements. Our tools are impeccably designed to amplify your business's ability to streamline, automate, and organize the entire car hauling process, from start to finish.
 
@@ -60,7 +60,7 @@ Native images are standalone executables that include both the application code 
 
 **Real service memory usage**
 
-![Memory usage](/assets/images/posts/quarkus-user-stories/shipcars/memory.webp)
+![Memory usage](memory.webp)
 *Memory usage of a Quarkus native image*
 
 - Easier distribution: As standalone executables, native images can be easily distributed and run on any environment without requiring the installation of a separate runtime.
@@ -97,7 +97,7 @@ While Quarkus extensions are powerful tools offering deep integration, optimizat
 
 In the graphical representation below, I want to illustrate the inherent relationship between the process of adopting Quarkus and the subsequent outcomes over time.
 
-![Difficulty Cost Line](/assets/images/posts/quarkus-user-stories/shipcars/difficulty_cost_line.webp)
+![Difficulty Cost Line](difficulty_cost_line.webp)
 *Comparison of Difficulty/Cost and Ease of Ease-of-Use/Returns Over Time in Adopting Quarkus Features*
 
 On the *"Y-Axis"*, we define difficulty or cost in terms of story-points per sprint, reflecting the relative effort required for the features' implementation. This also represents costs in terms of time and resources spent in the adoption of Quarkus features. Simultaneously, ease-of-use/returns take into account metrics such as decreased debugging time, faster feature development, and improvements in team productivity post successful implementation. The graph clearly demonstrates that at the outset (tagged as *"Begin"* on the *"X-Axis"*), both the difficulty (illustrated in higher story points) and costs are at their peak, signifying a challenging initial phase. However, as we move along the timeline from *"Begin"* through *"Middle"* and onto *"Future"*, we see a notable drop in story-points per sprint, indicating a reduced difficulty level and cost. In parallel to this, the ease-of-use and returns charted start at a comparatively low point at the beginning. These escalate gradually as we advance along the timeline towards *"Middle"* and *"Future"*, showing a tangible increase in productivity and other gains from adopting and integrating Quarkus features into our practices.

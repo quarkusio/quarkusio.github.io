@@ -26,7 +26,7 @@ Strictly relying on the LLM's knowledge might not be enough. Thus, the Quarkus L
 
 The following diagram illustrates the interactions between the LLM, the tools, and the document stores:
 
-![Quarkus LLM integration - the big picture](/assets/images/posts/llms/llms-big-picture.webp)
+![Quarkus LLM integration - the big picture](llms-big-picture.webp)
 
 ## Show me some code!
 

@@ -28,7 +28,7 @@ RESTEasy Reactive by default handles each HTTP request on an IO thread (otherwis
 
 The following image shows what that looks at a high level:
 
-![RR non blocking](/assets/images/posts/resteasy-reactive-faq/RR-non-blocking.webp)
+![RR non blocking](RR-non-blocking.webp)
 
 This ensures that maximum throughput can be achieved, but it also means that the implementation of an endpoint method should complete in a timely fashion otherwise the thread will be used for too longfootnote:[Too long,opts=depends on your target concurrency. You may consider 1ms as too long for some endpoint heavily used,but 100ms might be acceptable for less used endpoints] and other requests will be queued up and lead to degraded throughput.
 
@@ -46,7 +46,7 @@ The only thing you have to do is add `@Blocking` on your endpoint method or clas
 
 At a high level it this looks like this:
 
-![RR blocking](/assets/images/posts/resteasy-reactive-faq/RR-blocking.webp)
+![RR blocking](RR-blocking.webp)
 
 ## Does RESTEasy Reactive require Hibernate Reactive?
 
@@ -81,7 +81,7 @@ The main thing to understand about RESTEasy Classic is that it **always** handle
 
 This is best shown by the following image:
 
-![CR](/assets/images/posts/resteasy-reactive-faq/CR.webp)
+![CR](CR.webp)
 
 So when using RESTEasy Classic even when you return a reactive type like `Uni` or `Multi` the initial request is still being handled on a worker thread and while the call to the library may result in non-blocking IO, nevertheless there is no way for RESTEasy Classic to reuse the worker thread once it is blocked waiting on IO.
 

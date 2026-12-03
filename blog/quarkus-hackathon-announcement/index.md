@@ -1,8 +1,6 @@
 # Quarkus Global Hackathon
 
-# Quarkus Global Hackathon
-
-![quarkushackathon header](/assets/images/posts/announcements/quarkushackathon_header.webp)
+![quarkushackathon header](quarkushackathon_header.webp)
 
 The Quarkus community is excited to announce the [Supersonic, Subatomic Java Hackathon](https://quarkus.devpost.com/) for developers to create Kubernetes-native applications for a chance to win **$30,000** in prizes. This hackathon is a great opportunity to learn about the future of cloud-native Java development and showcase your coding skills.
 

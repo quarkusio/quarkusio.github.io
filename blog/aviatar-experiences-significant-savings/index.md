@@ -1,8 +1,6 @@
 # Lufthansa Technik AVIATAR experiences significant cloud resources savings by moving to Kubernetes-native Quarkus
 
-# Lufthansa Technik AVIATAR experiences significant cloud resources savings by moving to Kubernetes-native Quarkus
-
-![LufthansaTechnik logo](/assets/images/posts/quarkus-user-stories/lufthansatechnik/LHT_logo.webp)
+![LufthansaTechnik logo](LHT_logo.webp)
 
 Lufthansa Technik, the world’s largest independent provider of airline maintenance, repair, and overhaul (MRO) services, runs a SaaS digital platform, called AVIATAR, for the aviation industry. This platform helps airlines avoid delays and cancellations by using data to better organize and schedule maintenance. The company built and operated AVIATAR using a hybrid cloud infrastructure based on enterprise open source software from Red Hat.
 

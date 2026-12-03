@@ -2,7 +2,7 @@
 
 A common pattern for containerized and distributed Quarkus applications is to serve as an efficient and scalable backend for a separate frontend application.  In the Kubernetes world a frontend application could be a pure web layer pod such as React, Angular or Vue.js, delegating all REST calls to these Quarkus service layer pods.
 
-![frontend pod pattern](/assets/images/posts/gui-react-patternfly/frontend_pod_pattern.webp)
+![frontend pod pattern](frontend_pod_pattern.webp)
 
 While this approach has the benefit of independent container scaling as well as an independent lifecycle it may sometimes be over engineered for small applications.
 
@@ -231,7 +231,7 @@ $ npm start
 
 A browser will open to <http://localhost:3000>.  If not navigate to that URL.  You should see our table dynamically populated from your Quarkus particle backend.  In the developer tools of your browser you will see that the data is actually retrieved from <http://localhost:3000/particles>
 
-![patternfly table](/assets/images/posts/gui-react-patternfly/patternfly_table.webp)
+![patternfly table](patternfly_table.webp)
 
 We are running in a double developer mode now. Any changes made to either your Java or Javascript code will be applied immediately.  Isn't that developer bliss?
 

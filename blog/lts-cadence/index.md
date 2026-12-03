@@ -20,7 +20,7 @@ Here’s how the regular release process works:
 - *Minor releases (3.y)*: A new branch is created from *main*, capturing all the changes from development up to that point.
 - *Micro-releases (3.y.z)*: These only include bug fixes and CVE remediations, backported from *main* to the minor release branch.
 
-![regular release cadence](/assets/images/posts/lts-cadence/regular-release-cadence.webp)
+![regular release cadence](regular-release-cadence.webp)
 
 ## How LTS Releases Differ
 
@@ -32,7 +32,7 @@ LTS releases prioritize stability over the latest features, and the process refl
 
 This approach improves the reliability of LTS releases by excluding potentially unstable or unproven changes.
 
-![lts release principle](/assets/images/posts/lts-cadence/lts-release-principle.webp)
+![lts release principle](lts-release-principle.webp)
 
 Once we had this initial release, we did not have clear rules about the new micro releases of the LTS (3.20.1, 3.20.2…). So, while we have a predictable release calendar for the regular micro and minor releases, LTS micro releases were irregular.
 
@@ -44,7 +44,7 @@ Starting with 3.15 LTS, we’re introducing a predictable cadence for LTS micro-
 - A new LTS version will be released every six months.
 - For each LTS, micro-releases will occur every two months (e.g., 3.20.1, 3.20.2).
 
-![new lts cadence](/assets/images/posts/lts-cadence/new-lts-cadence.webp)
+![new lts cadence](new-lts-cadence.webp)
 
 ## What’s Included in an LTS Micro-Release?
 

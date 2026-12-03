@@ -65,7 +65,7 @@ Trawling 246 fonts sounds like a chore -- so it is not one. In dev mode the exte
 
 Type any text, pick any font from the list, toggle the *Powered by Quarkus* tagline, and the rendered banner updates live in front of you -- no restart, no HTTP request, no rebuild. When you find the one, a **Print to log** button drops it straight into your application console so you can see it in context. Cycling through fonts until one clicks becomes the genuinely fun five minutes it should be.
 
-![The Quarkus Banner Preview page in the Dev UI](/assets/images/posts/quarkus-banner/quarkus-banner-dev-ui-preview.png)
+![The Quarkus Banner Preview page in the Dev UI](quarkus-banner-dev-ui-preview.png)
 
 ## The good bits
 

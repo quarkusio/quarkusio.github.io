@@ -1,8 +1,6 @@
 # How Orange leverages Quarkus for seamless access to Telco network capabilities
 
-# How Orange leverages Quarkus for seamless access to Telco network capabilities
-
-![Orange](/assets/images/posts/quarkus-user-stories/orange/orange-logo.webp)
+![Orange](orange-logo.webp)
 
 ## Introduction
 

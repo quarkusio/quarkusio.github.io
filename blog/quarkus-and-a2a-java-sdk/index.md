@@ -227,7 +227,7 @@ We can use the A2A Inspector to validate our A2A server agent by specifying our 
 
 The A2A Inspector will obtain and show our server agent's agent card:
 
-![a2a inspector agent card](/assets/images/posts/quarkus-and-a2a-java-sdk/a2a-inspector-agent-card.webp)
+![a2a inspector agent card](a2a-inspector-agent-card.webp)
 
 Notice that this matches the information we provided in our `WeatherAgentCardProducer` class.
 
@@ -237,7 +237,7 @@ You can also use the inspector to send requests to the A2A server agent and to v
 
 Let's take a look at a more complex example that makes use of our weather A2A server agent.
 
-![multiagent java python](/assets/images/posts/quarkus-and-a2a-java-sdk/multiagent-java-python.webp)
+![multiagent java python](multiagent-java-python.webp)
 
 This is a multi-agent example where a host agent delegates requests to two different A2A server agents, an Airbnb agent and our Weather agent, based on the user's question. Under the hood, the host agent makes use of each agent's agent card to determine the capabilities of each agent and uses an LLM to determine which agent to delegate the request to based on their capabilities.
 
@@ -254,11 +254,11 @@ The complete source code for this example is available [here](https://github.com
 
 Notice that the host agent will delegate the first question to the Weather agent and the second question to the Airbnb agent.
 
-![new york weather](/assets/images/posts/quarkus-and-a2a-java-sdk/new_york_weather.webp)
+![new york weather](new_york_weather.webp)
 
 And the second question will be delegated to the Airbnb agent:
 
-![la airbnb](/assets/images/posts/quarkus-and-a2a-java-sdk/la_airbnb.webp)
+![la airbnb](la_airbnb.webp)
 
 ## Conclusion
 

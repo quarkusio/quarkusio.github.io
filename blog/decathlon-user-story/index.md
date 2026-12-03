@@ -1,6 +1,6 @@
 # VCStream: a new messaging platform for DECATHLON’s Value Chain, built on Quarkus.
 
-![vcTech logo vcStream 500h](/assets/images/posts/quarkus-user-stories/decathlon/vcTech_logo_vcStream_500h.webp)
+![vcTech logo vcStream 500h](vcTech_logo_vcStream_500h.webp)
 
 DECATHLON is a French retailer, dedicated to sport products, with more than 1800 stores worldwide. At DECATHLON, we are convinced that sport is a source of well-being.
 
@@ -65,13 +65,13 @@ Fortunately, the project went well, and we now have successfully deployed it in 
 
 ## VCStream architecture
 
-![VCStream Event Inbound](/assets/images/posts/quarkus-user-stories/decathlon/VCStream_Event_Inbound.webp)
+![VCStream Event Inbound](VCStream_Event_Inbound.webp)
 
 This is a simplified view of the VCStream inbound process architecture: the extractor connects to multiple Kafka brokers and consumes messages from multiple topics in real time. These messages are then converted to JSON, routed and sent to multiple ERP modules (one message can go to one or more ERP modules). There is one sender instance per ERP module.
 
 Currently, we extract from 6 topics and send to 3 ERP modules but we foresee to consume from up to 25 different topics at the end of 2022.
 
-![VCStream Event Outbound](/assets/images/posts/quarkus-user-stories/decathlon/VCStream_Event_Outbound.webp)
+![VCStream Event Outbound](VCStream_Event_Outbound.webp)
 
 This is a simplified view of the VCStream outbound process architecture: the listener watches for JSON messages from an ERP module. These messages are routed, then sent to the validator that validates them, converted to AVRO format, and exposed in dedicated topics. There is one listener instance per ERP module.
 

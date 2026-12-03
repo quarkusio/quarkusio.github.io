@@ -4,7 +4,7 @@ Starting with Quarkus 2.13.6.Final, the native runtime garbage collection policy
 
 Sometime in 2022 while carrying out some native runtime performance benchmarking we observed that, in constant load plain text benchmarks, memory consumption would grow continuously until it reached around 500MB and then it would drop. The memory consumption graph would look something like this:
 
-![space time memory consumption](/assets/images/posts/gc-policy-adaptive-switch/space-time-memory-consumption.webp)
+![space time memory consumption](space-time-memory-consumption.webp)
 
 > [!NOTE]
 > The graph above was obtained with VisualVM. This feature has only been available in the GraalVM Community Edition starting with version 22.3.0. See [here](https://www.graalvm.org/latest/tools/visualvm) for more details.
@@ -42,7 +42,7 @@ One option `(1)` for doing a full GC would be when it estimates that the used he
 
 At this point we thought, do the assumptions made about the default GC policy still apply in 2022? So, we removed the GC policy configuration tweak, repeated the test and we observed the following memory consumption:
 
-![adaptive memory consumption](/assets/images/posts/gc-policy-adaptive-switch/adaptive-memory-consumption.webp)
+![adaptive memory consumption](adaptive-memory-consumption.webp)
 
 For the same workload the default GC policy, called "adaptive", consumed close to 50% less heap compared to the "by space and time" one. Note, however, that these graphs alone are not enough to make the switch since we could have a situation where "adaptive" is using less memory because the overall throughput is less. So, let’s look at the benchmark that generated the graphs above and see what throughput numbers we obtain. Using [Hyperfoil](https://github.com/Hyperfoil/Hyperfoil), the "by space and time" policy reported these numbers on our environment:
 

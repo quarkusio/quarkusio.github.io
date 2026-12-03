@@ -8,7 +8,7 @@ One of the major new enhancements added in the 1.10.0 release was the introducti
 
 For any given Quarkus project open in Visual Studio Code with the Quarkus Tools for Visual Studio Code extension installed, all `\*.html`, `*.txt`, `\*.yaml` and `*.json` files under `src/main/resources/templates` will receive Qute support and syntax highlighting. Additionally, all `\*.qute.*` added before the above extension files (i.e. `*.qute.html`) will also benefit from Qute support features. To check if the current file is supported, ensure the *Select Language Mode* option has selected one of the following:
 
-![Qute languages](/assets/images/posts/quarkus-vs-code-1.10.0-qute/qute_languages.webp)
+![Qute languages](qute_languages.webp)
 
 Figure 1: Supported Qute language modes
 
@@ -37,7 +37,7 @@ Notable Qute features included in Quarkus Tools for Visual Studio Code 1.10.0 in
 
 Using the *Quarkus: Generate a Quarkus project* command, there is the option to add the `RESTEasy Qute` extension for the downloaded Quarkus project to be initialized with a Qute template.
 
-![RESTEasy Qute Extension](/assets/images/posts/quarkus-vs-code-1.10.0-qute/resteasy_qute_extension.webp)
+![RESTEasy Qute Extension](resteasy_qute_extension.webp)
 
 Figure 2: Qute extension option in extension stage of *Quarkus: Generate a Quarkus project* command
 
@@ -47,19 +47,19 @@ Want to get started on a Qute template on your own? Learn how [here](https://qua
 
 A quick and easy way to generate and access Qute templates is through CodeLens support. The `qute.codeLens.enabled` setting controls whether the Qute CodeLens is visible.
 
-![CodeLens Setting](/assets/images/posts/quarkus-vs-code-1.10.0-qute/codelens_setting_qute.webp)
+![CodeLens Setting](codelens_setting_qute.webp)
 
 Figure 3: The Qute CodeLens setting
 
 Now any `Template` attribute will show the option to generate a corresponding Qute template, or navigate to the existing template file.
 
-![CodeLens Template Inject](/assets/images/posts/quarkus-vs-code-1.10.0-qute/codelens_template_inject_qute.gif)
+![CodeLens Template Inject](codelens_template_inject_qute.gif)
 
 Figure 4: CodeLens generation of and navigation to Qute template file using `Template`
 
 Additionally, any Java file with the marked `@CheckedTemplate` annotation will have its `TemplateInstance` fields also show the option to generate a corresponding Qute template, or navigate to the existing template file.
 
-![CodeLens Checked Template](/assets/images/posts/quarkus-vs-code-1.10.0-qute/codelens_checked_template_qute.gif)
+![CodeLens Checked Template](codelens_checked_template_qute.gif)
 
 Figure 5: CodeLens generation of and navigation to Qute template file using `@CheckedTemplate`
 
@@ -67,7 +67,7 @@ The template file will always be created under the project’s existing `src/mai
 
 All Qute files paired with a corresponding Java resource supports a number of language client features, such as go to definition, hover, autocompletion, etc.. Each of these we will explore further in the article.
 
-![Java to Template Navigation](/assets/images/posts/quarkus-vs-code-1.10.0-qute/java_to_template_navigation_qute.gif)
+![Java to Template Navigation](java_to_template_navigation_qute.gif)
 
 Figure 6: Overview of Java-to-template interaction
 
@@ -77,7 +77,7 @@ These features are handy for efficiently getting started on Qute templates and n
 
 The Qute language server has support for built-in and user-defined Java classes, including parameter completion and validation for their methods. Take advantage of this to easily avoid Java related mistakes.
 
-![Method Parameter Support](/assets/images/posts/quarkus-vs-code-1.10.0-qute/method_parameter_support_qute.gif)
+![Method Parameter Support](method_parameter_support_qute.gif)
 
 Figure 7: Method parameter support for built-in Java methods and Quarkus Java files
 
@@ -85,7 +85,7 @@ Figure 7: Method parameter support for built-in Java methods and Quarkus Java fi
 
 Alongside support for Java completion and validation, the extension also supports type hovering for built-in and user-defined Java classes.
 
-![Java Type Hover](/assets/images/posts/quarkus-vs-code-1.10.0-qute/java_type_hover_qute.gif)
+![Java Type Hover](java_type_hover_qute.gif)
 
 Figure 8: Java type hover support for built-in Java classes and user defined classes
 
@@ -93,7 +93,7 @@ Figure 8: Java type hover support for built-in Java classes and user defined cla
 
 Similar to most language clients, linked editing is now supported for Qute templates , allowing for simultaneous renaming of multiple parameter expressions. To enable this feature, the setting `editor.linkedEditing` must be set to true in your `settings.json`.
 
-![Linked Editing](/assets/images/posts/quarkus-vs-code-1.10.0-qute/linked_editing_qute.gif)
+![Linked Editing](linked_editing_qute.gif)
 
 Figure 9: Qute template linked editing support
 
@@ -101,7 +101,7 @@ Figure 9: Qute template linked editing support
 
 Qute templates use sections in its templating language to power any logic required when compiling and displaying the resulting document. To support this, the extension’s Qute support populates a completion list with all available Qute sections, along with any parameters they take and a small code snippet of its usage.
 
-![Section Completion](/assets/images/posts/quarkus-vs-code-1.10.0-qute/section_completion_qute.gif)
+![Section Completion](section_completion_qute.gif)
 
 Figure 10: Qute section completion using section start
 
@@ -111,19 +111,19 @@ Learn more about Qute sections [here](https://quarkus.io/guides/qute-reference#s
 
 Java and Qute validation is included for Qute templates with Quarkus Tools for Visual Studio Code, including diagnostics and quick fix suggestions.
 
-![Parameter Quick Fix](/assets/images/posts/quarkus-vs-code-1.10.0-qute/parameter_quickfix_qute.gif)
+![Parameter Quick Fix](parameter_quickfix_qute.gif)
 
 Figure 11: Parameter declaration Qute quick fix suggestion
 
 The developer has the ability to disable this validation in their settings. `qute.validation.enabled` controls the global validation for the current workspace, while `qute.validation.excluded` can be populated with Qute templates that should be ignored from validation.
 
-![Enable/Disable Qute Validation Settings](/assets/images/posts/quarkus-vs-code-1.10.0-qute/enable_disable_validation_setting_qute.webp)
+![Enable/Disable Qute Validation Settings](enable_disable_validation_setting_qute.webp)
 
 Figure 12: Qute validation settings for global and local validation enablement
 
 If any of the available validation is disturbing your development, disable Qute validation for the current file with a single click, using the button that appears on the top right of the editor bar when Qute templates are opened, or for the entire workspace using a “Quick Fix” that appears on every Qute related diagnostic.
 
-![Enable/Disable Qute Validation](/assets/images/posts/quarkus-vs-code-1.10.0-qute/enable_disable_qute_validation.gif)
+![Enable/Disable Qute Validation](enable_disable_qute_validation.gif)
 
 Figure 13: Enable/disable Qute validation per file and globally
 
@@ -131,7 +131,7 @@ Figure 13: Enable/disable Qute validation per file and globally
 
 Paired with corresponding Java methods, built-in Java classes also have built-in Qute value resolvers made available by the Qute templating engine that is evaluated and outputs, or resolves to, a value. Quarkus Tools for Visual Studio Code supports completion, hover and snippet generation for these built-in value resolvers.
 
-![Value Resolver Completion](/assets/images/posts/quarkus-vs-code-1.10.0-qute/value_resolvers_qute.gif)
+![Value Resolver Completion](value_resolvers_qute.gif)
 
 Figure 14: Support and Java doc for built-in Qute value resolvers, such as take, orEmpty and or
 
@@ -141,7 +141,7 @@ See a list of these Qute value resolvers [here](https://quarkus.io/guides/qute-r
 
 Template extension methods are used to extend the set of accessible properties of data objects. Qute support in Quarkus Tools for Visual Studio Code has support for marked `@TemplateExtension` Java methods, which extend a given data model.
 
-![@TemplateExtension Support](/assets/images/posts/quarkus-vs-code-1.10.0-qute/template_extension_qute.gif)
+![@TemplateExtension Support](template_extension_qute.gif)
 
 Figure 15: Support for `@TemplateExtension` data model methods
 
@@ -151,7 +151,7 @@ Read more on the `@TemplateExtension` [here](https://quarkus.io/guides/qute#temp
 
 A CDI bean annotated with `@Named` can be referenced in any template through cdi and/or inject namespaces. Quarkus Tools for Visual Studio Code provides completion and definition navigation support for Beans.
 
-![Injecting Beans Directly into Qute Templates](/assets/images/posts/quarkus-vs-code-1.10.0-qute/injecting_beans_qute.gif)
+![Injecting Beans Directly into Qute Templates](injecting_beans_qute.gif)
 
 Figure 16: Using the `@Named` annotation allows Beans injection support for Qute templates
 

@@ -191,6 +191,6 @@ What we have just done is to create a Service Monitor named `prometheus-app-moni
 
 First, we need to call our greetings service: `http://quarkus-micrometer-my-project.ocp.host/hello/quarkus`. This will increment the `greeting_counter_total` counter. But where can we see the metrics? Let's browse to OpenShift Console in the `Developer > Monitoring` view, select `Metrics`, then `Custom Query` and type `greeting_counter_total{name = "quarkus"}`, we should see now:
 
-![micrometer quarkus io](/assets/images/posts/micrometer-openshift/micrometer-quarkus-io.webp)
+![micrometer quarkus io](micrometer-quarkus-io.webp)
 
 Great! We are now exposing our Quarkus Application metrics in OpenShift!

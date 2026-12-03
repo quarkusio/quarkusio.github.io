@@ -10,23 +10,23 @@ This feature takes into account the path name and the HTTP server port from your
 
 Clicking on the CodeLens URL will open the URL in your default browser.
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.8.0/quarkus-tools1.gif)
+![quarkus tools1](quarkus-tools1.gif)
 
 ## Microprofile Fault Tolerance
 
 Methods referenced in `@Fallback(fallbackMethod)` are validated:
 
-![quarkus tools2](/assets/images/posts/intellij-quarkus-tools-1.8.0/quarkus-tools2.gif)
+![quarkus tools2](quarkus-tools2.gif)
 
 Activating code completion on the `@Fallback(fallbackMethod)` value will get the list of available methods being proposed:
 
-![quarkus tools3](/assets/images/posts/intellij-quarkus-tools-1.8.0/quarkus-tools3.gif)
+![quarkus tools3](quarkus-tools3.gif)
 
 ## MicroProfile Metrics
 
 Invalid use of the `@Gauge` annotation is now reported:
 
-![quarkus tools4](/assets/images/posts/intellij-quarkus-tools-1.8.0/quarkus-tools4.webp)
+![quarkus tools4](quarkus-tools4.webp)
 
 ## Moving Forward
 

@@ -266,7 +266,7 @@ You can look at the details of a trace:
 
 And at the details of the selected metrics:
 
-![Details of a metric in the Dev UI Observability dashboard](/assets/images/posts/4.0.0/dev-ui-observability-metrics.png)
+![Details of a metric in the Dev UI Observability dashboard](dev-ui-observability-metrics.png)
 
 Data can be exported in CSV format. We plan to display more signals in the future, and extensions will be able to display their own telemetry on this dashboard through an SPI.
 

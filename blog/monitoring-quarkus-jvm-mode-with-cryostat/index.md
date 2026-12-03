@@ -1,15 +1,13 @@
-# Monitoring Quarkus JVM Mode with Cryostat
-
 # Monitoring Quarkus JVM Mode With Cryostat
 
 [Cryostat^](https://developers.redhat.com/blog/2021/01/25/introduction-to-containerjfr-jdk-flight-recorder-for-containers) is a profiling and monitoring tool that leverages the [JDK Flight Recorder^](https://developers.redhat.com/blog/2020/08/25/get-started-with-jdk-flight-recorder-in-openjdk-8u) (JFR) framework already present in your Java applications running on the HotSpot JVM. Cryostat provides an in-cluster collection hub for easy and secure access to your JDK Flight Recorder data from outside the cluster. Cryostat is a cloud-native application primarily targeting deployment on OpenShift, so this guide will assume you are also deploying your Quarkus applications to OpenShift for simplicity.
 
 In this article we will explore how to configure Quarkus applications to allow Cryostat to connect to them, allowing Cryostat to communicate with Quarkus and provide its JDK Flight Recorder collection, storage, and analysis tooling.
 
-![Automated Analysis Report in the Cryostat web-client UI](/assets/images/posts/monitoring-quarkus-jvm-mode-with-cryostat/cryostat-recording-report.webp)
+![Automated Analysis Report in the Cryostat web-client UI](cryostat-recording-report.webp)
 *Cryostat Automated Analysis Report*
 
-![Grafana dashboard displaying metrics from Cryostat](/assets/images/posts/monitoring-quarkus-jvm-mode-with-cryostat/cryostat-grafana-dashboard.webp)
+![Grafana dashboard displaying metrics from Cryostat](cryostat-grafana-dashboard.webp)
 *Cryostat Grafana Dashboard*
 
 ## Caveats for Cryostat with Quarkus
@@ -20,12 +18,12 @@ Quarkus famously has the ability to be built in standard JVM mode (the build pro
 
 Getting started with Cryostat on OpenShift is quick and easy - just install it from OperatorHub:
 
-![Cryostat Operator in the OpenShift OperatorHub](/assets/images/posts/monitoring-quarkus-jvm-mode-with-cryostat/cryostat-operatorhub.webp)
+![Cryostat Operator in the OpenShift OperatorHub](cryostat-operatorhub.webp)
 *Cryostat Installation*
 
 Then create a Cryostat CR resource instance to let the Operator know you'd like to deploy a Cryostat instance. At this stage you can also choose some configuration options, but we'll assume the defaults for now.
 
-![A created Cryostat CR in the OpenShift Console](/assets/images/posts/monitoring-quarkus-jvm-mode-with-cryostat/cryostat-operator-resource.webp)
+![A created Cryostat CR in the OpenShift Console](cryostat-operator-resource.webp)
 *Cryostat Creation*
 
 ## Cryostat Communication

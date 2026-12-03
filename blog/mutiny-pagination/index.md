@@ -39,7 +39,7 @@ do {
 
 How can we achieve the same in a reactive manner and build a stream of beer?
 
-![mutiny pagination](/assets/images/posts/mutiny-pagination/mutiny-pagination.webp)
+![mutiny pagination](mutiny-pagination.webp)
 
 Let's proceed step by step.
 
@@ -119,7 +119,7 @@ Multi<Beer> multi = Multi.createBy().repeating().uni(AtomicInteger::new, page ->
 > [!NOTE]
 > Wondering about `concatenate`? Check out this [other blog post](https://quarkus.io/blog/mutiny-redis/)
 
-![disjoint](/assets/images/posts/mutiny-pagination/disjoint.webp)
+![disjoint](disjoint.webp)
 
 Because this is a common operation, Mutiny provides the `disjoint` method doing exactly the same:
 

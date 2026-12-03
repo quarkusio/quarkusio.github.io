@@ -26,11 +26,11 @@ This release extends the support for these sections with validation, document li
 
 Validation ensures the inserted template exists and the contents are defined in the extended template. Document link provides easy access to the inserted template by performing a `ctrl-click` to follow the link. Completion suggests any available templates to insert. It will also suggest expected content from the extended template when completion is triggered within a `#include` section.
 
-![Include/Insert Section Support](/assets/images/posts/quarkus-vs-code-1.13.0/includeInsertSectionSupport.gif)
+![Include/Insert Section Support](includeInsertSectionSupport.gif)
 
 Code lens was added to `#insert` sections to easily navigate to all instances where it is used.
 
-![Include/Insert Section CodeLens](/assets/images/posts/quarkus-vs-code-1.13.0/includeInsertSectionCodeLens.gif)
+![Include/Insert Section CodeLens](includeInsertSectionCodeLens.gif)
 
 ## `#fragment` Section Support
 
@@ -38,11 +38,11 @@ Fragment sections define a part of the template that can be treated and rendered
 
 In this release, we introduced support for this section including snippet completion, hover, validation, and syntax coloration.
 
-![Fragment General Support](/assets/images/posts/quarkus-vs-code-1.13.0/fragmentGeneralSupport.gif)
+![Fragment General Support](fragmentGeneralSupport.gif)
 
 Support with Quarkus integration includes code lens and document link to access the referenced `#fragment` section from the template instance in Java.
 
-![Fragment Quarkus Integration](/assets/images/posts/quarkus-vs-code-1.13.0/fragmentQuarkusIntegration.gif)
+![Fragment Quarkus Integration](fragmentQuarkusIntegration.gif)
 
 ## User Tag Support Improvement
 
@@ -58,13 +58,13 @@ Definition now enables `ctrl-click` on the user tag section to open the user tag
 
 The validation for user tags extends to check for the definition and necessity of a user tag parameter. In the case where a mandatory user tag parameter is missing, a Quick Fix is provided to insert the required user tag parameters.
 
-![User Tag Support](/assets/images/posts/quarkus-vs-code-1.13.0/userTagSupport.gif)
+![User Tag Support](userTagSupport.gif)
 
 ## Validation for All Opened and Unopened Qute Templates
 
 This enhancement enables the ability to show all validation errors without opening a Qute template by triggering validation on all templates in `**/src/main/resources/templates`.
 
-![Unopened Validation Qute](/assets/images/posts/quarkus-vs-code-1.13.0/unopenedValidationQute.webp)
+![Unopened Validation Qute](unopenedValidationQute.webp)
 
 As you can see, errors within Qute Tempaltes are shown in the problem view without any opened templates.
 
@@ -76,13 +76,13 @@ Previously, the parser errors coming from Qute had missing error reports and con
 
 The first two of many Quick Fixes we plan to implement to resolve syntax errors are to insert end tag for unclosed sections and correct the end tag name for unmatched sections.
 
-![Unclosed Section Code Action](/assets/images/posts/quarkus-vs-code-1.13.0/unclosedSectionCodeAction.gif)
+![Unclosed Section Code Action](unclosedSectionCodeAction.gif)
 
 ## Surround with Command
 
 We have added 3 commands to Qute templates that surround the selected section with comments, unparsed character data, or section tags. The selection range will be adjusted to select the entire section if the command is triggered when the cursor is on the section start or end tag.
 
-![Surround With Command](/assets/images/posts/quarkus-vs-code-1.13.0/surroundWithCommand.gif)
+![Surround With Command](surroundWithCommand.gif)
 
 ## Renarde Support
 
@@ -92,11 +92,11 @@ Renarde is a server-side Web Framework based on Quarkus, Qute, Hibernate ORM, an
 
 This release provides completions, validation, hover, and definition for uri/uriabs namespace.
 
-![Renarde General Support](/assets/images/posts/quarkus-vs-code-1.13.0/renardeGeneralSupport.gif)
+![Renarde General Support](renardeGeneralSupport.gif)
 
 The user tag support also covers Renarde tags that are in templates/tags loaded from the Renarde dependency. In particular, the Renarde form user tag is supported with a Quick Fix that inserts required or all input fields as defined in the method.
 
-![Renarde Form Code Action](/assets/images/posts/quarkus-vs-code-1.13.0/renardeFormCodeAction.gif)
+![Renarde Form Code Action](renardeFormCodeAction.gif)
 
 ### Renarde Java support
 
@@ -106,13 +106,13 @@ The strategy from Renarde Controller classes is used to determine which method t
 
 When debugging a Renarde application, a code lens appears above each method that declares a REST endpoint. For `GET` methods, clicking on the code lens will open the URL in a browser.
 
-![Renarde Code Lens](/assets/images/posts/quarkus-vs-code-1.13.0/renardeCodeLens.webp)
+![Renarde Code Lens](renardeCodeLens.webp)
 
 #### JAX-RS Workspace Symbols in a Renarde Application
 
 When working on a Renarde application, workspace symbols for each method that declares a REST endpoint is provided. They start with `@`, followed by the path of the URL, then the HTTP method name, which takes you to the Java code for the given method.
 
-![Renarde Workspace Symbol](/assets/images/posts/quarkus-vs-code-1.13.0/renardeWorkspaceSymbol.gif)
+![Renarde Workspace Symbol](renardeWorkspaceSymbol.gif)
 
 Thank you for reading and stay tuned for the next release!
 

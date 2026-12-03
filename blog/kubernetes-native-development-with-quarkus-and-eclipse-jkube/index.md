@@ -18,7 +18,7 @@ The previous article examines some common *inner-loop* development cycle challen
 
 Remember this diagram from the [first article^](https://developers.redhat.com/articles/2022/12/12/kubernetes-native-inner-loop-development-quarkus) using the [Quarkus Superheroes^](https://github.com/quarkusio/quarkus-super-heroes)?
 
-![Logical local development environment](/assets/images/posts/kube-native-dev-with-quarkus-and-jkube/figure_1_logical_superheroes_with_jkube.webp)
+![Logical local development environment](figure_1_logical_superheroes_with_jkube.webp)
 *Local development environment logically inserted into a Kubernetes cluster*
 
 We previously used [Skupper^](https://skupper.io) as a proxy to connect a Kubernetes cluster to a local machine. As of the 1.10 release, Eclipse JKube removes the need to use Skupper or install any of its components on the Kubernetes cluster or your local machine. Eclipse JKube handles all the underlying communication to and from the Kubernetes cluster by mapping Kubernetes `Service` ports to and from the local machine.

@@ -1,8 +1,6 @@
-# Podman for Windows
-
 # Quarkus Native with Podman for Windows
 
-![Quarkus and Podman](/assets/images/posts/podman-for-windows/quarkus-podman-790x103.webp)
+![Quarkus and Podman](quarkus-podman-790x103.webp)
 
 Developers who use Windows workstations might face the challenge of running Linux-native workflows. One way to achieve this is by using Podman, a container engine that provides a command line capability to run Linux containers. Podman supports running containers both as "rootful" and as "rootless", with the latter being the default that doesn't require elevated privileges. In this blog post, we'll explore how to use Podman with Quarkus Native to build and run applications on Windows.
 
@@ -12,7 +10,7 @@ In my latest experience, I used two setups, a Windows 10 on an older baremetal X
 
 Besides the command line, there is also a full Podman Desktop experience available on <https://podman-desktop.io/>. The installer checks your setup and guides you:
 
-![Podman Desktop](/assets/images/posts/podman-for-windows/podman-desktop-790x623.webp)
+![Podman Desktop](podman-desktop-790x623.webp)
 
 ## Quarkus Native builder image
 
@@ -69,7 +67,7 @@ __  ____  __  _____   ___  __ ____  ______
 
 We can have the application watermark an image for us now. First, we need some image to watermark:
 
-![Podman Desktop](/assets/images/posts/podman-for-windows/orig-790x230.webp)
+![Podman Desktop](orig-790x230.webp)
 
 ```batch
 C:\tmp
@@ -90,7 +88,7 @@ C:\tmp
 λ mspaint.exe C:/tmp/result.png
 ```
 
-![Podman Desktop](/assets/images/posts/podman-for-windows/result-790x230.webp)
+![Podman Desktop](result-790x230.webp)
 
 ## Linux containers in your test flow
 

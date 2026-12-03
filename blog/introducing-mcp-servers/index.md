@@ -64,7 +64,7 @@ Note: we do recommend to use `goose config` to generate/edit the config file.
 
 With the above config Goose will be able to use the JDBC server to connect to the SQLLite database:
 
-![Goose using the JDBC server to connect to the SQLLite database](/assets/images/posts/mcpservers/mcp-jdbc-goose.webp)
+![Goose using the JDBC server to connect to the SQLLite database](mcp-jdbc-goose.webp)
 
 ## Unique features for Quarkus MCP Servers
 

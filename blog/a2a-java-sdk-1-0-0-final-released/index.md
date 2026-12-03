@@ -1,6 +1,6 @@
 # A2A Java SDK 1.0.0.Final Released
 
-![A2A logo](/assets/images/posts/a2a-announce/a2a-logo.webp)
+![A2A logo](a2a-logo.webp)
 
 I am pleased to announce the release of [A2A Java SDK 1.0.0.Final](https://github.com/a2aproject/a2a-java/releases/tag/v1.0.0.Final) -- our first GA release. The A2A Java SDK is the official Java implementation of the [Agent2Agent (A2A) Protocol](https://a2a-protocol.org/v1.0.0/specification/), an open standard that enables AI agents to communicate and collaborate regardless of underlying framework, language, or vendor.
 

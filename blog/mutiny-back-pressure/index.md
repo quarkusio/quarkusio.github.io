@@ -2,7 +2,7 @@
 
 Reactive Programming offers an elegant, flexible, and powerful way to write asynchronous code. It supports failure handling, both sequential and parallel operation composition, and plenty of operators. Reactive programming promotes data streams as a primary construct, and your code is observing streams and reacting to signals.
 
-![800](/assets/images/posts/mutiny-back-pressure/back-pressure-origin.webp)
+![800](back-pressure-origin.webp)
 *Origins of back-pressure (https://impurepics.com/posts/2018-05-26-backpressure-origins.html)*
 
 However, using data streams as primary constructs does not come without some issues. One of the main problems is the need for flow control.
@@ -11,7 +11,7 @@ However, using data streams as primary constructs does not come without some iss
 
 Let's imagine a fast producer and a slow consumer. The producer sends events too quickly for the consumer that can't keep up. That phenomenon is remarkably well illustrated in the following picture.
 
-![800](/assets/images/posts/mutiny-back-pressure/back-pressure-no.webp)
+![800](back-pressure-no.webp)
 *No Back-Pressure (https://impurepics.com/posts/2018-05-26-backpressure-origins.html)*
 
 Let's see some code. Imagine a producer emitting an event every ten milliseconds, while the consumer can only consume one per second.
@@ -44,7 +44,7 @@ So, what can we do to handle this *overflow*?
 
 The first natural solution uses buffers. The consumer can buffer the events, so it does not fail:
 
-![back pressure buffer](/assets/images/posts/mutiny-back-pressure/back-pressure-buffer.webp)
+![back pressure buffer](back-pressure-buffer.webp)
 *Buffering to avoid overwhelming downstream consumers*
 
 Using a buffer allows handling small bumps, but it's not a long term solution. If we update the code to use a large buffer, the consumer can handle more events but eventually fails:
@@ -73,7 +73,7 @@ You can imagine increasing the buffer's size, but it's hard to anticipate the op
 
 Another solution consists of dropping items:
 
-![back pressure drop](/assets/images/posts/mutiny-back-pressure/back-pressure-drop.webp)
+![back pressure drop](back-pressure-drop.webp)
 *Dropping items to avoid overwhelming downstream consumers*
 
 You can drop the newest received items or oldest ones:
@@ -123,19 +123,19 @@ There are other back-pressure implementations. AMQP uses a credit-based flow con
 
 Let's now focus on another back-pressure protocol: [Reactive Streams](https://www.reactive-streams.org/). It defines an asynchronous and back-pressure protocol suiting to our fast producer/slow consumer problem. With Reactive Streams, the consumer, named `Subscriber`, requests items from the producer, named `Publisher`. The `Publisher` cannot send more than the requested amount of items:
 
-![800](/assets/images/posts/mutiny-back-pressure/back-pressure.webp)
+![800](back-pressure.webp)
 *Reactive Streams Back-Pressure (https://impurepics.com/posts/2018-05-26-backpressure-origins.html)*
 
 When the items are received and processed, the consumer can request more items, and so on. Thus, the consumer controls the flow.
 
-![back pressure flow control](/assets/images/posts/mutiny-back-pressure/back-pressure-flow-control.webp)
+![back pressure flow control](back-pressure-flow-control.webp)
 *Using flow control to avoid overwhelming consumers*
 
 ### Reactive Streams entities
 
 To implement that protocol, Reactive Streams define a set of entities. First, a `Subscriber` is a consumer. It subscribes to a `Publisher,` producing items. Then, the `Publisher` sends, asynchronously, a `Subscription` object to the `Subscriber`. This `Subscription` is a contract. With this `Subscription,` the `Subscriber` can request items and cancels the subscription when it does not want any more items.
 
-![back pressure sequence](/assets/images/posts/mutiny-back-pressure/back-pressure-sequence.webp)
+![back pressure sequence](back-pressure-sequence.webp)
 *Example of interactions between a `Subscriber` and a `Publisher`*
 
 A `Publisher` cannot send more items than requested to the `Subscriber,` and the `Subscriber` can request more items at any time.
@@ -144,7 +144,7 @@ It is essential to understand that the requests and emissions are not necessaril
 
 Reactive Streams introduces another entity named `Processor.` A `Processor` is a `Subscriber` and a `Publisher` simultaneously. In other words, it's a link in our pipeline:
 
-![pipeline with processor](/assets/images/posts/mutiny-back-pressure/pipeline-with-processor.webp)
+![pipeline with processor](pipeline-with-processor.webp)
 *Example of interactions between a `Subscriber,` a `Processor` and a `Publisher`*
 
 A `Subscriber` calls `subscribe` on a `Processor.` Before receiving a `Subscription,` the `Processor` subscribes to its own upstream (the `Publisher` in the picture above). When that upstream provides a `Subscription` to our Processor, it can give a `Subscription` to the Subscriber. All these interactions are asynchronous. When this handshake completes, the `Subscriber` can start requesting items. The Processor is responsible for mediating the `Subscriber` requests with its upstream. For example, as illustrated in the picture above, if the `Subscriber` requires two items, the `Processor` also requests two items to its own upstream. Of course, depending on the `Processor` code, it may not be that simple. What's fundamental is that each `Publisher` and `Processor` enforces the flowing requests never to overload downstream Subscribers.

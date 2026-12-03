@@ -1,8 +1,6 @@
 # Vodafone Greece replaces Spring Boot with Quarkus
 
-# Vodafone Greece replaces Spring Boot with Quarkus
-
-![Vodafone Greece logo](/assets/images/posts/quarkus-user-stories/vodafonegreece/New_VF_Logo_Horiz_RGB_RED.webp)
+![Vodafone Greece logo](New_VF_Logo_Horiz_RGB_RED.webp)
 
 Vodafone Greece is the second largest telecommunications company in Greece providing fixed and wireless phone service to over 6M subscribers.
 

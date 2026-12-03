@@ -106,7 +106,7 @@ You can also login to other OIDC and OAuth2 providers in OIDC Dev UI, see the [U
 
 Go to [Dev UI](http://localhost:8080/q/dev), find the OpenId Connect card:
 
-![OIDC in DevUI](/assets/images/posts/secure_mcp_sse_server/oidc_devui.webp)
+![OIDC in DevUI](oidc_devui.webp)
 
 Follow the `Keycloak Provider` link and [login to Keycloak](https://quarkus.io/guides/security-openid-connect-dev-services#develop-service-applications) using an `alice` name and an `alice` password.
 
@@ -115,7 +115,7 @@ Follow the `Keycloak Provider` link and [login to Keycloak](https://quarkus.io/g
 
 After logging in with `Keycloak` as `alice`, copy the acquired access token using a provided copy button:
 
-![Login and copy access token](/assets/images/posts/secure_mcp_sse_server/login_and_copy_access_token.webp)
+![Login and copy access token](login_and_copy_access_token.webp)
 
 <a id="mcp-server-devui"></a>
 ### Use Quarkus MCP Server Dev UI to access the MCP server
@@ -124,19 +124,19 @@ Make sure to login and copy the access token as explained in the [Use OIDC Dev U
 
 Go to [Dev UI](http://localhost:8080/q/dev), find the MCP Server card:
 
-![MCP Server in DevUI](/assets/images/posts/secure_mcp_sse_server/mcp_server_devui.webp)
+![MCP Server in DevUI](mcp_server_devui.webp)
 
 Select its `Tools` option and choose to `Call` the `user-name-provider` tool:
 
-![Choose MCP Server tool](/assets/images/posts/secure_mcp_sse_server/mcp_server_choose_tool.webp)
+![Choose MCP Server tool](mcp_server_choose_tool.webp)
 
 Paste the copied Keycloak access token into the Tool's `Bearer token` field, and request a new MCP SSE session:
 
-![MCP Server Bearer token](/assets/images/posts/secure_mcp_sse_server/mcp_server_bearer_token.webp)
+![MCP Server Bearer token](mcp_server_bearer_token.webp)
 
 Make a tool call and get a response which contains the `alice` user name:
 
-![MCP Server tool response](/assets/images/posts/secure_mcp_sse_server/mcp_server_tool_response.webp)
+![MCP Server tool response](mcp_server_tool_response.webp)
 
 All is good in dev mode; it is time to see how it will work in prod mode. Before that, stop the MCP server, which runs in dev mode.
 
@@ -264,7 +264,7 @@ java -jar target/quarkus-app/quarkus-run.jar
 
 Access `http://localhost:8080/login`, login to GitHub, and copy the returned access token:
 
-![GitHub access token](/assets/images/posts/secure_mcp_sse_server/github_access_token.webp)
+![GitHub access token](github_access_token.webp)
 
 > [!NOTE]
 > By default, Quarkus GitHub provider submits the client id and secret in the HTTP Authorization header. However, GitHub may require that both client id and secret are submitted as form parameters instead.
@@ -296,11 +296,11 @@ Change the *Transport Type* dropdown to `SSE` and the *URL* to `http://localhost
 
 Select the *Authorization* button and paste the copied GitHub access token from the browser to the `Bearer Token` field and connect to the Quarkus MCP SSE server:
 
-![MCP Inspector Connect](/assets/images/posts/secure_mcp_sse_server/mcp_inspector_connect.webp)
+![MCP Inspector Connect](mcp_inspector_connect.webp)
 
 Next, make a `user-name-provider` tool call:
 
-![MCP Inspector Tool Call](/assets/images/posts/secure_mcp_sse_server/mcp_inspector_tool_call.webp)
+![MCP Inspector Tool Call](mcp_inspector_tool_call.webp)
 
 You will see the name from your GitHub account returned.
 

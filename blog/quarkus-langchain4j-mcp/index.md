@@ -111,7 +111,7 @@ Read the contents of the file hello.txt.
 
 If all is set up correctly, the agent will respond with the contents of the file, like in this screenshot:
 
-![Dev UI chat page after asking about a file](/assets/images/posts/mcp/devui.webp)
+![Dev UI chat page after asking about a file](devui.webp)
 
 The bot can also write files, so try a prompt such as:
 

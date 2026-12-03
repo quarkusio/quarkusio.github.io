@@ -1,7 +1,5 @@
 # Automating Quarkus with GitLab
 
-# Automating Quarkus with GitLab
-
 ![Logicdrop logo](/assets/images/posts/quarkus-user-stories/logicdrop/logicdrop.webp)
 
 [Logicdrop^](https://logicdrop.com) provides a business automation and data intelligence platform that enables enterprises to design their own solutions and run them in the cloud. We process millions of transactions a month across a global client-base and add significant value to mission-critical processes.
@@ -32,7 +30,7 @@ The **cluster** project centralizes anything touching the Kubernetes cluster. It
 
 The **templates** project contains the building blocks used by all our GitLab projects. It makes maintenance easier, provides flexibility, and promotes consistency.  Developers can add new applications or services using these templates in less than a few minutes.
 
-![Cluster-Templates-Services](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/layers.webp)
+![Cluster-Templates-Services](layers.webp)
 
 **Quarkus projects** are treated as *families of services* each worked on and deployed individually. Each service uses triggers to notify the cluster when it's ready to be deployed or cleaned up.
 
@@ -78,7 +76,7 @@ Previously, deployments to higher environments were tedious but doable but devel
 
 We decided to use GitLab [merge requests pipelines^](https://docs.gitlab.com/ee/ci/pipelines/merge_request_pipelines.html) as the catalyst to drive our process.
 
-![Merge Request](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/merge-request.webp)
+![Merge Request](merge-request.webp)
 
 On every push, the merge request will:
 
@@ -90,7 +88,7 @@ On every push, the merge request will:
 
 **The most useful feature of the merge request is that we can use it to deploy any number of services, and interact with them, into isolated environments.**
 
-![Review Pipeline](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/develop-pipeline.webp)
+![Review Pipeline](develop-pipeline.webp)
 
 *Review* services lets us go beyond automated testing. We can spot-test only what is being worked on or even run a full suite of services if needed (this is especially useful during a combined UX and multiple service feature).
 
@@ -108,7 +106,7 @@ For each changed service we:
 - Generate the Kubernetes manifests
 - Build and deploy its container
 
-![Service Downstream Service](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/develop-downstream.webp)
+![Service Downstream Service](develop-downstream.webp)
 
 > [!TIP]
 > We *only* push the container and upload the manifests to AWS S3. This lets us accumulate changes into a single package, composed of one or more services, that can be deployed.
@@ -122,7 +120,7 @@ To speed up the pipelines, especially when building multiple native executables,
 
 We use the GitLab's [`needs`^](https://docs.gitlab.com/ee/ci/yaml/#needs) keyword to short-circuit the pipelines so we can get to more important jobs faster without waiting. This allows us to immediately, and repeatedly if needed, deploy services as they become ready.
 
-![Review DAG](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/develop-dag.webp)
+![Review DAG](develop-dag.webp)
 
 In the above [DAG^](https://docs.gitlab.com/ee/ci/directed_acyclic_graph/), as services are built we can deploy them without having to wait for other services to finish.
 
@@ -137,7 +135,7 @@ At any time the default branch can be promoted. This initiates a series of jobs 
 
 Unless a test fails (which should have been caught before-hand), the pipeline, whether it originates from a developer branch or the default branch is *fully automated*.
 
-![Promoting a Release](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/promotion.webp)
+![Promoting a Release](promotion.webp)
 
 Clicking `promote` starts out by performing these steps:
 
@@ -154,22 +152,22 @@ Clicking `promote` starts out by performing these steps:
 
 The below image shows multiple jobs all running at the same time, including every Quarkus service being built.
 
-![Deploy to Staging](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/release-pipeline.webp)
+![Deploy to Staging](release-pipeline.webp)
 
 Once the changed services are finished building the deployment begins automatically.
 
-![Single Deployment](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/deployment.webp)
+![Single Deployment](deployment.webp)
 
 The cluster is then notified to grab the manifests, perform any last minute configurations, and finally deploy the services.
 
-![Cluster Downstream Service](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/cluster-downstream.webp)
+![Cluster Downstream Service](cluster-downstream.webp)
 
 > [!TIP]
 > This is where we leverage the [Quarkus Kubernetes Config^](https://quarkus.io/guides/kubernetes-config). We convert properties into expected configmaps and secrets that get deployed into the namespace.
 
 The example below shows how a pipeline transitions from a merge request, to getting merged, and finally released.
 
-![Transitions of Pipelines](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/transition.webp)
+![Transitions of Pipelines](transition.webp)
 
 ## Git Your Quarkus Features
 
@@ -181,19 +179,19 @@ Teams now look to GitLab first instead of having to interact with different tool
 
 Swagger can be viewed and interacted with directly in GitLab. This allows for quick and easy spot testing during development or validating endpoints post-deployment.
 
-![Swagger API](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/swagger.webp)
+![Swagger API](swagger.webp)
 
 ### Errors and Warnings
 
 Sentry is hooked into each project so that specific errors and warnings can be found quicker without having to dig through the logs. GitLab can even be used to create or resolve tickets from the Sentry issue.
 
-![Sentry Errors](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/view-sentry.webp)
+![Sentry Errors](view-sentry.webp)
 
 ### Coverage and Quality Reports
 
 Jacoco generates coverage reports for each project. Metrics are maintained and visible throughout the lifetime of each service.
 
-![Coverage Report](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/coverage.webp)
+![Coverage Report](coverage.webp)
 
 Additionally, Code Climate is used to measure changes in quality between the default branch and each merge request throughout the lifetime of every service.
 
@@ -201,9 +199,9 @@ Additionally, Code Climate is used to measure changes in quality between the def
 
 Jaeger provides us with insights into how our APIs are used and lets us trace interactions between multiple services.
 
-![Jaeger Query](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/view-jaeger1.webp)
+![Jaeger Query](view-jaeger1.webp)
 
-![Jaeger Details](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/view-jaeger2.webp)
+![Jaeger Details](view-jaeger2.webp)
 
 > [!TIP]
 > Jaeger has been invaluable to us because we heavily rely on single-responsibility services that frequently communicate with other services.
@@ -212,7 +210,7 @@ Jaeger provides us with insights into how our APIs are used and lets us trace in
 
 Dependabot is wired in to let us know when there are changes to any dependencies.
 
-![Dependabot](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/dependabot.webp)
+![Dependabot](dependabot.webp)
 
 > [!TIP]
 > This is especially helpful when our dependencies get released and other projects need to be made aware of it. Since it creates a merge request, the tests are run and we can see if the upgrade will break anything.
@@ -221,7 +219,7 @@ Dependabot is wired in to let us know when there are changes to any dependencies
 
 Every environment is monitored and you can see what pods are active in them by adding a couple of GitLab-specific annotations to the Quarkus Kubernetes configuration.
 
-![Pod Health](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/view-pods.webp)
+![Pod Health](view-pods.webp)
 
 ### Cluster Logs
 
@@ -229,19 +227,19 @@ Kubernetes logs can be viewed right from GitLab, eliminating the need for access
 
 Logs can be viewed per environment or filtered for specific pods.
 
-![Cluster Logs](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/view-logs.webp)
+![Cluster Logs](view-logs.webp)
 
 ### Prometheus Metrics
 
 Prometheus metrics are exposed using GitLab's monitoring and metrics.
 
-![Prometheus Metrics](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/prom.webp)
+![Prometheus Metrics](prom.webp)
 
 ### Value Stream Analytics
 
 We can use GitLab's [Value Stream Analytics^](https://docs.gitlab.com/ee/user/analytics/value_stream_analytics.html) to track the velocity within any project. This gives us rough insights into the time it takes from the moment a ticket is created to when it is deployed.
 
-![Value Stream Analytics](/assets/images/posts/quarkus-user-stories/logicdrop/gitlab/valuestream.webp)
+![Value Stream Analytics](valuestream.webp)
 
 ## Conclusion
 

@@ -6,7 +6,7 @@ Does your application need full-text search capabilities? Do you need to keep yo
 
 The approach suggested in this post is based on the fact that Hibernate Search uses [aliased indexes](https://docs.jboss.org/hibernate/search/7.0/reference/en-US/html_single/#backend-elasticsearch-indexlayout), and communicates with the actual index through a read/write alias, depending on the operation it needs to perform. For example, a search operation will be routed to a read index alias, while an indexing operation will be sent to a write index alias.
 
-![initial app](/assets/images/posts/search-indexing-rollover/initial-app.webp)
+![initial app](initial-app.webp)
 
 > [!NOTE]
 > This approach is implemented and successfully used in our Quarkus application that backs the guides' search of [quarkus.io/guides/](https://quarkus.io/guides/). You can see the complete implementation here: [rollover implementation](https://github.com/quarkusio/search.quarkus.io/blob/d956b6a1341d8693fa1d6b7881f3840f48bdaacd/src/main/java/io/quarkus/search/app/indexing/Rollover.java#L44-L331) and [rollover usage](https://github.com/quarkusio/search.quarkus.io/blob/d956b6a1341d8693fa1d6b7881f3840f48bdaacd/src/main/java/io/quarkus/search/app/indexing/IndexingService.java#L226-L244).
@@ -21,7 +21,7 @@ Now, since we want our application to keep  providing results to any search requ
 
 Instead, we can create a new index with the same schema and route any write operations to it.
 
-![write app](/assets/images/posts/search-indexing-rollover/write-app.webp)
+![write app](write-app.webp)
 
 Since Hibernate Search does not provide the rollover feature out of the box ([yet](https://hibernate.atlassian.net/browse/HSEARCH-3499)) we will need to resort to using the lower-level APIs to access the Elasticsearch client and perform the required operations ourselves. To do so, we need to follow a few simple steps:
 
@@ -93,13 +93,13 @@ Since Hibernate Search does not provide the rollover feature out of the box ([ye
 
     With this successfully completed, indexes are in the state we wanted:
 
-    ![write app](/assets/images/posts/search-indexing-rollover/write-app.webp)
+    ![write app](write-app.webp)
 
     We can start populating our write index without affecting search requests.
 
     Once we are done with indexing, we can either commit or rollback depending on the results:
 
-    ![after indexing](/assets/images/posts/search-indexing-rollover/after-indexing.webp)
+    ![after indexing](after-indexing.webp)
 
     Committing the index rollover means that we are happy with the results and ready to switch to the new index for both reading and writing operations while removing the old one. To do that, we need to send a request to the cluster:
 

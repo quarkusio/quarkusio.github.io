@@ -1,7 +1,5 @@
 # MicroProfile OpenAPI for everyone
 
-# MicroProfile OpenAPI for everyone
-
 [MicroProfile OpenAPI](https://github.com/eclipse/microprofile-open-api) is primarily used for adding [OpenAPI](https://swagger.io/specification/) to [JAX-RS](https://projects.eclipse.org/projects/ee4j.jaxrs) Endpoints. In this blog post we will look at how the [SmallRye Implementation](https://github.com/smallrye/smallrye-open-api) extends this with some extra features, and support for more web frameworks, when used in Quarkus.
 
 ## Using Quarkus
@@ -787,7 +785,7 @@ This contains resources from JAX-RS, Spring Web, Vert.x Reactive Routes and Serv
 
 In Quarkus, Swagger UI is included by default and when you now browse to [localhost:8080/swagger-ui](http://localhost:8080/swagger-ui) you will see the UI with all your endpoints:
 
-![swagger-ui](/assets/images/posts/openapi-for-everyone/swagger-ui.webp)
+![swagger-ui](swagger-ui.webp)
 
 ## Summary
 

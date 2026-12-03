@@ -2,7 +2,7 @@
 
 Imagine a customer placing an order. Your service reserves stock, charges their card, and stores the result. On a normal day, each step takes milliseconds and the customer sees a confirmation.
 
-![Customer order flow through inventory, payments and the database](/assets/images/posts/quarkus-resiliency-testing/order-journey.svg)
+![Customer order flow through inventory, payments and the database](order-journey.svg)
 
 Now imagine inventory accepts the connection but never answers. Or the payment provider charges the card just before the connection breaks. Or the database stops responding while your application is holding a connection from its pool.
 
@@ -25,7 +25,7 @@ Add the test dependency:
 
 With `NetworkFaultsProfile`, the extension discovers supported outbound connections from Quarkus configuration, including Dev Services, and redirects them through proxies inside the test JVM.
 
-![A test applies faults to an in-process proxy between the real client and its dependency](/assets/images/posts/quarkus-resiliency-testing/fault-proxy.svg)
+![A test applies faults to an in-process proxy between the real client and its dependency](fault-proxy.svg)
 
 The proxy normally relays traffic. During a fault, the real client encounters the broken connection and reacts with its own timeouts, retries and exceptions. A mock that throws an exception can check a fallback; this also exercises the client configuration that determines whether, and when, that fallback is reached. The fault injection needs no separate container or sidecar; dependencies such as the sample's PostgreSQL Dev Service can still need Docker.
 
@@ -101,7 +101,7 @@ A timeout bounds one customer's wait. It does not limit how many requests can be
 
 The `@Bulkhead(2)` above limits concurrent calls to inventory to two. The third call should take the fallback immediately:
 
-![Two inventory calls occupy the bulkhead; a third order takes the fallback and returns 202 PENDING](/assets/images/posts/quarkus-resiliency-testing/inventory-bulkhead.svg)
+![Two inventory calls occupy the bulkhead; a third order takes the fallback and returns 202 PENDING](inventory-bulkhead.svg)
 
 ```java
 Target inventory = faults.target(InventoryClient.class);
@@ -132,7 +132,7 @@ try (var callers = Executors.newFixedThreadPool(2);
 
 Inventory has recovered, and the customer pays. The payment provider records the charge and starts sending its response. Then the connection breaks. Our service sees a failure, but the money has already moved.
 
-![A payment response is lost; retrying with the same idempotency key returns the original charge](/assets/images/posts/quarkus-resiliency-testing/payment-retry.svg)
+![A payment response is lost; retrying with the same idempotency key returns the original charge](payment-retry.svg)
 
 A retry can recover the request, provided the provider supports idempotency and every attempt carries the same key. Generate that key before entering the retried method:
 
@@ -282,7 +282,7 @@ There is one more dependency in the order's journey. The shipping service learns
 
 The sample deliberately couples order acceptance to Kafka availability. It writes the row, waits for Kafka to acknowledge the event, and only then commits the database transaction:
 
-![The sample writes an uncommitted order, waits for Kafka acknowledgement, and commits on success; a send failure rolls the database transaction back](/assets/images/posts/quarkus-resiliency-testing/order-event.svg)
+![The sample writes an uncommitted order, waits for Kafka acknowledgement, and commits on success; a send failure rolls the database transaction back](order-event.svg)
 
 ```java
 @Transactional
@@ -349,7 +349,7 @@ You can also investigate a failure before writing its regression test. Enable th
 
 The **Resiliency Testing** card lets you apply faults and inspect the requests they affected. Hang inventory, place an order, and watch what the customer sees. Then turn that observation into an assertion.
 
-![The Resiliency Testing Dev UI applying a hang, an HTTP 503 and a delay to the inventory service](/assets/images/posts/quarkus-resiliency-testing/dev-ui-demo.gif)
+![The Resiliency Testing Dev UI applying a hang, an HTTP 503 and a delay to the inventory service](dev-ui-demo.gif)
 
 For AI-assisted test writing, the extension also exposes Dev MCP tools, a test-writing guide and an inventory of guarded methods. Fault application through these tools is opt-in in the Dev UI. The [documentation](https://docs.quarkiverse.io/quarkus-resiliency-testing/dev/index.html) covers setup and the wider API, including Redis, Kafka, LangChain4j, streaming failures and worker-pool exhaustion.
 

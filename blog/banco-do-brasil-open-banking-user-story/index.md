@@ -1,12 +1,10 @@
 # Banco do Brasil extracts Open Banking investment data with Quarkus and Kafka
 
-# Banco do Brasil extracts Open Banking investment data with Quarkus and Kafka
-
-![Banco do Brasil logo](/assets/images/posts/quarkus-user-stories/bancodobrasil/banco-do-brasil.webp)
+![Banco do Brasil logo](banco-do-brasil.webp)
 
 > Banco do Brasil S.A. is a Brazilian financial services company headquartered in Brasília, Brazil. The oldest bank in Brazil, and among the oldest banks in continuous operation in the world, it was founded by John VI, King of Portugal, in 1808. It is the second largest banking institution in Brazil, as well as the second largest in Latin America, and the seventy-seventh largest bank in the world. Banco do Brasil is controlled by the Brazilian government and is listed on the B3 stock exchange in São Paulo. [^1]
 
-![John VI of Portugal](/assets/images/posts/quarkus-user-stories/bancodobrasil/john-6-king-of-portugal.webp)
+![John VI of Portugal](john-6-king-of-portugal.webp)
 
 ## The Challenge
 
@@ -107,11 +105,11 @@ We decided to create four microservices to handle the problems:
 
 ### Daily process
 
-![Daily extraction](/assets/images/posts/quarkus-user-stories/bancodobrasil/extraction/daily-extraction.webp)
+![Daily extraction](daily-extraction.webp)
 
 ### On demand process
 
-![Daily extraction](/assets/images/posts/quarkus-user-stories/bancodobrasil/extraction/on-demand-extraction.webp)
+![Daily extraction](on-demand-extraction.webp)
 
 ## Quarkus helping us in the project
 

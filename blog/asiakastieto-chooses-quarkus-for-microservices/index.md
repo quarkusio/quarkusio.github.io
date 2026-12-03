@@ -1,8 +1,6 @@
 # Suomen Asiakastieto Oy chooses Quarkus for their microservices development
 
-# Suomen Asiakastieto Oy chooses Quarkus for their microservices development
-
-![Asiakastieto logo](/assets/images/posts/quarkus-user-stories/asiakastieto/Asiakastieto-logo.webp)
+![Asiakastieto logo](Asiakastieto-logo.webp)
 
 Based in Helsinki, Finland, The Asiakastieto Group is a leading provider of innovative, digital business and consumer information services in the Nordic region. In the banking, financial services, and retail industries, Asiakastieto’s products and services support risk management, finance and business administration, credit or loan-related  decision-making, sales and marketing. When the EU introduced its revised Payment Services Directive (PSD2) in 2018 to increase competition, promote innovation, and improve security in the payments industry, Asiakastieto began evaluating how to help its customers manage the impact of the directive. This initiative aligned with one of the company’s key corporate social responsibility goals: to increase trust in society. The Asiakastieto Group has many brands such as UC AB, Intellia Oy, and Suomen Asiakastieto Oy, the latter being the one that we cover in this user story.
 
@@ -20,11 +18,11 @@ With respect to their existing Thorntail microservices, which they needed to mig
 
 In fact, before going into production with Quarkus, Eero Arvonen, Solution Architect at IT Development Finland Asiakasieto Oy, made a comparative analysis between the Thorntail and Quarkus versions of a microservice. This first chart shows a comparison between the original version of one of their Thortail microservices, which used JAX-WS, next to different Quarkus versions of the same microservice.
 
-![Asiakastieto memutil](/assets/images/posts/quarkus-user-stories/asiakastieto/Asiakastieto-Thorntail-vs-Q-mem-util.webp)
+![Asiakastieto memutil](Asiakastieto-Thorntail-vs-Q-mem-util.webp)
 
 This next chart shows the performance and startup time results for the same combinations of microservice versions as the previous graph.
 
-![Asiakastieto memutil](/assets/images/posts/quarkus-user-stories/asiakastieto/Asiakastieto-Thorntail-vs-Q-perf.webp)
+![Asiakastieto memutil](Asiakastieto-Thorntail-vs-Q-perf.webp)
 
 According to Eero, *“migrating from Thorntail to JVM-Quarkus was trivial and memory consumption went down by about 75% while CPU consumption was reduced by about 70%. This was accompanied by a 40% increase in throughput resulting in a faster response time. Migrating to Quarkus native, we found that the application ran at a better throughput even with 50MB of memory which is 95% less than with Thorntail. We also identified a space-time tradeoff between different native Quarkus setups: deploying it with 200MB of memory instead of 50MB will reduce its CPU requirements by two thirds. Thus, if we ever had to balance CPU vs memory within our OpenShift cluster, this would prove useful.”*
 

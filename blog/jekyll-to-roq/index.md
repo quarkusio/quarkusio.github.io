@@ -71,4 +71,4 @@ Here's what had to change:
 
 Want to know how Qute compares to Liquid? This shows the before and after templates for part of our site. 
 
-![a section of Liquid template, animated into a section of Qute template](/assets/images/posts/jekyll-to-roq/liquid-to-qute.gif)
+![a section of Liquid template, animated into a section of Qute template](liquid-to-qute.gif)

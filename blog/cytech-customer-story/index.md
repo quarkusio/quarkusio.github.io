@@ -1,8 +1,6 @@
 # Cytech uses Quarkus to save Greek Tourism
 
-# Cytech uses Quarkus to save Greek Tourism
-
-![cytechLogoLarge](/assets/images/posts/quarkus-user-stories/cytech/cytechLogoLarge.webp)
+![cytechLogoLarge](cytechLogoLarge.webp)
 
 ## Tourism and Covid-19
 

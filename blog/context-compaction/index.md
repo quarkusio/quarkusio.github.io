@@ -34,7 +34,7 @@ The **history** is every message, untouched, in your `ChatMemoryStore` (in memor
 
 The **view** is what the model receives. When the conversation gets too big, a *strategy* computes a smaller view from the history: it can prune tool outputs, summarize old turns, or drop them. The view is never written back.
 
-![The full history stays in the store; a strategy computes a smaller view that is sent to the model](/assets/images/posts/context-compaction/history-view.png)
+![The full history stays in the store; a strategy computes a smaller view that is sent to the model](history-view.png)
 
 Let's replay Elena's outage, this time with the compaction extension and its default strategy instead of a window. Here is what the model saw two and a half hours in, when she asked about draining a region (shortened):
 
@@ -87,7 +87,7 @@ quarkus.langchain4j.compaction.summary.model-name=summarizer   # <1>
 
 Your `@RegisterAiService` interfaces don't change. Every AI service that uses the default chat memory now gets a compacting one.
 
-![A 128k window: 4k reserved for the answer, compaction triggers at 99k and shrinks the view to 74k](/assets/images/posts/context-compaction/compaction.png)
+![A 128k window: 4k reserved for the answer, compaction triggers at 99k and shrinks the view to 74k](compaction.png)
 
 The budget works like a thermostat. A 128k window minus 4k reserved for the answer leaves 124k usable. When the view crosses 80% of that (99k), compaction shrinks it to 60% (74k). New messages are then appended until it crosses the line again. The gap keeps the prompt cache warm between compactions, and, as you'll see, compacting is not free.
 
@@ -142,7 +142,7 @@ A word of caution: this is one conversation, one model, and 3 repeats. Between t
 
 The same results, as a plot: recall against the slowest single compaction, i.e. the longest a user waited because of it.
 
-![Recall against the worst compaction wait: pruning matches the summaries at 0 ms; the windows are fast but forget](/assets/images/posts/context-compaction/recall-latency.png)
+![Recall against the worst compaction wait: pruning matches the summaries at 0 ms; the windows are fast but forget](recall-latency.png)
 
 With that in mind, four things stand out.
 
@@ -192,7 +192,7 @@ quarkus.langchain4j.compaction.summary.keep-last-turns=4
 
 Here is what the pipeline did on the last compaction of Elena's outage:
 
-![The view after each pipeline step against the 3,000-token target: pruning reaches 3,224, duplicate collapse 3,182, the summary 1,919; token-window is skipped](/assets/images/posts/context-compaction/pipeline.png)
+![The view after each pipeline step against the 3,000-token target: pruning reaches 3,224, duplicate collapse 3,182, the summary 1,919; token-window is skipped](pipeline.png)
 
 Pruning got close, but not under the 3,000-token target. Collapsing a duplicate shaved a bit. The summary finished the job, so `token-window` never ran. Each compaction reports these numbers in its notes, so you can see which step did the work.
 
@@ -235,7 +235,7 @@ Start with the trap in our table. `token-window` and `tool-output-pruning` both 
 
 The evaluation module does that. It replays a recorded conversation through your profiles, asks questions about it, and grades the answers:
 
-![A recorded conversation and recall questions are replayed through each profile, plus full history and no history; a model answers, a judge grades, and the test fails below the thresholds](/assets/images/posts/context-compaction/evaluation.png)
+![A recorded conversation and recall questions are replayed through each profile, plus full history and no history; a model answers, a judge grades, and the test fails below the thresholds](evaluation.png)
 
 Add `quarkus-langchain4j-testing-evaluation-compaction` with the test scope, then follow three steps.
 

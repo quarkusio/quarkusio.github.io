@@ -4,7 +4,7 @@ The Quarkus documentation has had a search feature for a long time, but until no
 
 We've recently improved on that. The [guides page](https://quarkus.io/guides/) now provides actual full-text search:
 
-![search vertx](/assets/images/posts/search-quarkus-io/search-vertx.webp)
+![search vertx](search-vertx.webp)
 
 > [!NOTE]
 > The feature is not yet available on [localized sites](https://quarkus.io/blog/l10n-of-quarkusio/), but will be in a few days, after their next sync.

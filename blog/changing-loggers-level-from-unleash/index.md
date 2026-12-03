@@ -44,13 +44,13 @@ So, we're able to set a logger level programmatically. Now, how do we feed the `
 
 In Unleash, the feature toggles can be associated with [variants^](https://docs.getunleash.io/reference/feature-toggle-variants) which are meant to facilitate A/B testing and experimentation. Each variant is defined with a set of properties, including the optional `payload` that can be used to pass JSON data from Unleash to our Quarkus app. That's how we'll set the level of our Quarkus app loggers:
 
-![Unleash variant payload](/assets/images/posts/changing-loggers-level-from-unleash/payload.webp)
+![Unleash variant payload](payload.webp)
 
 ### Retrieving the variant payload
 
 Now, let's see how we'll retrieve from the Quarkus app the variant payload defined in Unleash.
 
-![Connecting Quarkus to Unleash](/assets/images/posts/changing-loggers-level-from-unleash/connecting.webp)
+![Connecting Quarkus to Unleash](connecting.webp)
 
 First, the Quarkus app needs to depend on the [quarkus-unleash^](https://docs.quarkiverse.io/quarkus-unleash/dev/index.html) extension.
 
@@ -134,7 +134,7 @@ public class LogLevelManager {
 
 We can now retrieve the loggers configuration from Unleash, that's great! But that new `LogLevelManager#updateLoggerslevel` method isn't used yet. Where should it be used from, and when?
 
-![Triggering the loggers level update](/assets/images/posts/changing-loggers-level-from-unleash/triggering.webp)
+![Triggering the loggers level update](triggering.webp)
 
 We need that method to be executed as soon as the loggers configuration is changed in Unleash. So, its execution has to be periodically scheduled somehow. We could make the method `@Scheduled` with the [quarkus-scheduler^](https://quarkus.io/guides/scheduler-reference) extension, but there is a better approach thanks to the Unleash SDK. Let's jump to the next section.
 
@@ -225,7 +225,7 @@ public class LogLevelManager implements UnleashSubscriber { // <1>
 
 Okay, the `LogLevelManager#updateLoggerslevel` method is now automatically invoked whenever the client fetches new data from the server. But what about scheduling that periodically? Well, the Unleash client already relies on an internal scheduled executor to fetch the toggles. Therefore, we don't need to bother scheduling anything in our app. It will work automagically!
 
-![LogLevelManager with UnleashSubscriber](/assets/images/posts/changing-loggers-level-from-unleash/automagically.webp)
+![LogLevelManager with UnleashSubscriber](automagically.webp)
 
 ## One variant to rule them all
 

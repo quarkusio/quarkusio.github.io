@@ -10,7 +10,7 @@ When your application needs to invoke a remote service (2), it asks Stork to loc
 
 To illustrate this service selection feature, we need an application. The following picture represents our system:
 
-![architecture](/assets/images/posts/stork-load-balancing/architecture.webp)
+![architecture](architecture.webp)
 
 You can find the source code on <https://github.com/cescoffier/stork-load-balancing-playground>.
 
@@ -57,7 +57,7 @@ The UI (exposed on <http://localhost:8080>) allows you to invoke the `/dispatche
 - Sequential calls: it calls the service ten times sequentially, waiting for the previous call to complete before emitting the next one. This approach preserves the ordering.
 - Concurrent calls: it emits ten requests concurrently. You do not control how these requests are sent and the order they are received and processed.
 
-![demo](/assets/images/posts/stork-load-balancing/demo.webp)
+![demo](demo.webp)
 
 Let's now look at the various load-balancing strategies offered by Stork.
 
@@ -65,7 +65,7 @@ Let's now look at the various load-balancing strategies offered by Stork.
 
 Stork uses a round-robin if you do not set any load balancing strategy. When you call the service (either sequentially or concurrently), you get something like:
 
-![round robin](/assets/images/posts/stork-load-balancing/round-robin.webp)
+![round robin](round-robin.webp)
 
 Stork iterates over the available instances. So we can see 🔵 🟡 🟢 🔵 🟡 🟢 🔵 🟡 🟢 sequences. It does not change the strategy when the call fails. When the green instance fails (❌), it does not evict the instance, continues the iteration, and picks the blue instance, then the yellow instance, and then the green one again.
 
@@ -90,7 +90,7 @@ quarkus.stork.my-service.load-balancer.type=random
 
 As you can see in the picture below, it does not follow a pattern. So, the same service instance can be called multiple times consecutively.
 
-![random](/assets/images/posts/stork-load-balancing/random.webp)
+![random](random.webp)
 
 This strategy does not share the load equally between the instances. It can, in the worst case, pick a busy instance. However, suppose the invoked service is also used by other applications (also using the random load balancing). In that case, it can be convenient to share the load and avoid overloading a specific instance globally.
 
@@ -115,11 +115,11 @@ quarkus.stork.my-service.load-balancer.type=least-requests
 
 If you call the service sequentially, it always picks the same instance:
 
-![least requests seq](/assets/images/posts/stork-load-balancing/least-requests-seq.webp)
+![least requests seq](least-requests-seq.webp)
 
 Indeed, the number of inflight requests for the service is always 0, as it waits for the response before calling it another time. However, when you call the service concurrently, this strategy becomes a lot more relevant:
 
-![least requests con](/assets/images/posts/stork-load-balancing/least-requests-con.webp)
+![least requests con](least-requests-con.webp)
 
 As the green service is the fastest, it gets called more frequently as inflight requests decrease quickly. Thus, while the blue and yellow services still have inflight calls, the green service is back to 0 and selected.
 
@@ -148,7 +148,7 @@ quarkus.stork.my-service.load-balancer.type=power-of-two-choices
 
 The results are similar to the *least-request* as we have only three instances:
 
-![power of two choices](/assets/images/posts/stork-load-balancing/power-of-two-choices.webp)
+![power of two choices](power-of-two-choices.webp)
 
 However, this strategy is less expensive when you have many instances and when the iteration takes too much time. In the worst case, it would pick the two most busy instances and select the one with fewer requests.
 
@@ -173,7 +173,7 @@ quarkus.stork.my-service.load-balancer.type=least-response-time
 
 This strategy selects the green instance more often. However, due to the chance of failure, it will also pick the other ones once in a while.
 
-![least response time](/assets/images/posts/stork-load-balancing/least-response-time.webp)
+![least response time](least-response-time.webp)
 
 ## Summary
 

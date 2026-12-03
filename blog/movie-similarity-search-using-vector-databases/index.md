@@ -59,7 +59,7 @@ quarkus.langchain4j.embedding-model.provider=dev.langchain4j.model.embedding.onn
 
 To store the embedding we'll need an `EmbeddingStoreIngestor` The ingestor is created using the `EmbeddingModel` and the `EmbeddingStore`, both provided as beans and can be easily injected. Alternatively, the user can specify a document splitter, for splitting large documents into smaller chunks, but we won't be needing that in this post, as the movie overview are relatively small.
 
-![ingestion](/assets/images/posts/similarity-search-using-vector-dbs/ingestion.webp)
+![ingestion](ingestion.webp)
 
 Before passing the unstructured text to the ingestor we need to wrap it in a `Document` object. The `Document` also contains a `Metadata` object which holds key-value pairs. The `Metadata` is really handy as we can add there information needed for correlating the `Document` with other data. In our case we'll use the `Metadata` to store the id of the movie. That id will help us correlate the movie overview with the actual movie.
 
@@ -385,7 +385,7 @@ It's important to remember that the `Movie` entity is using Jackson to map the C
 
 I won't go into much detail about the HTML code as it's outside the scope of this post. The final results should look like this:
 
-![movie similarity search ui](/assets/images/posts/similarity-search-using-vector-dbs/movie-similarity-search-ui.webp)
+![movie similarity search ui](movie-similarity-search-ui.webp)
 
 #### Conclusion ====
 

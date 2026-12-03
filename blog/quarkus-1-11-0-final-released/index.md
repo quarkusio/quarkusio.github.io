@@ -33,7 +33,7 @@ A detailed documentation is available in the [RESTEasy Reactive guide](/guides/r
 
 This is the beginning of a great story: Quarkus 1.11 offers a UI dedicated to development to make it easier than ever.
 
-![dev ui](/assets/images/posts/quarkus-1-11-0-final-released/dev-ui.webp)
+![dev ui](dev-ui.webp)
 
 Each extension can expose features in this Dev UI, be it to list the CDI beans, list your endpoints, replay your Flyway migrations, deploy to OpenShift... Sky is the limit.
 

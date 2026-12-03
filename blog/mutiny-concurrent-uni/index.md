@@ -2,7 +2,7 @@
 
 This week, I've been asked about a widespread use case around concurrency. This user wanted to call two microservices *in parallel*, and when both results are received, join them and continue the processing. Basically, the following pattern:
 
-![pattern](/assets/images/posts/mutiny-concurrent-uni/pattern.webp)
+![pattern](pattern.webp)
 
 In a non-reactive approach, both calls would block the caller thread, and, except if you use a worker thread pool, the calls are not concurrent. Even if you use a worker thread pool, these threads are likely blocked, consuming resources for nothing.
 

@@ -28,7 +28,7 @@ The entry point of the new Quarkus Redis API are the two *data sources* interfac
 
 As mentioned above, these APIs are implemented on top of a lower-level client:
 
-![redis clients](/assets/images/posts/redis-intro/redis-clients.webp)
+![redis clients](redis-clients.webp)
 
 The data source APIs follow the command group structure. For each group, you retrieve an object dedicated to emitting the commands of that group. In that regard, this new API is not an abstraction of Redis. You still need to know the command you need.
 
@@ -62,7 +62,7 @@ This example uses the imperative API, but the reactive API is symmetric.
 
 Time for more cohesive code. Let's imagine the following [application](https://github.com/cescoffier/quarkus-redis-demo):
 
-![application](/assets/images/posts/redis-intro/application.webp)
+![application](application.webp)
 
 We have a database storing `Heroes`, a lot of them. You need to return the 3 most powerful heroes based on their level. Of course, you can use your SQL ninja skills, but let's imagine that this code was coded a long time ago, cannot be changed, and is very time-consuming:
 
@@ -167,7 +167,7 @@ public Ranking getTopHeroes() {
 
 To run the application, just start `mvn quarkus:dev` and open your browser to <http://localhost:8080>:
 
-![screenshot](/assets/images/posts/redis-intro/screenshot.webp)
+![screenshot](screenshot.webp)
 
 To see the cache in action, check the time displayed on the page and refresh the page. Don't forget that the cached value is only valid for 10 seconds (as set in `MyRedisCache`). So, if you wait 10 seconds, it will recompute the result.
 

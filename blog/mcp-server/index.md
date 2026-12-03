@@ -8,7 +8,7 @@ We'll implement a simple MCP server that provides tools to get weather forecasts
 
 Our server will expose two tools: `getAlerts` and `getForecast`. Once built, we'll connect it to an MCP host that runs the server as a subprocess. Here's how it looks when integrated with Claude:
 
-![Claude MCP Integration Example](/assets/images/posts/mcp/claude-example.webp)
+![Claude MCP Integration Example](claude-example.webp)
 
 ## Core MCP Concepts
 
@@ -184,7 +184,7 @@ Add this to your `claude_desktop_config.json`:
 
 The `--quiet` flag prevents JBang's output from interfering with the MCP protocol.
 
-![Claude Tools Integration](/assets/images/posts/mcp/claude-tools.webp)
+![Claude Tools Integration](claude-tools.webp)
 
 > [!NOTE]
 > You can also run the server directly without using java - then it would be something like `java -jar <FULL PATH>/weather-1.0.0-SNAPSHOT-runner.jar`. We use JBang here because simpler if you want to share with someone who does not want to build the MCP server locally.
@@ -201,7 +201,7 @@ npx @modelcontextprotocol/inspector
 
 This starts a local web server where you can test your MCP server:
 
-![MCP Inspector Interface](/assets/images/posts/mcp/mcp-inspector.webp)
+![MCP Inspector Interface](mcp-inspector.webp)
 
 ### Integration with LangChain4j
 

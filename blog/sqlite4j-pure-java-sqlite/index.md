@@ -33,7 +33,7 @@ You can now use your datasource as you normally would with Hibernate and Panache
 
 Under the hood, SQLite runs in a fully in-memory sandboxed environment, ensuring security and isolation.
 
-![Virtual FileSystem Usage](/assets/images/posts/sqlite/vfs.webp)
+![Virtual FileSystem Usage](vfs.webp)
 
 When a connection to a local file is opened, the following occurs:
 
@@ -94,7 +94,7 @@ public class SQLiteBackup {
 
 [sqlite4j](https://github.com/roastedroot/sqlite4j) compiles the official SQLite C [amalgamation](https://www.sqlite.org/amalgamation.html) to WebAssembly (Wasm), which is then translated into Java bytecode using the [Chicory AOT compiler](https://chicory.dev/docs/experimental/aot). This enables SQLite to run in a pure Java environment while maintaining its full functionality.
 
-![SQLite compilation](/assets/images/posts/sqlite/sqlite-compilation.webp)
+![SQLite compilation](sqlite-compilation.webp)
 
 ## Security and Isolation
 

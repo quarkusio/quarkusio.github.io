@@ -187,7 +187,7 @@ And the SDK also provides a convenient way to handle task management, allowing y
 
 You just want more code? Are you interested to see interoperability in action? Explore our [https://github.com/a2aproject/a2a-samples/tree/main/samples/python/hosts/weather_and_airbnb_planner\[multi-language](https://github.com/a2aproject/a2a-samples/tree/main/samples/python/hosts/weather_and_airbnb_planner[multi-language) sample implementation&#44;\] which demonstrates how Python and Java agents collaborate seamlessly. See this picture for a bird-eye overview, and checkout the code for more insights
 
-![a2a agentic](/assets/images/posts/a2a-announce/a2a-agentic.webp)
+![a2a agentic](a2a-agentic.webp)
 
 ## Technical Excellence: The Mutiny-Zero Advantage
 

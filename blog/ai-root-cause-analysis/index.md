@@ -107,7 +107,7 @@ Each profile activates the corresponding LangChain4j extension and Quarkus confi
 
 Open `http://localhost:8080` to access the analysis UI:
 
-![AI Root Cause Analysis Analysis UI](/assets/images/posts/ai-rca/screenshot-analysis-ui.png)
+![AI Root Cause Analysis Analysis UI](screenshot-analysis-ui.png)
 
 The interface provides:
 
@@ -122,11 +122,11 @@ After clicking **Analyze**, the UI shows a performance stats bar (duration, LLM 
 2. **Examined Sources** -- when enabled, the AI reads the source code of your monitored applications (via Quarkus Dev MCP) and maps the problems it found back to specific code locations. For example, if the analysis identifies a slow database query as the root cause, this section shows the relevant repository method and explains why it's problematic
 3. **Dashboard** -- a ready-to-import Grafana dashboard definition (JSON) with panels tailored to the issues found -- you can import it directly into Grafana to monitor for recurrence of the detected problems
 
-![Source Examination](/assets/images/posts/ai-rca/screenshot-source-examination.png)
+![Source Examination](screenshot-source-examination.png)
 
 *Source examination maps analysis findings back to specific code locations in your application*
 
-![Dashboard Generation](/assets/images/posts/ai-rca/screenshot-dashboard-generation.png)
+![Dashboard Generation](screenshot-dashboard-generation.png)
 
 *Generated Grafana dashboard JSON -- import it into Grafana to monitor the issues found*
 

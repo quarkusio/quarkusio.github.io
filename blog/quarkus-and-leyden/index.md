@@ -54,7 +54,7 @@ Interestingly, this time-shifting concept is also applied by Quarkus; we called 
 
 A native image build might also take advantage of Profile Guided Optimisations (PGO), which allows it to leverage some data about what's presumably happening at runtime back into the compilation process, guiding its optimisations. It's essentially peeking into the future - another form of time-shifting. However, it's only peeking into a simulation of runtime metrics, and ultimately, the compiler still needs to make all optimisation tradeoffs Ahead Of Time; this has pros and cons. The primary disadvantage is that any suboptimal decision is cast in stone; luckily there is a fallback mechanism to recover from outright bad decisions, but this mechanism cannot produce new optimal code. The advantage is more decisive for short-lived applications as the tradeoff of carrying all support for JIT optimisations in the runtime is less justifiable when there is barely an opportunity to take advantage of it.
 
-![Default Java compilation and run](/assets/images/posts/leyden/AoT_vs_JiT_classic.svg)
+![Default Java compilation and run](AoT_vs_JiT_classic.svg)
 *On a default Java compilation and run, we have two distinct phases: First we compile the source code into bytecode. And then we use that bytecode to run the application.*
 
 ### Class Data Sharing (CDS) as a step to AOT Caching
@@ -65,12 +65,12 @@ Loading requires locating a class bytecode file, possibly calling out to a Java 
 
 Initially CDS optimized loading for a large set of core JDK classes. It worked by booting the JVM and dumping the class model for all classes loaded during startup into an archive file laid out in memory format. The resulting JDK module, class, field, and method graph can then be quickly remapped into memory next time the JVM runs. Loading a class that is present in the archive involves a simple lookup in the AOT class model. Loading a class not present in the archive requires the normal JIT steps of bytecode lookup, parsing and unpacking i.e. CDS implements a hybrid JIT/AOT execution model.
 
-![Static CDS benefits](/assets/images/posts/leyden/AoT_vs_JiT_static.svg)
+![Static CDS benefits](AoT_vs_JiT_static.svg)
 *Static CDS archives are built during the JVM installation and includes classes from the core libraries. This archive can be used to move part of the class loading to AOT when running the application.*
 
 A default CDS archive for JDK runtime classes has been shipped with every JVM release since JDK17, halving JDK startup time. Improvements were made to CDS to allow application classes to be included in a CDS archive after executing a short application training run. The resulting mixed AOT/JIT operation can provide significant improvements to application startup and warmup times, depending on how well the training run exercises application code. So, selective JIT/AOT operation is not some new thing.
 
-![Dynamic CDS benefits](/assets/images/posts/leyden/AoT_vs_JiT_dynamic.svg)
+![Dynamic CDS benefits](AoT_vs_JiT_dynamic.svg)
 *When doing training runs, we create an archive that contains information on how the application runs. This archive includes not only classes from the core libraries, but also classes from our application.*
 
 Quarkus makes it really easy to generate CDS archives specific to your application code; this feature has been around since some years already: see the [AppCDS section in the Quarkus AOT guide](https://quarkus.io/guides/aot#appcds-legacy). As Leyden is coming, we aim to evolve this further and fully automate it for Leyden as well, so to get you even more benefits at no additional hassle.
@@ -97,7 +97,7 @@ The first improvement Leyden is offering to improve startup time is to upgrade t
 
 An AOT Cache can be generated during a training run that bootstraps the JVM and, optionally, executes application-specific code. As with a CDS archive, the AOT Cache stores a class graph for all classes loaded during the training run in a format that allows it to be quickly remapped on a subsequent run. The stored graph also includes any linkage information established by code executed during the training run. Pre-cached links avoid the need to stop and start execution to perform linkage on subsequent runs.
 
-![Leyden CDS benefits](/assets/images/posts/leyden/AoT_vs_JiT_leyden.svg)
+![Leyden CDS benefits](AoT_vs_JiT_leyden.svg)
 *Leyden's AOT Cache contains a lot more pre-generated content that allows us to move part of the load, link, and compiling to AOT, allowing for faster startup and warm up of the application.*
 
 Remember that the training run enables some of the loading and linking to be done AOT but that anything not trained for will still be performed via the regular JIT process: the AOT approach is not required to be applied comprehensively, so that the JVM can fallback to the regular loading system for the use cases which can not benefit from AOT processing. This ability to fallback to "regular JIT processing" is a luxury that GraalVM native images can't use.

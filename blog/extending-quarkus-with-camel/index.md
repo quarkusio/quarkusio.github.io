@@ -16,7 +16,7 @@ In this post we start from a working Quarkus REST application and progressively 
 
 Here's what we're starting with: a simple order management REST API.
 
-![Simple order management REST API](/assets/images/posts/quarkus-to-camel-quarkus/01-starting-point.svg)
+![Simple order management REST API](01-starting-point.svg)
 
 ```java
 @Path("/api/orders")
@@ -75,7 +75,7 @@ Now let's extend it.
 
 ## Adding Camel to the project
 
-![Camel Quarkus](/assets/images/posts/quarkus-to-camel-quarkus/camel-quarkus.webp)
+![Camel Quarkus](camel-quarkus.webp)
 
 Add the Camel Quarkus extensions we'll need:
 
@@ -156,7 +156,7 @@ At this point, nothing has changed in your existing code. Your REST endpoints, s
 
 **The first requirement:** every time an order is placed, publish an event to a Kafka topic so downstream systems (analytics, warehouse, notifications) can react to it.
 
-![Sending order events to Kafka](/assets/images/posts/quarkus-to-camel-quarkus/02-kafka.svg)
+![Sending order events to Kafka](02-kafka.svg)
 
 Using Camel, the change to your existing code is two lines:
 
@@ -238,7 +238,7 @@ Your order is persisted *and* published to Kafka.
 
 **The second requirement:** also call the partner's loyalty API over HTTP so customers earn points when they place an order. The partner's API is unreliable, so you need to handle retries with backoff.
 
-![Notifying the loyalty system](/assets/images/posts/quarkus-to-camel-quarkus/03-loyalty.svg)
+![Notifying the loyalty system](03-loyalty.svg)
 
 The order event Camel route already handles the Kafka step. Let's add the loyalty notification: three more lines in the same route, plus an error policy:
 
@@ -311,7 +311,7 @@ The two integrations are triggered from a single `sendBody` call.
 
 **The third requirement:** a partner drops CSV order files into a directory. The application should parse each file, ingest the orders, and move the original to a `done` directory. The failed files go to a `failed` directory.
 
-![Ingesting files from a partner](/assets/images/posts/quarkus-to-camel-quarkus/04-file-ingestion.svg)
+![Ingesting files from a partner](04-file-ingestion.svg)
 
 File ingestion has a lot of small details: polling, partial writes, moving handled files aside, keeping failures separate.
 

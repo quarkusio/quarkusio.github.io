@@ -1,8 +1,6 @@
-# Quarkus World Tour - Calling All Roadies
-
 # Calling All Roadies for the Quarkus World Tour
 
-![callingallroadies](/assets/images/posts/world-tour-roadies/callingallroadies.png)
+![callingallroadies](callingallroadies.png)
 
 The Quarkus World Tour kicked off in March to provide a unique, hands-on Quarkus experience for Java developers across the globe. The goal of the tour is to introduce Quarkus to Java developers and set them down the path of creating applications and participating in the community.
 
@@ -25,7 +23,7 @@ Much like a concert, we want each tour stop to be a unique experience for the au
 
 #### Did we mention that you will get some pretty cool swag too?
 
-![worldtourswag](/assets/images/posts/world-tour-roadies/worldtourswag.png)
+![worldtourswag](worldtourswag.png)
 
 [Sign Up](https://forms.gle/qJi2eVq8sSc3xv2Z9) or send us an [email](mailto:worldtour@quarkus.io) to help.
 

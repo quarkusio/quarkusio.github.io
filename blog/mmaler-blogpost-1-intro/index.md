@@ -1,8 +1,6 @@
 # Optimizing Java for the Cloud-Native Era with Quarkus
 
-# Optimizing Java for the Cloud-Native Era with Quarkus
-
-![optimizing java with quarkus cloud](/assets/images/posts/mmaler-blog-posts/optimizing-java-with-quarkus-cloud.webp)
+![optimizing java with quarkus cloud](optimizing-java-with-quarkus-cloud.webp)
 
 ## Intro
 

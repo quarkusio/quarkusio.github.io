@@ -4,7 +4,7 @@ This is the second post in the series diving into the implementation details of 
 
 Hibernate Search is mainly known for its [integration with Hibernate ORM]({quarkus-hibernate-search-docs-url}), where it can detect the entity changes made through ORM and reflect them in the search indexes. But there is more to Hibernate Search than that.
 
-![search orm](/assets/images/posts/search-standalone-mapper/search-orm.webp)
+![search orm](search-orm.webp)
 *Hibernate Search integration with Hibernate ORM*
 
 Not all applications that require search capabilities rely on databases to provide the source for the search indexes. Some applications rely on a NOSQL store where Hibernate ORM is not applicable, or even flat file storage. What can be done in these scenarios?
@@ -13,7 +13,7 @@ That's where the [Hibernate Search Standalone mapper](https://quarkus.io/guides/
 
 With the release 3.10 of Quarkus, we've migrated our Quarkus application that backs the guides' search of [quarkus.io/guides/](https://quarkus.io/guides/) to the Standalone mapper and would like to share with you how to use this mapper to index the data coming from files and without knowing the total number of records to index. Please refer to the [guide](https://quarkus.io/guides/hibernate-search-standalone-elasticsearch) for a more in depth review of how to configure and use the mapper.
 
-![search standalone](/assets/images/posts/search-standalone-mapper/search-standalone.webp)
+![search standalone](search-standalone.webp)
 *Hibernate Search Standalone mapper*
 
 Let's start by describing the task that this search application has to perform. The application's main goal is to provide search capabilities over the documentation guides. It obtains the required information about these guides from reading multiple files. We want to read the data just once, start indexing as soon as we can, and keep only as many records in memory as strictly necessary. We would also want to monitor the progress and report any exceptions that may occur during the indexing process. Hence, we would want to create a finite stream of data that we would feed to a [mass indexer](https://docs.jboss.org/hibernate/search/7.1/reference/en-US/html_single/#indexing-massindexer-basics), which will create the documents in the search index that we will later use to perform search operations.
@@ -70,7 +70,7 @@ public class Guide {
 
 That is all that is needed to tie things together. The only open question is how to implement the mass loading strategy. Let's first review how the mass indexer works on a high level:
 
-![mass indexer](/assets/images/posts/search-standalone-mapper/mass-indexer.webp)
+![mass indexer](mass-indexer.webp)
 *High level mass indexer flow*
 
 Implementing the mass loading strategy requires providing an identifier and entity loaders. As already mentioned, in our case, we want a data stream that reads the information from files and does the reading part just once. Hence, we want to avoid decoupling the id/entity reading steps. While the identifier loader's contract suggests that it should provide the batch of identifiers to the sink, nothing prevents us from passing a batch of actual entity instance instead. It is acceptable to do in this case since we are only interested in the mass loading; we are not implementing a selection loading strategy that would be used when searching. Now, if the identifier loader provides actual entity instances, the entity loader has nothing more to do than just pass through the batch of received "identifiers", which are actual entities, to the entity sink.

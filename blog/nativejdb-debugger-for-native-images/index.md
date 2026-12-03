@@ -1,6 +1,6 @@
 # Debugging natively compiled Java code with NativeJDB
 
-![NativeJDB](/assets/images/posts/nativejdb/nativejdb.webp)
+![NativeJDB](nativejdb.webp)
 
 ## Co-authored by: **Ansu Varghese, Research Software Engineer, IBM**
 
@@ -26,7 +26,7 @@ The IDE then communicates with NativeJDB using the JDWP. After the initial hands
 
 {empty}
 
-![NativeJDBArchitecture_1](/assets/images/posts/nativejdb/nativejdbarch_1.webp)
+![NativeJDBArchitecture_1](nativejdbarch_1.webp)
 
 {empty}\
 Communication between the IDE and the GDB can be both synchronous and asynchronous, including error messages. In some cases, a command from the IDE can result in both a synchronous and an asynchronous response. For example, setting a breakpoint has a synchronous response, but the corresponding breakpoint-hit is an asynchronous event that gets sent from NativeJDB to the IDE. In principle, NativeJDB can be used with any IDE that has a JDWP implementation, but it has mostly been tested and works with IntelliJ. It also does not require any changes or extensions to existing IDEs and works with the **community as well as the commercial version** of IntelliJ.
@@ -37,7 +37,7 @@ NativeJDB consists of a few different components. We use Docker to build a nativ
 
 {empty}
 
-![NativeJDBArchitecture_2](/assets/images/posts/nativejdb/nativejdbarch_2.webp)
+![NativeJDBArchitecture_2](nativejdbarch_2.webp)
 
 {empty}\
 NativeJDB has been using a scaffolding JVM to help it obtain certain static information and speed up development. So currently NativeJDB starts up the program as a Java process as well, in addition to running the native executable. It attaches to that process and suspends it to obtain general static information about the program. In the future, we will remove this scaffolding and replace with information coming from the GDB, though it has been very helpful in rapid prototyping.

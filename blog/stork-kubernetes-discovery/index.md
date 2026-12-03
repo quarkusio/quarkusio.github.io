@@ -11,7 +11,7 @@ Kubernetes has built-in service discovery and load balancing.
 
 Let's imagine you have an application deployed in Kubernetes and exposing an HTTP API. You declare a Kubernetes service that delegates the calls to your application. This service acts as a proxy in front of a set of pods (often application replicas). When another application calls our HTTP API, it uses DNS to locate the Kubernetes service and uses the resolved address. It's important to understand that it does not locate and call the application instance but the Kubernetes service. This service then delegates the call to the actual application and implements a round-robin when there are multiple replicas.
 
-![Kubernetes service discovery](/assets/images/posts/smallrye-stork/kubernetes-service-discovery.webp)
+![Kubernetes service discovery](kubernetes-service-discovery.webp)
 
 ## What does Stork bring for Kubernetes?
 
@@ -21,7 +21,7 @@ Unlike in the previous example, Stork does not use DNS to locate the Kubernetes 
 
 The following figure depicts the architecture and how Stork locates and selects the service instance.
 
-![Service instances location](/assets/images/posts/smallrye-stork/service-instances-location.webp)
+![Service instances location](service-instances-location.webp)
 
 As shown in the architecture above, the Kubernetes rest-service is backed by two pods.  While classic Kubernetes service discovery would ensure that requests to the rest-service are load-balanced across these two pods, Stork retrieves the pods' addresses directly. Thus it can handle the service selection (using a round-robin for now).
 

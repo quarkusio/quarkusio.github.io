@@ -2,7 +2,7 @@
 
 We released Quarkus 3.14.3, a maintenance release for our 3.14 release train.
 
-![quarkus 3.14.3](/assets/images/posts/3.14.3/quarkus-3.14.3.webp)
+![quarkus 3.14.3](quarkus-3.14.3.webp)
 
 It contains several important bugfixes so we recommend the upgrade for anyone already using 3.14.
 

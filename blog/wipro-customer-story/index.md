@@ -1,8 +1,6 @@
 # Wipro Addresses Seismic Shift in Retail with Quarkus
 
-# Wipro Addresses Seismic Shift in Retail with Quarkus
-
-![Wipro Digital](/assets/images/posts/quarkus-user-stories/wipro/Wipro_Digital.webp)
+![Wipro Digital](Wipro_Digital.webp)
 
 Retailers are aggressively adopting cloud technologies to keep up with changing customer needs, seasonal demands, and increased competition. Digital retailers, like Amazon, are disrupting the industry and retailers are looking for ways to remain competitive through technology.
 

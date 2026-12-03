@@ -18,11 +18,11 @@ As a short reminder, Quarkus always provides at least one Candidate Release vers
 
 When time comes to do the new Candidate Release version of a new minor version a new branch using the major and minor is created at the head of the `main` branch. For example for the `3.11` release, the branch was made of the following HEAD:
 
-![3.11.0.CR1-HEAD](/assets/images/posts/branching-and-versioning/3.11.0.CR1-HEAD.webp)
+![3.11.0.CR1-HEAD](3.11.0.CR1-HEAD.webp)
 
 After the release process is completed, the branch looks like this:
 
-![3.11.0.CR1-release](/assets/images/posts/branching-and-versioning/3.11.0.CR1-release.webp)
+![3.11.0.CR1-release](3.11.0.CR1-release.webp)
 
 ## New micro version
 
@@ -37,13 +37,13 @@ When time comes to release a new micro version (or the final `.0` version), the 
 
 For example, for the `3.11.0` release the branch looked like this:
 
-![3.11.0-release](/assets/images/posts/branching-and-versioning/3.11.0-release.webp)
+![3.11.0-release](3.11.0-release.webp)
 
 Compare this with the image for `3.11.0.CR1` and you'll see that only safe changes are included.
 
 Same for `3.11.1`:
 
-![3.11.1-release](/assets/images/posts/branching-and-versioning/3.11.1-release.webp)
+![3.11.1-release](3.11.1-release.webp)
 
 > [!NOTE]
 > This backport process happens independently for each supported release branch. It's also the reason why the GitHub project has multiple backport labels.

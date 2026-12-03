@@ -1,15 +1,13 @@
 # MEF and Sofis use Quarkus as core component of a new innovative architecture
 
-# MEF and Sofis use Quarkus as core component of a new innovative architecture
-
 ## About us
 
-![MEF](/assets/images/posts/ministry-of-economy-finance-uruguay-adopts-quarkus/mef.webp)
+![MEF](mef.webp)
 
 The Ministry of Economy and Finance (MEF) of Uruguay is a government ministry.\
 Website: <https://www.gub.uy/ministerio-economia-finanzas>
 
-![Sofis Solutions](/assets/images/posts/ministry-of-economy-finance-uruguay-adopts-quarkus/sofis.webp)
+![Sofis Solutions](sofis.webp)
 
 Sofis Solutions is a company with more than 18 years of experience in the digital transformation of Latin American organizations and technological inclusion. Focuses mainly on projects for the development of digital government and the resolution of social, environmental and governance problems.\
 Website: <https://www.sofis.lat>
@@ -43,7 +41,7 @@ We selected Quarkus as the framework for our backends based on its ability to fu
 
 The architecture diagrams are made following the [C4 model](https://c4model.com/). Systems are composed of modules implemented using a macroservices approach that are larger than microservices but smaller than monolithic applications. A simplified version of the system landscape is presented below:
 
-![System landscape](/assets/images/posts/ministry-of-economy-finance-uruguay-adopts-quarkus/systemLandscape.webp)
+![System landscape](systemLandscape.webp)
 
 Description:
 
@@ -154,7 +152,7 @@ With this new exposed metrics we can define, for example:
   ```
 
 
-![Grafana percentiles](/assets/images/posts/ministry-of-economy-finance-uruguay-adopts-quarkus/grafana.webp)
+![Grafana percentiles](grafana.webp)
 
 ## Authentication and authorization
 

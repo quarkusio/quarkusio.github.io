@@ -6,7 +6,7 @@ Single-page application (SPA) runs in the browser and uses [OIDC authorization c
 
 Have a look at the simple diagram showing how this process works, copied to this post from the [OIDC Bearer token guide](https://quarkus.io/guides/security-oidc-bearer-token-authentication):
 
-![SPA and Quarkus Service](/assets/images/posts/sender-constraining-tokens/security-bearer-token-spa.webp)
+![SPA and Quarkus Service](security-bearer-token-spa.webp)
 
 As illustrated in the picture above, the OIDC provider authenticates the current user, SPA receives ID and access tokens and uses the access token to access the Quarkus endpoint.
 
@@ -20,7 +20,7 @@ Two specifications for sender-constraining access tokens have emerged over the y
 
 By proving that the access token is bound to the client certificate, the Quarkus application can get a high degree of confidence that the current access token is constrained to, owned by the client which authenticated to Quarkus over MTLS.
 
-![OIDC DPoP](/assets/images/posts/sender-constraining-tokens/oidc-mtls-binding.webp)
+![OIDC DPoP](oidc-mtls-binding.webp)
 
 Implementing the cryptographic binding is not complex in this case. The current access token is expected to contain a confirmation with the SHA-256 certificate thumbprint and it must match the thumbprint of the current MTLS client certificate. If the token is in JWT format, then it must include a confirmation claim. If the token is binary then the confirmation must be included in the remote token introspection response.
 
@@ -38,7 +38,7 @@ See the [Quarkus OIDC Mutual TLS Token Binding](https://quarkus.io/guides/securi
 
 [Demonstrating Proof-of-Possession (DPoP)](https://datatracker.ietf.org/doc/html/rfc9449) specification describes how access tokens can be cryptographically bound to special JWT tokens called DPoP proofs.
 
-![OIDC DPoP](/assets/images/posts/sender-constraining-tokens/oidc-dpop.webp)
+![OIDC DPoP](oidc-dpop.webp)
 
 The SPA client generates a private and public key pair, and creates a DPoP proof token to complete the access token acquisition from the OIDC provider. It then forwards this DPoP token to Quarkus with a new DPoP proof. The access token must be bound to the DPoP proof by containing a public JSON Web Key (JWK) key thumbprint which matches the thumbprint of the public JWK key contained in the DPoP proof.
 

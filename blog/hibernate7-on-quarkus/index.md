@@ -87,7 +87,7 @@ The Hibernate Schema Manager is a powerful tool to generate DDL scripts out of J
 
 The teams have many plans for the future of these important projects: the DevUI of Quarkus will be enhanced with improvements to the developer experience, with the possibility of [executing arbitrary HQL queries](https://github.com/quarkusio/quarkus/issues/39584) to try out the syntax and experiment with test data and [generating migration scripts on the fly](https://github.com/quarkusio/quarkus/issues/43723).
 
-![console](/assets/images/posts/hibernate7/console.gif)
+![console](console.gif)
 
 We’re working on improving the Hibernate Reactive extension as well, by providing support for [Named Data Sources and Named Persistence Units](https://github.com/quarkusio/quarkus/pull/48007).
 

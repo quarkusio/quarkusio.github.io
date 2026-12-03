@@ -8,7 +8,7 @@ When a new Quarkus project/module is to be generated, it is now possible to sele
 
 By default, the recommended (latest release) will be selected but you can choose another one:
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.9.0/quarkus-tools1.gif)
+![quarkus tools1](quarkus-tools1.gif)
 
 ## Moving Forward
 

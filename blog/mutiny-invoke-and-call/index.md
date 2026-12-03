@@ -19,7 +19,7 @@ Multi<Integer> m = multi.onItem()
 
 As said above, `invoke` is synchronous. Mutiny invokes the callback and propagates the event downstream when the callback returns. It blocks the dispatching.
 
-![invoke](/assets/images/posts/mutiny-invoke-call/invoke.webp)
+![invoke](invoke.webp)
 
 Of course, we highly recommend you not to block.
 
@@ -49,7 +49,7 @@ Unlike `invoke`, `call` is asynchronous, and the callback returns a `Uni<?>` obj
 
 `call` is often used when you need to implement asynchronous side-effects, such as closing resources.
 
-![call](/assets/images/posts/mutiny-invoke-call/call.webp)
+![call](call.webp)
 
 Mutiny does not dispatch the original event downstream until the Uni returned by the callback emits an item:
 

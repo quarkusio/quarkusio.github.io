@@ -12,7 +12,7 @@ If your application is based on Eclipse Microprofile Reactive Messaging, propert
 
 Here is an example of a Kafka based application:
 
-![quarkus tools1](/assets/images/posts/intellij-quarkus-tools-1.2.0/quarkus-tools1.gif)
+![quarkus tools1](quarkus-tools1.gif)
 
 ## Eclipse Microprofile JWT
 
@@ -27,7 +27,7 @@ If your application is based on Eclipse Microprofile JWT, the following properti
 - `mp.jwt.token.cookie`
 - `mp.jwt.verify.audiences`
 
-![quarkus tools2](/assets/images/posts/intellij-quarkus-tools-1.2.0/quarkus-tools2.gif)
+![quarkus tools2](quarkus-tools2.gif)
 
 ## Eclipse Microprofile Health
 
@@ -35,7 +35,7 @@ If your application is based on Eclipse Microprofile Health, the following prope
 
 - `mp.health.disable-default-procedures`
 
-![quarkus tools3](/assets/images/posts/intellij-quarkus-tools-1.2.0/quarkus-tools3.gif)
+![quarkus tools3](quarkus-tools3.gif)
 
 ## Eclipse Microprofile GraphQL
 
@@ -45,7 +45,7 @@ If your application is based on Eclipse Microprofile GraphQL, the following prop
 - `mp.graphql.hideErrorMessage`
 - `mp.graphql.showErrorMessage`
 
-![quarkus tools4](/assets/images/posts/intellij-quarkus-tools-1.2.0/quarkus-tools4.gif)
+![quarkus tools4](quarkus-tools4.gif)
 
 ## Moving Forward
 

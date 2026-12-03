@@ -1,8 +1,6 @@
-# Java and Taxes: Two Things That Are Certain in a Developer's Life
-
 # Abraxas Uses Quarkus For Cutting Edge Tax App
 
-![abraxas](/assets/images/posts/quarkus-user-stories/abraxas/abraxas.webp)
+![abraxas](abraxas.webp)
 
 Two things are certain in the life of a developer: Java and Taxes.
 

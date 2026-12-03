@@ -14,7 +14,7 @@ Let's start with the very beginning, getting a new project structure with the ri
 - SmallRye Reactive Messaging - Kafka Connector
 - RESTEasy Jackson
 
-![getting started kafka code](/assets/images/posts/getting-started-kafka/getting-started-kafka-code.webp)
+![getting started kafka code](getting-started-kafka-code.webp)
 
 > [!TIP]
 > You can disable the "Example Code" to avoid the generated project to contain examples.

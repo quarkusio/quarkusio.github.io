@@ -1,6 +1,6 @@
 # The Quarkus Edge: How Real Customers Achieve Speed, Performance, and Agility
 
-![Quarkus IDC WP FrontPage](/assets/images/posts/idc-customer-casestudy/Quarkus_IDC_WP_FrontPage.webp)
+![Quarkus IDC WP FrontPage](Quarkus_IDC_WP_FrontPage.webp)
 
 ## [***Download the full report***](https://www.redhat.com/en/engage/idc-the-quarkus-edge-analyst-material)
 

@@ -23,7 +23,7 @@ You can read all about the MCP OAuth2 Authorization Flow in the [Authorization F
 
 In this section, we are going to have a look at a simplified diagram showing how [MCP Inspector](https://github.com/modelcontextprotocol/inspector) can use OAuth 2.0 Flow to login a user to Keycloak, get an access token and use it to access a secure Quarkus MCP Server endpoint.
 
-![Demo Flow Diagram](/assets/images/posts/secure_mcp_server_oauth2/demo_flow_diagram.webp)
+![Demo Flow Diagram](demo_flow_diagram.webp)
 
 MCP Client such as [MCP Inspector](https://github.com/modelcontextprotocol/inspector) requires configuring an MCP *Streamable HTTP* endpoint URL, OAuth2 Client ID, and optional scopes to access the MCP server securely. And as you can see, a lot happens from the moment you press `Connect` until a valid access token is sent to the MCP server.
 
@@ -46,7 +46,7 @@ The user logs in, is redirected back to the `http://localhost:6274/oauth/callbac
 
 Please note though that the actual flow is not that unique to the MCP Authorization. It is a typical Single-page application (SPA) OAuth2 authorization code flow in action:
 
-![Typical SPA OAuth2 Flow](/assets/images/posts/secure_mcp_server_oauth2/typical_spa_oauth2_flow.webp)
+![Typical SPA OAuth2 Flow](typical_spa_oauth2_flow.webp)
 
 SPA uses a provider such as Keycloak to login users and use acquired access tokens to access Quarkus Service on their behalf - typical OAuth2 done at the SPA level. In this diagram, you can replace `SPA` with `MCP Client`, `Quarkus Service` with `MCP Server` and you'll get a close enough match with the demo flow diagram in the previous image.
 
@@ -214,7 +214,7 @@ The Keycloak configuration has already been prepared in the `alpha-realm.json` a
 
 Let's have a closer look. Please go to `http://localhost:8080/q/dev-ui` and select an `OpenId Connect` card:
 
-![Keycloak Admin](/assets/images/posts/secure_mcp_server_oauth2/keycloak_admin.webp)
+![Keycloak Admin](keycloak_admin.webp)
 
 Click on `Keycloak Admin`, login as `admin:admin` and check the `alpha` and `bravo` realm configurations.
 
@@ -222,25 +222,25 @@ The `alpha-realm.json` has a single `alpha-client` client and a single user, `al
 
 The `alpha-client` is a public client because its `Client authentication` option is disabled:
 
-![Public Keycloak Client](/assets/images/posts/secure_mcp_server_oauth2/keycloak_public_client_capability.webp)
+![Public Keycloak Client](keycloak_public_client_capability.webp)
 
 Typically, public SPA applications work with the public clients, to avoid having to deal with managing the confidential client's secret.
 
 The `alpha-client` is configured to support a callback URL provided by [MCP Inspector](https://github.com/modelcontextprotocol/inspector):
 
-![Keycloak Alpha Client settings](/assets/images/posts/secure_mcp_server_oauth2/keycloak_alpha_client_general_settings.webp)
+![Keycloak Alpha Client settings](keycloak_alpha_client_general_settings.webp)
 
 The `alpha-realm.json` also has a custom `quarkus-mcp-alpha` client scope with an audience mapping, and it is assigned to the `alfa-client` client. It was done similarly to how it was done in the [Use Quarkus MCP client to access secure MCP HTTP server from command line](https://quarkus.io/blog/secure-mcp-oidc-client/#keycloak-setup) blog post. We start with creating a `quarkus-mcp-server` client scope:
 
-![Keycloak Client quarkus-mcp-alpha scope](/assets/images/posts/secure_mcp_server_oauth2/keycloak_quarkus_mcp_alpha_scope.webp)
+![Keycloak Client quarkus-mcp-alpha scope](keycloak_quarkus_mcp_alpha_scope.webp)
 
 Next, we create an audience mapping for this scope:
 
-![Keycloak Client quarkus-mcp-alpha scope mapping](/assets/images/posts/secure_mcp_server_oauth2/keycloak_quarkus_mcp_alpha_scope_mapping.webp)
+![Keycloak Client quarkus-mcp-alpha scope mapping](keycloak_quarkus_mcp_alpha_scope_mapping.webp)
 
 Finally, we assign this client scope as an optional scope to the `alpha-client` client:
 
-![Keycloak alpha-client scope assignment](/assets/images/posts/secure_mcp_server_oauth2/keycloak_alpha_client_scope.webp)
+![Keycloak alpha-client scope assignment](keycloak_alpha_client_scope.webp)
 
 Similarly, the `bravo-realm.json` has a public `bravo-client` client, and a single user, `jdoe` with a password `jdoe`. It also has a custom `quarkus-mcp-bravo` client scope with an audience mapping.
 
@@ -270,7 +270,7 @@ Now let's start the MCP server in dev mode:
 mvn quarkus:dev
 ```
 
-![MCP server dev mode](/assets/images/posts/secure_mcp_server_oauth2/quarkus_mcp_server_dev_mode.webp)
+![MCP server dev mode](quarkus_mcp_server_dev_mode.webp)
 
 You can see that default *Streamable HTTP* and SSE endpoints are available at `http://localhost:8080/mcp` and `http://localhost:8080/mcp/sse` respectively, while the `bravo` *Streamable HTTP* and SSE endpoints are available at `http://localhost:8080/bravo/mcp` and `http://localhost:8080/bravo/mcp/sse` respectively.
 
@@ -297,7 +297,7 @@ Please keep your browser's `Developer Tools Network` tab open if you would like 
 <a id="mcp-inspector-connect-to-alpha"></a>
 #### Connect to the default MCP Server `alpha` endpoint
 
-![MCP Inspector Alpha Connect](/assets/images/posts/secure_mcp_server_oauth2/mcp_inspector_alpha_connect.webp)
+![MCP Inspector Alpha Connect](mcp_inspector_alpha_connect.webp)
 
 > [!NOTE]
 > If your browser does not show an `OAuth 2.0 Flow` in the `Authentication` view in the loaded [MCP Inspector](https://github.com/modelcontextprotocol/inspector) v0.16.7, try latest Firefox.
@@ -320,17 +320,17 @@ As explained in the the [Demo MCP OAuth2 Flow Diagram](#demo-flow-diagram) secti
 
 [MCP Inspector](https://github.com/modelcontextprotocol/inspector) now discovers the Keycloak `alpha` realm's metadata, and redirects you to Keycloak `alpha` realm's authorization endpoint where you will see a Keycloak `Alpha` realm login challenge:
 
-![Alpha Realm Login](/assets/images/posts/secure_mcp_server_oauth2/alpha_realm_login.webp)
+![Alpha Realm Login](alpha_realm_login.webp)
 
 Login as `alice:alice`. Keycloak redirects you back to the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)'s `http://localhost:6274/oauth` endpoint. [MCP Inspector](https://github.com/modelcontextprotocol/inspector) exchanges the returned `code` for tokens and completes the authorization code flow.
 
 The access token with a `quarkus-mcp-alpha` audience is now available, you can capture it using your browser's `Web Developer Tools` and decode in JWT.io:
 
-![Alpha Client JWT](/assets/images/posts/secure_mcp_server_oauth2/alpha_client_jwt.webp)
+![Alpha Client JWT](alpha_client_jwt.webp)
 
 [MCP Inspector](https://github.com/modelcontextprotocol/inspector) uses this token to let you select and run the `alpha-user-name-provider` tool:
 
-![Alpha Tool Run](/assets/images/posts/secure_mcp_server_oauth2/alpha_tool_run.webp)
+![Alpha Tool Run](alpha_tool_run.webp)
 
 The way [MCP Inspector](https://github.com/modelcontextprotocol/inspector) was able to acquire the access token, knowing only the OAuth2 Client ID and the MCP server's endpoint address was interesting. See the [Demo MCP OAuth2 Flow Diagram](#demo-flow-diagram) section for the overview of how the whole OAuth2 flow works.
 
@@ -354,13 +354,13 @@ Now press `Connect`.
 
 [MCP Inspector](https://github.com/modelcontextprotocol/inspector)  now discovers the Keycloak `bravo` realm's metadata, and redirects you to Keycloak `bravo` realm's authorization endpoint where you will see a Keycloak `Bravo` realm login challenge:
 
-![Bravo Realm Login](/assets/images/posts/secure_mcp_server_oauth2/bravo_realm_login.webp)
+![Bravo Realm Login](bravo_realm_login.webp)
 
 Login as `jdoe:jdoe`. Keycloak redirects you back to the [MCP Inspector](https://github.com/modelcontextprotocol/inspector)'s `http://localhost:6274/oauth` endpoint. [MCP Inspector](https://github.com/modelcontextprotocol/inspector) exchanges the returned `code` for tokens and completes the authorization code flow.
 
 The access token with a `quarkus-mcp-bravo` audience is now available. [MCP Inspector](https://github.com/modelcontextprotocol/inspector) uses this token to let you select and run the `bravo-user-name-provider` tool:
 
-![Bravo Tool Run](/assets/images/posts/secure_mcp_server_oauth2/bravo_tool_run.webp)
+![Bravo Tool Run](bravo_tool_run.webp)
 
 See the [Connect to the default MCP Server alpha endpoint](#mcp-inspector-connect-to-alpha) section for more explanations of how [MCP Inspector](https://github.com/modelcontextprotocol/inspector) manages to connect to the MCP Server endpoint knowing only its URL and the OAuth2 Client ID.
 

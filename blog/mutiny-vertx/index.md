@@ -8,7 +8,7 @@ I had the question multiple times: how do I use Eclipse Vert.x in Quarkus? Indee
 
 As you may know, Quarkus is based on Vert.x. Under the hood, there is a managed Vert.x instance that powers the rest of Quarkus.
 
-![architecture](/assets/images/posts/mutiny-vertx/architecture.webp)
+![architecture](architecture.webp)
 
 When Quarkus serves a HTTP endpoint, under the hood, there is a Vert.x HTTP server handling the request and response. That's also true for messaging, gRPC and almost any I/O.
 
@@ -74,7 +74,7 @@ Why are these API shaping rules important? Vert.x does not provide a single API.
 
 These APIs are **generated**. Vert.x provides a code generator that \_ translates\_ the Vert.x "bare" API into the other APIs. Because all methods are well-formed, the generator understands how they should be adapted.
 
-![generation](/assets/images/posts/mutiny-vertx/generation.webp)
+![generation](generation.webp)
 
 The generated code exposes a different API; each method delegating to the "bare" API. Asynchronous methods and streams can follow different transformations, so the resulting API uses the right idioms.
 
@@ -82,7 +82,7 @@ The generated code exposes a different API; each method delegating to the "bare"
 
 Mutiny is an event-driven reactive programming library. It's not related to Vert.x. However, we have written a code generator that generates the Mutiny variant for the Vert.x API:
 
-![mutiny](/assets/images/posts/mutiny-vertx/mutiny.webp)
+![mutiny](mutiny.webp)
 
 The transformations are straightforward:
 

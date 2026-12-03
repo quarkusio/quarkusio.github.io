@@ -7,8 +7,8 @@ The answer? Well, it works, but you’d better choose your stack carefully. Java
 How light? I decided to make a demo to showcase the start times of GraalVM applications in a visual way, while also showing off the new [quarkus-desktop](https://github.com/quarkiverse/quarkus-desktop) extension ([introduced here](/blog/quarkus-desktop/)). My first iteration was Quark-ified whack-a-mole. A controller launches a dozen or so windows, one of which has a mole. Click the window to dismiss the mole, and a new one pops up to replace it. It feels instantaneous. Under the covers, each window is its own Quarkus application. With a dozen applications, my laptop doesn’t even notice the load.
 
 <figure>
-<video controls muted loop playsinline preload="metadata" width="100%" poster="/assets/images/posts/quarkus-native-and-desktop-experiments/whack-a-mole-poster.jpg" aria-label="Whack-a-mole: a grid of separate Quarkus native windows, each one its own process. Clicking a window dismisses its mole and a new one appears. (Silent screen recording.)">
-  <source src="/assets/images/posts/quarkus-native-and-desktop-experiments/whack-a-mole.mp4" type="video/mp4">
+<video controls muted loop playsinline preload="metadata" width="100%" poster="whack-a-mole-poster.jpg" aria-label="Whack-a-mole: a grid of separate Quarkus native windows, each one its own process. Clicking a window dismisses its mole and a new one appears. (Silent screen recording.)">
+  <source src="whack-a-mole.mp4" type="video/mp4">
   Your browser does not support embedded video.
 </video>
 <figcaption>Whack-a-mole: a grid of separate Quarkus native windows, each one its own process. Clicking a window dismisses its mole and a new one appears. (Silent screen recording.)</figcaption>
@@ -19,8 +19,8 @@ To demonstrate Quarkus’s networking APIs, I added inter-process communication,
 Can we go further? Yes! What if moles just keep coming? I call this variation Mole Apocalypse. I used a Quarkus profile to capture the more aggressive mole configuration. As soon as a mole has been started and painted, the next one is launched. Whack-a-mole was pretty easy to play, but Mole Apocalypse is almost impossible. On my Mac, the screen fills up within about a second. Using JVM moles instead of native moles tilts the balance, and keeping on top of the incoming moles becomes pretty easy. [Leyden](https://openjdk.org/projects/leyden/) is somewhere in the middle.
 
 <figure>
-<video controls muted loop playsinline preload="metadata" width="100%" poster="/assets/images/posts/quarkus-native-and-desktop-experiments/mole-apocalypse-poster.jpg" aria-label="Mole Apocalypse: each mole launches the next one as soon as it has painted, and the screen fills with windows until the game ends. (Silent screen recording.)">
-  <source src="/assets/images/posts/quarkus-native-and-desktop-experiments/mole-apocalypse.mp4" type="video/mp4">
+<video controls muted loop playsinline preload="metadata" width="100%" poster="mole-apocalypse-poster.jpg" aria-label="Mole Apocalypse: each mole launches the next one as soon as it has painted, and the screen fills with windows until the game ends. (Silent screen recording.)">
+  <source src="mole-apocalypse.mp4" type="video/mp4">
   Your browser does not support embedded video.
 </video>
 <figcaption>Mole Apocalypse: each mole launches the next one as soon as it has painted, and the screen fills with windows until the game ends. (Silent screen recording.)</figcaption>
@@ -41,8 +41,8 @@ Why was I using AWT for graphics? The [quarkus-desktop](https://docs.quarkiverse
 For something like whack-a-mole, where I was rendering text and images and system windows, a graphics library such as AWT or SWT was clearly justified. For MoleCam, all I needed each window to do was show a single colour. Did I even need a graphics toolkit? I repeated my experiments, using direct [FFM](https://openjdk.org/jeps/454) calls to the Apple APIs. Memory dropped even further, and the aggregate start time halved. My borderless SWT windows didn’t have shadows, which is partly why they barely touched the GPU. With FFM, I could render both with and without shadows. The shadows didn’t affect memory, but they did take GPU from 0% to 49%. With so many tightly-packed windows, all changing colour, keeping up with the shadow calculations is hard work for the GPU.
 
 <figure>
-<video controls muted loop playsinline preload="metadata" width="100%" poster="/assets/images/posts/quarkus-native-and-desktop-experiments/molecam-poster.jpg" aria-label="MoleCam: a webcam image drawn by 900 windows, one per pixel, each its own native process. (Silent screen recording.)">
-  <source src="/assets/images/posts/quarkus-native-and-desktop-experiments/molecam.mp4" type="video/mp4">
+<video controls muted loop playsinline preload="metadata" width="100%" poster="molecam-poster.jpg" aria-label="MoleCam: a webcam image drawn by 900 windows, one per pixel, each its own native process. (Silent screen recording.)">
+  <source src="molecam.mp4" type="video/mp4">
   Your browser does not support embedded video.
 </video>
 <figcaption>MoleCam: a webcam image drawn by 900 windows, one per pixel, each its own native process. (Silent screen recording.)</figcaption>

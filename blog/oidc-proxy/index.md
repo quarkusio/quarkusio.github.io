@@ -6,7 +6,7 @@
 
 SPA runs in the browser and uses the [OIDC authorization code flow](https://quarkus.io/guides/security-oidc-code-flow-authentication#overview-of-the-oidc-authorization-code-flow-mechanism), but without relying on Quarkus, to authenticate the current user and accesses the Quarkus OIDC service endpoint with the access token on behalf of the authenticated user. Here is a simple diagram showing how this process works, copied to this post from the [OIDC Bearer token guide](https://quarkus.io/guides/security-oidc-bearer-token-authentication) for your convenience:
 
-![SPA and Quarkus Service](/assets/images/posts/oidc-proxy/security-bearer-token-spa.webp)
+![SPA and Quarkus Service](security-bearer-token-spa.webp)
 
 As illustrated in the picture above, the OIDC provider authenticates the current user. The SPA receives the ID, access, and, possibly, refresh tokens as the outcome of the authorization code flow and uses the access token to access the Quarkus OIDC service endpoint.
 
@@ -39,7 +39,7 @@ We will do it by registering a [Strava](https://www.strava.com/) API Application
 
 We will start by registering a new `Quarkus Fitness Adviser` application in Strava:
 
-![Strava Application Registration](/assets/images/posts/oidc-proxy/strava-application-registration.webp)
+![Strava Application Registration](strava-application-registration.webp)
 
 Note that the `Authorization Callback Domain` points to your free [NGrok](#ngrok) (or in production, the real) domain representing the domain where OIDC Proxy is available, likely to be the same domain where your Quarkus micro-services are hosted as well. It is an important feature of Quarkus OIDC Proxy as it lets OIDC provider administrators to point to the trusted domain as opposed to a 3rd party domain.
 
@@ -283,19 +283,19 @@ As noted in the [Custom GPT Actions](#gpt_actions) section, custom GPT actions c
 
 Login to your ChatGPT account, and choose `Create` in `My GPTs`:
 
-![Create custom GPT](/assets/images/posts/oidc-proxy/create-custom-gpt.webp)
+![Create custom GPT](create-custom-gpt.webp)
 
 Name it as `Quarkus Fitness Adviser` and provide its description:
 
-![Custom GPT description](/assets/images/posts/oidc-proxy/custom-gpt-description.webp)
+![Custom GPT description](custom-gpt-description.webp)
 
 Next, choose an `OAuth` authentication option:
 
-![Custom GPT OAuth option](/assets/images/posts/oidc-proxy/custom-gpt-select-oauth.webp)
+![Custom GPT OAuth option](custom-gpt-select-oauth.webp)
 
 and set the OAuth2 authorize and token endpoint addresses, keeping in mind your free [Step 4 - NGrok](#ngrok) domain name and that you have set the OIDC Proxy root address to `/oidc` in the [Step 3 - OIDC Proxy](#oidc_proxy) section:
 
-![custom GPT OAuth configuration](/assets/images/posts/oidc-proxy/custom-gpt-configure-oauth.webp)
+![custom GPT OAuth configuration](custom-gpt-configure-oauth.webp)
 
 Set the client id and secret to the external client id and external client secret properties which you configured in the [Step 3 - OIDC Proxy](#oidc_proxy) section.
 
@@ -303,13 +303,13 @@ Now you can see that this custom GPT's OAuth setup has been completed without sh
 
 Next, import an OpenAPI schema by choosing an `Import from URL` option and entering `http://<your-free-ngrok-domain>/q/openapi`:
 
-![Custom GPT Import OpenAPI](/assets/images/posts/oidc-proxy/custom-gpt-import-openapi.webp)
+![Custom GPT Import OpenAPI](custom-gpt-import-openapi.webp)
 
 At this point you are ready to save this GPT and start using it.
 
 Note this GPT's callback, this is the external callback URI value you configured in the [Step 3 - OIDC Proxy](#oidc_proxy) section:
 
-![Custom GPT callback](/assets/images/posts/oidc-proxy/custom-gpt-callback.webp)
+![Custom GPT callback](custom-gpt-callback.webp)
 
 You have to decide if you would like to share this GPT. Most likely, after testing it, you will prefer to share it with your team to test it, and eventually, with your customers.
 
@@ -317,60 +317,60 @@ In this case, the first thing you have to do is to ask ChatGPT for a typical pri
 
 `Quarkus Fitness Adviser` is now ready:
 
-![Custom GPT is ready](/assets/images/posts/oidc-proxy/custom-gpt-is-ready.webp)
+![Custom GPT is ready](custom-gpt-is-ready.webp)
 
 <a id="use_custom_gpt"></a>
 ### Step 6 - Use the custom GPT
 
 Let's start with asking `Quarkus Fitness Adviser` to check the athlete profile:
 
-![Custom GPT Sign In](/assets/images/posts/oidc-proxy/custom-gpt-sign-in.webp)
+![Custom GPT Sign In](custom-gpt-sign-in.webp)
 
 When you ask the GPT the first question, it will attempt to sign you in using the OAuth authentication option. Select the `Sign in` option and you will be redirected to OIDC Proxy which will in turn redirect to Strava to authenticate:
 
-![Strava Login](/assets/images/posts/oidc-proxy/oidc-proxy-strava-login.webp)
+![Strava Login](oidc-proxy-strava-login.webp)
 
 Enter your Strava name and password and continue. You will be asked to authenticate again only when the access token acquired with the authorization code flow has expired.
 
 After the successful authentication you will be asked to authorize the `Quarkus Fitness Adviser` applicaton which you registered in the [Step 1 - Strava Application Registration](#strava_application_registration) section:
 
-![Strava Authorization](/assets/images/posts/oidc-proxy/strava-application-authorization.webp)
+![Strava Authorization](strava-application-authorization.webp)
 
 The [Strava API scopes](https://developers.strava.com/docs/authentication/#detailsaboutrequestingaccess) which have been configured for the [Step 2 - Quarkus Strava Service](#strava_service) affect what you will be asked to authorize.
 
 You will now be redirected to the custom GPT with the authorization code which will be exchanged for the access and refresh tokens using OIDC Proxy. The GPT will now want to talk to the Quarkus API and ask you to approve it:
 
-![Custom GPT Approve Action](/assets/images/posts/oidc-proxy/custom-gpt-allow-action.webp)
+![Custom GPT Approve Action](custom-gpt-allow-action.webp)
 
 Approve it and `Quarkus Fitness Adviser` will provide the first answer:
 
-![Custom GPT Profile Overview](/assets/images/posts/oidc-proxy/custom-gpt-profile-overview.webp)
+![Custom GPT Profile Overview](custom-gpt-profile-overview.webp)
 
 It also provides information about your bike, running shoes, and gives some initial recommendations. You can now ask for some advice on balancing cycling and swimming, running, etc.
 
 Next, let's ask about the the latest activity:
 
-![Custom GPT Latest Activity](/assets/images/posts/oidc-proxy/custom-gpt-latest-activity.webp)
+![Custom GPT Latest Activity](custom-gpt-latest-activity.webp)
 
 Ask it to be more specific about the latest activity and provide some advice. Quarkus Fitness Adviser responds:
 
-![Custom GPT Activity Recommendation](/assets/images/posts/oidc-proxy/custom-gpt-activity-recommendation.webp)
+![Custom GPT Activity Recommendation](custom-gpt-activity-recommendation.webp)
 
 and concludes with a sound advice to have good rest and recovery.
 
 Finally, let's ask it to check the profile again and provide more recommendations. `Quarkus Fitness Adviser` is happy to help and provides, in my case, eight personalized recommendations, I will only show the start of the response:
 
-![Custom GPT More Profile Recommendations](/assets/images/posts/oidc-proxy/custom-gpt-profile-recommendations.webp)
+![Custom GPT More Profile Recommendations](custom-gpt-profile-recommendations.webp)
 
 and the end of it:
 
-![Custom GPT Enjoy the Ride](/assets/images/posts/oidc-proxy/custom-gpt-enjoy-the-ride.webp)
+![Custom GPT Enjoy the Ride](custom-gpt-enjoy-the-ride.webp)
 
 We will return to this advice later in this post.
 
 Let's finish by saying `Thank you`:
 
-![Custom GPT Final Message](/assets/images/posts/oidc-proxy/custom-gpt-final-message.webp)
+![Custom GPT Final Message](custom-gpt-final-message.webp)
 
 <a id="next-steps"></a>
 ## Next Steps
