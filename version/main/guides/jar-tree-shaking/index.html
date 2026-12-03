@@ -2191,6 +2191,7 @@
 </ul>
 </li>
 <li data-level="1"><a href="#excluding-artifacts-from-tree-shaking">Excluding artifacts from tree-shaking</a></li>
+<li data-level="1"><a href="#keeping-specific-classes">Keeping specific classes</a></li>
 <li data-level="1"><a href="#limitations">Limitations</a></li>
 <li data-level="1"><a href="#troubleshooting">Troubleshooting</a></li>
 </ul>
@@ -2342,6 +2343,11 @@ The algorithm runs in several stages:</p>
 Roots include the application main class, all generated classes, classes registered for reflection or JNI access (by extensions or in <code>reflect-config.json</code> and <code>jni-config.json</code> files under <code>META-INF/native-image</code>), and service provider implementations.</p>
 </div>
 <div class="paragraph">
+<p>A <code>reflect-config.json</code> or <code>jni-config.json</code> file bundled in a dependency describes what the code of that dependency accesses dynamically, so the classes it lists are roots only if a class of that dependency is reachable from other roots.
+Being listed in its own configuration does not make the dependency reachable, so the configuration of an unused dependency does not keep any classes.
+The classes are unconditional roots if the dependency is excluded from tree shaking, or if it contains no classes (e.g. an artifact bundling configuration for other libraries).</p>
+</div>
+<div class="paragraph">
 <p>Building a native executable adds more roots, see <a href="#native-builds">Native builds</a>.</p>
 </div>
 </div>
@@ -2373,7 +2379,7 @@ Implementations of a service interface that is not on the class path are removed
 </dd>
 <dt class="hdlist1">Reflection, JNI, and service provider registrations</dt>
 <dd>
-<p>Classes registered by extensions for reflection (<code>ReflectiveClassBuildItem</code>, <code>ReflectiveFieldBuildItem</code>, <code>ReflectiveMethodBuildItem</code>), JNI runtime access (<code>JniRuntimeAccessBuildItem</code>, <code>JniRuntimeAccessFieldBuildItem</code>, <code>JniRuntimeAccessMethodBuildItem</code>), and service providers (<code>ServiceProviderBuildItem</code>) are treated as root classes, see <a href="#root-collection">Root collection</a>. Weak reflective registrations are excluded — they are only preserved if bytecode analysis independently reaches them. Conditional registrations (<code>ReflectiveClassConditionBuildItem</code>) are evaluated to a fixed point: a conditionally registered class becomes a root only when its condition type is reachable.</p>
+<p>Classes registered by extensions for reflection (<code>ReflectiveClassBuildItem</code>, <code>ReflectiveFieldBuildItem</code>, <code>ReflectiveMethodBuildItem</code>), JNI runtime access (<code>JniRuntimeAccessBuildItem</code>, <code>JniRuntimeAccessFieldBuildItem</code>, <code>JniRuntimeAccessMethodBuildItem</code>), and service providers (<code>ServiceProviderBuildItem</code>) are treated as root classes, see <a href="#root-collection">Root collection</a>. Weak reflective registrations are excluded — they are only preserved if bytecode analysis independently reaches them — unless they are forced to be unconditional with <code>ForceNonWeakReflectiveClassBuildItem</code>. Conditional registrations (<code>ReflectiveClassConditionBuildItem</code>) are evaluated to a fixed point: a conditionally registered class becomes a root only when its condition type is reachable.</p>
 </dd>
 <dt class="hdlist1">String constants</dt>
 <dd>
@@ -2389,7 +2395,8 @@ Implementations of a service interface that is not on the class path are removed
 </dd>
 <dt class="hdlist1">Multi-release JAR entries</dt>
 <dd>
-<p><code>META-INF/versions/N/</code> entries are analyzed, picking the highest version compatible with the application&#8217;s target Java version. Entries targeting newer Java versions are also preserved when they are referenced by reachable higher-version code, ensuring the JAR works correctly when run on a newer JVM (e.g., native image built with Mandrel 25 while the app was compiled with JDK 21).</p>
+<p><code>META-INF/versions/N/</code> entries are analyzed, picking the highest version compatible with the application&#8217;s target Java version. Entries targeting newer Java versions are also preserved when they are referenced by reachable higher-version code, ensuring the JAR works correctly when run on a newer JVM (e.g., native image built with Mandrel 25 while the app was compiled with JDK 21).
+The base entries and the entries targeting older Java versions stay in the JAR but are not analyzed, so classes referenced only by them may be removed. Running the application with multi-release JAR support disabled (<code>-Djdk.util.jar.enableMultiRelease=false</code>) is therefore not supported; if such a class is needed, keep it with <code>quarkus.package.jar.tree-shake.keep-classes</code>.</p>
 </dd>
 <dt class="hdlist1">JBoss Logging companions</dt>
 <dd>
@@ -2495,7 +2502,7 @@ A warning is logged for such modules to help diagnose missing dependency declara
 <div class="ulist">
 <ul>
 <li>
-<p>GraalVM Features: <code>--features</code> arguments in <code>native-image.properties</code> files and Features registered by extensions. <code>native-image</code> loads them.</p>
+<p>GraalVM Features: <code>--features</code> arguments in <code>native-image.properties</code> files and Features registered by extensions. <code>native-image</code> loads them, so a Feature bundled in a dependency also makes the reflection and JNI configuration of that dependency apply.</p>
 </li>
 <li>
 <p>Classes named in class initialization settings: <code>--initialize-at-run-time</code> and <code>--initialize-at-build-time</code> arguments in <code>native-image.properties</code> files, and runtime-initialized classes registered by extensions.
@@ -2567,6 +2574,27 @@ So when such a substitution is kept, the enclosing classes and all their member 
 </div>
 </div>
 <div class="sect1">
+<h2 id="keeping-specific-classes"><a class="anchor" href="#keeping-specific-classes"></a>Keeping specific classes</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>To keep individual dependency classes rather than whole artifacts, list them by their fully qualified binary names:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.package.jar.tree-shake.keep-classes=com.example.PluginLoader,com.example.Outer$Inner</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Each listed class is treated as a root of the reachability analysis, so the classes it references, its supertypes and its member classes are kept as well.
+Member classes must be listed by their binary name (<code>Outer$Inner</code>), not their canonical name (<code>Outer.Inner</code>).</p>
+</div>
+<div class="paragraph">
+<p>A listed class that is not a candidate for removal is reported with a warning at build time.
+This covers names not found among the runtime dependency classes, such as typos, as well as application classes and classes of excluded artifacts, which are never removed.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
 <h2 id="limitations"><a class="anchor" href="#limitations"></a>Limitations</h2>
 <div class="sectionbody">
 <div class="ulist">
@@ -2615,7 +2643,15 @@ To resolve this:</p>
 <p>Disable tree-shaking by setting <code>quarkus.package.jar.tree-shake.mode=none</code> to verify the issue goes away.</p>
 </li>
 <li>
-<p>If it does, identify the artifact containing the missing class and exclude it from tree-shaking:</p>
+<p>If it does, keep the missing class, which also keeps the classes it references:</p>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.package.jar.tree-shake.keep-classes=com.example.MissingClass</code></pre>
+</div>
+</div>
+</li>
+<li>
+<p>If more classes from the same artifact turn out to be missing, exclude the whole artifact from tree-shaking instead:</p>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-properties hljs" data-lang="properties">quarkus.package.jar.tree-shake.excluded-artifacts=com.example:problematic-lib</code></pre>
