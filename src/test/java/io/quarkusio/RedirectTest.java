@@ -5,14 +5,23 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.eclipse.microprofile.config.ConfigProvider;
 
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -114,5 +123,66 @@ public class RedirectTest extends BrowserTest {
         String target = getMetaRefreshUrl(oldPath);
         assertTrue(target.endsWith(newPath),
                 "Expected " + oldPath + " to redirect to " + newPath + " but target is: " + target);
+    }
+
+    private static final Path REDIRECTS = Path.of("content/redirects");
+    private static final Pattern NEW_URL = Pattern.compile("^newUrl:\\s*['\"]?([^'\"\\s]+)['\"]?\\s*$", Pattern.MULTILINE);
+    private static final int MAX_HOPS = 5;
+
+    // The redirect files whose target is on this site; the others go to other sites, which
+    // the tests do not depend on
+    static Stream<Arguments> redirectsToThisSite() throws IOException {
+        try (Stream<Path> files = Files.walk(REDIRECTS)) {
+            List<Arguments> redirects = new ArrayList<>();
+            for (Path file : files.filter(Files::isRegularFile).sorted().toList()) {
+                Matcher m = NEW_URL.matcher(Files.readString(file));
+                if (m.find() && m.group(1).startsWith("/")) {
+                    redirects.add(Arguments.of(REDIRECTS.relativize(file).toString(), m.group(1)));
+                }
+            }
+            return redirects.stream();
+        }
+    }
+
+    // A redirect to a page that is gone only shows up in the link crawler if some page links
+    // to the redirect, and then only on the slow crawl, so every redirect is checked here
+    @ParameterizedTest(name = "{0} -> {1}")
+    @MethodSource("redirectsToThisSite")
+    void redirectsToThisSiteLeadToAPage(String file, String newUrl) throws Exception {
+        HttpClient client = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NORMAL)
+                .build();
+        String path = newUrl;
+        List<String> visited = new ArrayList<>();
+        for (int hop = 0; hop < MAX_HOPS; hop++) {
+            visited.add(path);
+            int hash = path.indexOf('#');
+            String withoutFragment = hash < 0 ? path : path.substring(0, hash);
+            HttpResponse<String> response = client.send(
+                    HttpRequest.newBuilder().uri(URI.create(baseUrl + withoutFragment)).GET().build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertTrue(response.statusCode() < 400, "content/redirects/" + file + " leads to " + String.join(" -> ", visited)
+                    + ", which is " + response.statusCode() + ": point its newUrl at a page that exists");
+
+            // the target may itself be a redirect, to this site or another one
+            Matcher refresh = META_REFRESH.matcher(response.body());
+            if (!refresh.find()) {
+                return;
+            }
+            // stubs write the site's own pages as absolute URLs on the configured site.url
+            String next = refresh.group(1);
+            String siteUrl = ConfigProvider.getConfig().getValue("site.url", String.class).replaceAll("/+$", "");
+            for (String root : List.of(siteUrl, baseUrl.replaceAll("/+$", ""))) {
+                if (next.startsWith(root + "/")) {
+                    next = next.substring(root.length());
+                }
+            }
+            if (!next.startsWith("/")) {
+                return;
+            }
+            path = next;
+        }
+        fail("content/redirects/" + file + " leads through more than " + MAX_HOPS + " redirects: "
+                + String.join(" -> ", visited));
     }
 }
