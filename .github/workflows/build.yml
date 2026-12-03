@@ -185,6 +185,37 @@ jobs:
           # not part of the PR's changes.
           CHANGED=$(echo "$RSYNC_OUT" | grep '\.html$' | grep -v '^version/main/' || true)
 
+          # A tag no post had before gets a link in the tag list of the blog sidebar, which is rendered
+          # on every blog page and tag page, so one new tag changes hundreds of pages. A new tag has a
+          # tag page that is not on the live site. Drop the pages whose only difference is the links
+          # to the new tags, so that the pages that really changed (including the new tag pages) are
+          # what is reported and checked.
+          NEW_TAGS=$(echo "$CHANGED" | sed -nE 's|^blog/tag/([^/]+)/index\.html$|\1|p' | while read -r tag; do
+            [ -e "/tmp/gh-pages/blog/tag/$tag/index.html" ] || echo "$tag"
+          done)
+          if [ -n "$NEW_TAGS" ]; then
+            echo "New tags: $(echo $NEW_TAGS)"
+            STRIP=()
+            for tag in $NEW_TAGS; do
+              STRIP+=(-e "s#<a href=\"[^\"]*/blog/tag/${tag}/?\">[^<]*</a><br ?/?>##g")
+            done
+            # the stripped pages are compared without whitespace, as removing a link leaves a blank line
+            normalize() { sed -E "${STRIP[@]}" "$1" | tr -d '[:space:]'; }
+            REAL=""
+            TAG_NOISE=0
+            while read -r f; do
+              if [ -e "/tmp/gh-pages/$f" ] && [ "$(normalize "/tmp/gh-pages/$f")" = "$(normalize "target/roq/$f")" ]; then
+                TAG_NOISE=$((TAG_NOISE + 1))
+              else
+                REAL+="$f"$'\n'
+              fi
+            done <<< "$CHANGED"
+            CHANGED=${REAL%$'\n'}
+            echo "new_tags=$(echo $NEW_TAGS | tr ' ' ',')" >> $GITHUB_OUTPUT
+            echo "tag_noise=$TAG_NOISE" >> $GITHUB_OUTPUT
+            echo "$TAG_NOISE page(s) changed only by the links to the new tags"
+          fi
+
           git worktree remove /tmp/gh-pages 2>/dev/null || true
 
           if [ -z "$CHANGED" ]; then
@@ -231,9 +262,11 @@ jobs:
           CHANGED_COUNT: ${{ steps.link_scope.outputs.count }}
           INFRA: ${{ steps.link_scope.outputs.infra }}
           REASON: ${{ steps.link_scope.outputs.reason }}
+          NEW_TAGS: ${{ steps.link_scope.outputs.new_tags }}
+          TAG_NOISE: ${{ steps.link_scope.outputs.tag_noise }}
         run: |
           if [ -n "$PAGES_MODE" ]; then
-            printf '%s\n%s\n%s\n%s\n%s\n' "$PAGES_MODE" "$CHANGED_PATHS" "$CHANGED_COUNT" "$INFRA" "$REASON" > ./target/preview/changed-pages.txt
+            printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$PAGES_MODE" "$CHANGED_PATHS" "$CHANGED_COUNT" "$INFRA" "$REASON" "$NEW_TAGS" "$TAG_NOISE" > ./target/preview/changed-pages.txt
           fi
 
       - name: Reduce the size of the website to be compatible with surge
