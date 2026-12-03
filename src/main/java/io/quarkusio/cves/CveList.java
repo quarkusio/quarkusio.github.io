@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -60,7 +61,7 @@ public class CveList {
     }
 
     CveList(Cves cves, Releases releases, CnaAdvisories cnaAdvisories, LocalDate today) {
-        ReleaseIndex relIndex = ReleaseIndex.from(releases, today);
+        ReleaseIndex relIndex = ReleaseIndex.from(releases, cves, today);
         Map<String, CnaAdvisories.Entry> cnaByCve = normalizeCna(cnaAdvisories);
         List<Entry> built = build(cves, relIndex, cnaByCve);
         this.entries = built;
@@ -146,11 +147,11 @@ public class CveList {
     }
 
     static List<Entry> build(Cves cves) {
-        return build(cves, ReleaseIndex.from(null, LocalDate.now()), Map.of());
+        return build(cves, ReleaseIndex.from(null, cves, LocalDate.now()), Map.of());
     }
 
     static List<Entry> build(Cves cves, Releases releases, LocalDate today) {
-        return build(cves, ReleaseIndex.from(releases, today), Map.of());
+        return build(cves, ReleaseIndex.from(releases, cves, today), Map.of());
     }
 
     private static Map<String, CnaAdvisories.Entry> normalizeCna(CnaAdvisories cnaAdvisories) {
@@ -210,9 +211,6 @@ public class CveList {
                     }
                 }
 
-                List<String> releasesList = a.affectedReleases() != null && a.affectedReleases().list() != null
-                        ? List.copyOf(a.affectedReleases().list())
-                        : List.of();
                 List<ReleaseRange> releaseRanges = new ArrayList<>();
                 if (a.affectedReleases() != null && a.affectedReleases().tree() != null) {
                     for (Cves.Piece piece : a.affectedReleases().tree()) {
@@ -223,10 +221,15 @@ public class CveList {
                         releaseRanges.add(new ReleaseRange(piece.root(), cuts));
                     }
                 }
+                List<String> releasesList = a.affectedReleases() != null
+                        && a.affectedReleases().list() != null
+                        && !a.affectedReleases().list().isEmpty()
+                                ? List.copyOf(a.affectedReleases().list())
+                                : relIndex.expandTree(releaseRanges);
 
-                String effectiveSummary = a.summary() != null && !a.summary().isBlank()
-                        ? a.summary()
-                        : (cna != null && cna.title() != null ? cna.title() : "");
+                String effectiveSummary = cna != null && cna.title() != null && !cna.title().isBlank()
+                        ? cna.title()
+                        : (a.summary() != null ? a.summary() : "");
                 Severity sev = Severity.parse(a.severity());
                 if (sev == null && cna != null) {
                     sev = Severity.parse(cna.severity());
@@ -559,6 +562,7 @@ public class CveList {
         private final Map<String, String> minorByVersion;
         private final Map<String, String> parentByVersion;
         private final Map<String, List<String>> childrenByVersion;
+        private final Map<String, List<String>> scannedChildrenByVersion;
         private final Map<String, LocalDate> dateByVersion;
 
         private ReleaseIndex(
@@ -570,6 +574,7 @@ public class CveList {
                 Map<String, String> minorByVersion,
                 Map<String, String> parentByVersion,
                 Map<String, List<String>> childrenByVersion,
+                Map<String, List<String>> scannedChildrenByVersion,
                 Map<String, LocalDate> dateByVersion) {
             this.hasMetadata = hasMetadata;
             this.allReleased = allReleased;
@@ -579,12 +584,14 @@ public class CveList {
             this.minorByVersion = minorByVersion;
             this.parentByVersion = parentByVersion;
             this.childrenByVersion = childrenByVersion;
+            this.scannedChildrenByVersion = scannedChildrenByVersion;
             this.dateByVersion = dateByVersion;
         }
 
-        static ReleaseIndex from(Releases releases, LocalDate today) {
+        static ReleaseIndex from(Releases releases, Cves cves, LocalDate today) {
             if (releases == null || releases.releases() == null || releases.releases().isEmpty()) {
-                return new ReleaseIndex(false, List.of(), List.of(), Set.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
+                return new ReleaseIndex(false, List.of(), List.of(), Set.of(), Set.of(), Map.of(), Map.of(), Map.of(),
+                        Map.of(), Map.of());
             }
             List<Release> allReleased = new ArrayList<>();
             List<Release> maintained = new ArrayList<>();
@@ -621,9 +628,74 @@ public class CveList {
                     }
                 }
             }
+
+            Set<String> scanned = new HashSet<>();
+            if (cves != null && cves.releases() != null) {
+                for (Cves.Scanned sr : cves.releases()) {
+                    if (sr != null && sr.version() != null && !sr.version().isBlank()) {
+                        scanned.add(sr.version());
+                    }
+                }
+            }
+            Map<String, List<String>> scannedChildrenByVersion;
+            if (scanned.isEmpty()) {
+                scannedChildrenByVersion = childrenByVersion;
+            } else {
+                scannedChildrenByVersion = new HashMap<>();
+                for (String v : scanned) {
+                    String p = parentByVersion.get(v);
+                    Set<String> seen = new HashSet<>();
+                    while (p != null && !scanned.contains(p) && seen.add(p)) {
+                        p = parentByVersion.get(p);
+                    }
+                    if (p != null && scanned.contains(p)) {
+                        scannedChildrenByVersion.computeIfAbsent(p, k -> new ArrayList<>()).add(v);
+                    }
+                }
+            }
+
             return new ReleaseIndex(true, List.copyOf(allReleased), List.copyOf(maintained),
                     Set.copyOf(maintainedMinors),
-                    Set.copyOf(ltsMinors), minorByVersion, parentByVersion, childrenByVersion, dateByVersion);
+                    Set.copyOf(ltsMinors), minorByVersion, parentByVersion, childrenByVersion,
+                    scannedChildrenByVersion, dateByVersion);
+        }
+
+        /**
+         * Expands compact {@code affectedReleases.tree} pieces (root + cuts) into the full
+         * chronologically sorted list of affected releases using the scanned release lineage.
+         */
+        List<String> expandTree(List<ReleaseRange> pieces) {
+            if (pieces == null || pieces.isEmpty()) {
+                return List.of();
+            }
+            Set<String> affected = new HashSet<>();
+            for (ReleaseRange piece : pieces) {
+                if (piece == null || piece.root() == null || piece.root().isBlank()) {
+                    continue;
+                }
+                Set<String> cuts = piece.cuts() != null ? Set.copyOf(piece.cuts()) : Set.of();
+                ArrayDeque<String> queue = new ArrayDeque<>();
+                Set<String> visited = new HashSet<>();
+                if (!cuts.contains(piece.root()) && visited.add(piece.root())) {
+                    queue.add(piece.root());
+                }
+                while (!queue.isEmpty()) {
+                    String curr = queue.poll();
+                    affected.add(curr);
+                    for (String child : scannedChildrenByVersion.getOrDefault(curr, List.of())) {
+                        if (!cuts.contains(child) && visited.add(child)) {
+                            queue.add(child);
+                        }
+                    }
+                }
+            }
+            if (affected.isEmpty()) {
+                return List.of();
+            }
+            Comparator<String> chrono = Comparator
+                    .comparing((String v) -> dateByVersion.getOrDefault(v, LocalDate.MIN))
+                    .thenComparing(CveList::compareVersions);
+            return affected.stream().sorted(chrono).toList();
         }
 
         List<VersionOption> versionOptions() {

@@ -214,4 +214,52 @@ class CveListTest {
         assertTrue(supplemented.hasDetailPage());
         assertEquals("/cves/detail/cve-2026-50559/", supplemented.detailUrl());
     }
+
+    @Test
+    void expandsAffectedReleasesFromTreeWhenListIsOmitted() {
+        // Lineage: 3.27.0 -> (3.27.1 unscanned) -> 3.27.2 -> 3.27.3 (cut) -> 3.27.4
+        //                 \-> 3.28.0 -> 3.28.1
+        Releases.Entry r327 = new Releases.Entry("3.27", "2025-09-25", null, "2026-09-25", true, false, false, null,
+                null, null, null, null,
+                List.of(
+                        new Releases.MicroEntry("3.27.4", "2026-02-01", null, "bom", false, false, false, "3.27.3"),
+                        new Releases.MicroEntry("3.27.3", "2026-01-15", null, "bom", false, false, false, "3.27.2"),
+                        new Releases.MicroEntry("3.27.2", "2025-11-01", null, "bom", false, false, false, "3.27.1"),
+                        new Releases.MicroEntry("3.27.1", "2025-10-15", null, "bom", false, false, false, "3.27.0"),
+                        new Releases.MicroEntry("3.27.0", "2025-09-25", null, "bom", false, false, false, null)));
+        Releases.Entry r328 = new Releases.Entry("3.28", "2025-10-20", null, "2026-01-20", false, false, false, null,
+                null, null, null, "3.27",
+                List.of(
+                        new Releases.MicroEntry("3.28.1", "2025-11-10", null, "bom", false, false, false, "3.28.0"),
+                        new Releases.MicroEntry("3.28.0", "2025-10-20", null, "bom", false, false, false, "3.27.0")));
+        Releases releases = new Releases(null, null, List.of(), List.of(r328, r327));
+
+        List<Cves.Scanned> scanned = List.of(
+                new Cves.Scanned("3.27.0"),
+                new Cves.Scanned("3.27.2"),
+                new Cves.Scanned("3.27.3"),
+                new Cves.Scanned("3.27.4"),
+                new Cves.Scanned("3.28.0"),
+                new Cves.Scanned("3.28.1"));
+
+        Cves.Advisory adv = new Cves.Advisory(
+                "CVE-2026-12345",
+                null,
+                "HIGH",
+                "2026-01-20T00:00:00Z",
+                "Tree-only advisory",
+                List.of(new Cves.Component("io.quarkus:quarkus-core", "<3.27.3", true, List.of())),
+                new Cves.AffectedReleases(null, List.of(new Cves.Piece("3.27.0", List.of("3.27.3")))));
+
+        CveList list = new CveList(
+                new Cves(Map.of("GHSA-tree-only-0001", adv), List.of(), scanned),
+                releases,
+                LocalDate.of(2026, 3, 1));
+
+        CveList.Entry entry = list.entries().get(0);
+        // 3.27.1 is unscanned so skipped; 3.27.3 is a cut so 3.27.3 & 3.27.4 are excluded;
+        // 3.27.2 is reached across unscanned 3.27.1; sorted chronologically.
+        assertEquals(List.of("3.27.0", "3.28.0", "3.27.2", "3.28.1"), entry.affectedReleases());
+        assertEquals(4, entry.affectedReleases().size());
+    }
 }
