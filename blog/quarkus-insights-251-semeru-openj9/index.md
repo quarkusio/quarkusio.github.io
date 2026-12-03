@@ -134,9 +134,6 @@ Mark's perspective:
 - Near-instant startup is critical
 - Your application fits within Native Image's constraints
 
-- Near-instant startup is critical
-- Your application fits within Native Image's constraints
-
 **Choose Semeru when:**
 
 - You need full Java specification compliance
