@@ -2,6 +2,7 @@ package io.quarkusio.cves;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import io.quarkiverse.roq.generator.runtime.RoqSelection;
 import io.quarkiverse.roq.generator.runtime.SelectedPath;
@@ -46,7 +47,11 @@ public class CveDetailPages {
             rc.next();
             return;
         }
-        String html = detailTemplate.data("detail", detail).render();
+        String pageUrl = "/cves/detail/" + detail.entry().anchorId() + "/";
+        String html = detailTemplate
+                .data("detail", detail)
+                .data("page", Map.of("url", pageUrl))
+                .render();
         rc.response()
                 .putHeader("Content-Type", "text/html; charset=UTF-8")
                 .end(html);
