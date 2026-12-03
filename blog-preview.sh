@@ -2,7 +2,7 @@
 SCRIPTDIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd) || exit 1
 cd "$SCRIPTDIR" || exit 1
 
-for cmd in find curl grep sed sort comm head basename date wc tr java; do
+for cmd in find curl grep sed sort comm head basename dirname date wc tr java; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     echo "ERROR: required command not found: $cmd"
     exit 1
@@ -31,13 +31,33 @@ else BROWSER_CMD=""; fi
 
 # --- Post detection helpers ---
 
+# Posts are either a file (content/posts/YYYY/YYYY-MM-DD-slug.adoc) or, when they
+# have images, a folder (content/posts/YYYY/YYYY-MM-DD-slug/index.adoc) holding them.
+# Map any changed path (post file, index file or image in a post folder) to its post.
+to_post_files() {
+  local f dir
+  while IFS= read -r f; do
+    [ -n "$f" ] || continue
+    case "$(basename "$f")" in
+      [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.adoc|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.asciidoc|[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.md)
+        [ -f "$f" ] && echo "$f" ;;
+      *)
+        dir=$(dirname "$f")
+        case "$(basename "$dir")" in
+          [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*)
+            for index in "$dir"/index.adoc "$dir"/index.asciidoc "$dir"/index.md; do
+              [ -f "$index" ] && echo "$index"
+            done ;;
+        esac ;;
+    esac
+  done | sort -u
+}
+
 all_posts_after() {
   local ref="$1"
   [ -d "$SCRIPTDIR/content/posts" ] || return 0
   [ -f "$ref" ] || return 0
-  find "$SCRIPTDIR/content/posts" -maxdepth 1 \
-    \( -name '*.adoc' -o -name '*.asciidoc' -o -name '*.md' \) \
-    -newer "$ref" -print 2>/dev/null
+  find "$SCRIPTDIR/content/posts" -type f -newer "$ref" -print 2>/dev/null | to_post_files
 }
 
 my_changed_posts() {
@@ -45,16 +65,21 @@ my_changed_posts() {
     git -C "$SCRIPTDIR" diff --name-only --diff-filter=AM HEAD -- 'content/posts/' 2>/dev/null
     git -C "$SCRIPTDIR" diff --name-only --diff-filter=AM --cached HEAD -- 'content/posts/' 2>/dev/null
     git -C "$SCRIPTDIR" log -1 --diff-filter=AM --name-only --pretty=format: HEAD -- 'content/posts/' 2>/dev/null
-  } | grep -E '\.(asciidoc|adoc|md)$' | sort -u \
-    | while IFS= read -r f; do
-        [ -f "$SCRIPTDIR/$f" ] && echo "$SCRIPTDIR/$f"
-      done
+  } | sed "s#^#$SCRIPTDIR/#" | to_post_files
+}
+
+# Post name as used in the /blog/<slug>/ URL (the folder name for a folder post)
+post_name() {
+  local name
+  name=$(basename "$1")
+  case "$name" in
+    index.*) name=$(basename "$(dirname "$1")") ;;
+  esac
+  echo "$name"
 }
 
 post_slug() {
-  local filename
-  filename=$(basename "$1")
-  echo "$filename" | sed 's/^[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}-//; s/\.\(asciidoc\|adoc\|md\)$//'
+  post_name "$1" | sed 's/^[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}-//; s/\.\(asciidoc\|adoc\|md\)$//'
 }
 
 # --- Port conflict check ---
@@ -148,13 +173,13 @@ if [ "$POST_COUNT" -eq 1 ]; then
   POST_FILE=$(printf '%s\n' "$CHANGED_POSTS" | head -1)
   SLUG=$(post_slug "$POST_FILE")
   PREVIEW_URLS+=("${BASE_URL}/blog/${SLUG}/")
-  echo "Detected: blog post ($(basename "$POST_FILE"))"
+  echo "Detected: blog post ($(post_name "$POST_FILE"))"
 elif [ "$POST_COUNT" -ge 2 ] && [ "$POST_COUNT" -le 4 ]; then
   echo "Detected: $POST_COUNT posts modified"
   while IFS= read -r pf; do
     SLUG=$(post_slug "$pf")
     PREVIEW_URLS+=("${BASE_URL}/blog/${SLUG}/")
-    echo "  - $(basename "$pf")"
+    echo "  - $(post_name "$pf")"
   done <<< "$CHANGED_POSTS"
 elif [ "$POST_COUNT" -ge 5 ]; then
   echo "Detected: $POST_COUNT posts modified."

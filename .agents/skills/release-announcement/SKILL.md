@@ -112,10 +112,34 @@ When listing components, link to release notes when available:
 Create the file at:
 
 ```
-content/posts/YYYY-MM-DD-quarkus-<major>-<minor>-released.adoc
+content/posts/YYYY/YYYY-MM-DD-quarkus-<major>-<minor>-released.adoc
 ```
 
-For example: `content/posts/2026-09-30-quarkus-3-39-released.adoc`
+For example: `content/posts/2026/2026-09-30-quarkus-3-39-released.adoc`
+
+If the post has a social card or other images, make it a folder instead,
+with the images next to `index.adoc` (see "Social card image" below):
+
+```
+content/posts/YYYY/YYYY-MM-DD-quarkus-<major>-<minor>-released/index.adoc
+```
+
+### Social card image
+
+Pre-made social cards may exist at
+`public/assets/images/posts/quarkus-<major>-<minor>-<micro>-released/release-<major>-<minor>-<micro>.webp`
+(`<micro>` is `0` for a minor release, e.g. `release-3-39-0.webp`).
+If there is one for this release:
+
+1. Create the post as a folder (`.../YYYY-MM-DD-quarkus-<...>-released/index.adoc`).
+2. Move the card into it, and remove the empty directory it leaves behind:
+   `git mv public/assets/images/posts/quarkus-3-39-0-released/release-3-39-0.webp content/posts/2026/2026-09-30-quarkus-3-39-released/`
+3. Reference it by file name in the front matter: `socialimage: release-3-39-0.webp`
+
+If there is no card, use a plain file and leave `socialimage` out; the
+site's default card is used. Other images in the post go in the same
+folder and are referenced by file name (`image::dev-ui.webp[]`), with no
+`:imagesdir:`.
 
 
 ### Front matter
@@ -130,6 +154,7 @@ author: gsmet
 ---
 ```
 
+- `socialimage`: optional, see "Social card image" above
 - `layout`: always `post`
 - `tags`: always `release` for release announcements
 - `author`: must match a key in `_data/authors.yaml`
@@ -260,8 +285,11 @@ available, use them. Otherwise, the Roq dev mode can be started with:
 Micro releases (e.g. 3.38.3) are much simpler. The structure is:
 
 ```
-content/posts/YYYY-MM-DD-quarkus-<major>-<minor>-<micro>-released.adoc
+content/posts/YYYY/YYYY-MM-DD-quarkus-<major>-<minor>-<micro>-released.adoc
 ```
+
+(or a `.../YYYY-MM-DD-quarkus-<major>-<minor>-<micro>-released/index.adoc`
+folder if there is a pre-made social card for it; see "Social card image")
 
 Front matter:
 

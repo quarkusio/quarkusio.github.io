@@ -245,7 +245,7 @@ jobs:
               rm -rf "$SITE_DIR/newsletter/$dir"
             done
           fi
-          # Remove post images only referenced by blog posts older than ~2 months.
+          # Remove images of blog posts older than ~2 months.
           # Uses filename dates instead of mtime (which breaks after file moves/migrations).
           CUTOFF=$(date -d '50 days ago' +%Y-%m-%d)
           RECENT_IMGS=$(mktemp)
@@ -253,14 +253,30 @@ jobs:
           POSTS_DIR=content/posts
           [ -d _posts ] && POSTS_DIR=_posts
           # Posts may sit directly in the posts dir or in year sub-folders, and be .adoc or .md.
+          # A post with images is a folder (<date>-<slug>/index.adoc) holding its images.
           shopt -s nullglob globstar
-          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md}; do
-            POST_DATE=$(basename "$post" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
+          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md} \
+                      "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/index.{adoc,asciidoc,md}; do
+            NAME=$(basename "$post")
+            POST_FOLDER=""
+            if [[ "$NAME" == index.* ]]; then
+              POST_FOLDER=$(dirname "$post")
+              NAME=$(basename "$POST_FOLDER")
+            fi
+            POST_DATE=$(echo "$NAME" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
             [ -z "$POST_DATE" ] && continue
             if [ "$POST_DATE" \> "$CUTOFF" ]; then
+              # Images still under assets/images/posts (shared between posts, or social cards)
               grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$RECENT_IMGS" 2>/dev/null || true
             else
               grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$OLD_IMGS" 2>/dev/null || true
+              if [ -n "$POST_FOLDER" ]; then
+                # The folder's files are published next to the post, at /blog/:Name/ (the date is dropped)
+                OUT_DIR="$SITE_DIR/blog/${NAME#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
+                (cd "$POST_FOLDER" && find . -type f ! -name 'index.*') | while read -r file; do
+                  rm -f "$OUT_DIR/$file"
+                done
+              fi
             fi
           done
           comm -23 <(sort -u "$OLD_IMGS") <(sort -u "$RECENT_IMGS") | while read -r imgdir;

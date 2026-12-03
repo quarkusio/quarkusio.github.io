@@ -12,7 +12,7 @@ guidance before starting work:
 
 ## Project Structure
 
-- `content/posts/` — Blog posts (`.adoc`, `.asciidoc`, or `.md` with `YYYY-MM-DD-slug` naming)
+- `content/posts/` — Blog posts (`.adoc`, `.asciidoc`, or `.md` with `YYYY-MM-DD-slug` naming, in year folders; a post with images is a `YYYY-MM-DD-slug/` folder holding `index.adoc` and its images)
 - `content/` — Site pages (`.md` or `.adoc`)
 - `content/_generated-doc/` — Guides synced from the main Quarkus repo (do not edit here)
 - `templates/` — Qute layout templates (`layouts/`) and partials (`partials/`)
@@ -45,12 +45,18 @@ Requires Java 21+. Site is served at http://localhost:8042.
 
 ## Blog Post Conventions
 
-- Location: `content/posts/YYYY-MM-DD-slug.adoc`
+- Location: `content/posts/YYYY/YYYY-MM-DD-slug.adoc`, or, for a post with
+  images, a folder `content/posts/YYYY/YYYY-MM-DD-slug/index.adoc`
 - Front matter: `layout: post`, `title`, `tags`, `synopsis`, `author`
 - Author must be defined in `_data/authors.yaml`
 - Tags: lowercase, space-separated
-- Permalink pattern: `/blog/:Name/` (configured in `config/application.properties`)
-- Images: store in `assets/images/posts/<slug>/`, reference with `:imagesdir:`
+- Permalink pattern: `/blog/:Name/` (configured in `config/application.properties`);
+  for a folder post, the name is the folder name without the date
+- Images: put them in the post folder next to `index.adoc` and reference them
+  by relative path (`image::diagram.webp[]`), with no `:imagesdir:`. The same goes
+  for `socialimage` and `thumbnailimage` in front matter. Images shared by several
+  posts, and older social cards, stay in `public/assets/images/posts/` and are
+  referenced by absolute path (`/assets/images/posts/...`)
 - Links to future-dated posts must be conditional, or they 404 until the
   target publishes — see "Linking to a Future-Dated Post" in
   `.agents/skills/building-blog/SKILL.md`
