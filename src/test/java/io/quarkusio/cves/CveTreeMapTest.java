@@ -38,6 +38,7 @@ class CveTreeMapTest {
         Releases releases = new Releases(null, null, List.of(), List.of(r328, r327, r326));
         Cves.Advisory adv = new Cves.Advisory(
                 "CVE-2025-9999",
+                null,
                 "HIGH",
                 "2025-09-12T00:00:00Z",
                 "Test CVE",

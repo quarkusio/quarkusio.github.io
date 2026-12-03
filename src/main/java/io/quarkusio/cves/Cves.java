@@ -21,7 +21,7 @@ public record Cves(Map<String, Advisory> advisories, List<Pending> pending, List
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record Advisory(String cve, String severity, String published, String summary,
+    public record Advisory(String cve, String source, String severity, String published, String summary,
             @JsonProperty("affectedComponents") List<Component> affectedComponents,
             @JsonProperty("affectedReleases") AffectedReleases affectedReleases) {
     }

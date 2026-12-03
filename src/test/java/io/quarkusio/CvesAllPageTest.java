@@ -28,13 +28,15 @@ public class CvesAllPageTest extends BrowserTest {
         Locator rows = page.locator(".cves-table tbody tr.cve-row");
         String firstId = rows.nth(0).getAttribute("id");
         assertNotNull(firstId);
-        // Check first 10 rows have non-increasing publication dates (via detail panel date or ISO)
+        // Check first 10 rows have non-increasing publication dates (via detail panel
+        // date or ISO)
         String prev = null;
         int sample = Math.min(10, rows.count());
         for (int i = 0; i < sample; i++) {
             String detailId = rows.nth(i).getAttribute("data-detail-id");
             Locator dateEl = page.locator("#" + detailId + " .cve-detail-date");
-            if (dateEl.count() == 0) continue;
+            if (dateEl.count() == 0)
+                continue;
             String iso = dateEl.textContent().replace("Published", "").trim();
             if (prev != null) {
                 assertTrue(prev.compareTo(iso) >= 0, "Expected descending date order but " + prev + " < " + iso);
@@ -104,7 +106,8 @@ public class CvesAllPageTest extends BrowserTest {
         includeDeps.check();
         int allCount = page.locator(".cves-table tbody tr.cve-row:not(.cve-hidden)").count();
         assertTrue(coreCount > 0 && allCount > coreCount,
-                "Including third-party dependencies should expand visible rows (" + coreCount + " -> " + allCount + ")");
+                "Including third-party dependencies should expand visible rows (" + coreCount + " -> " + allCount
+                        + ")");
     }
 
     @Test
@@ -120,16 +123,45 @@ public class CvesAllPageTest extends BrowserTest {
     @Test
     void pageNeverUsesBannedSupportTerminology() {
         page.navigate(baseUrl + "/cves/all/");
-        String uiChrome = page.evaluate("""
-                () => {
-                  const parts = [];
-                  document.querySelectorAll('.cves-all-band > .width-12-12 > p, .cves-filter, .cve-release-subheading, .cve-maintained-clear, .cve-disclosure-summary')
-                    .forEach(el => parts.push(el.textContent || ''));
-                  return parts.join(' ').toLowerCase();
-                }
-                """).toString();
+        String uiChrome = page
+                .evaluate(
+                        """
+                                () => {
+                                  const parts = [];
+                                  document.querySelectorAll('.cves-all-band > .width-12-12 > p, .cves-filter, .cve-release-subheading, .cve-maintained-clear, .cve-disclosure-summary')
+                                    .forEach(el => parts.push(el.textContent || ''));
+                                  return parts.join(' ').toLowerCase();
+                                }
+                                """)
+                .toString();
         assertFalse(uiChrome.contains("support"),
                 "CVE page UI chrome should use 'maintained' terminology instead of 'support'");
+    }
+
+    @Test
+    void cnaAdvisoryLinksToDedicatedDetailPageWithFullProse() {
+        page.navigate(baseUrl + "/cves/all/#CVE-2026-87743");
+        Locator detailRow = page.locator("#details-cve-2026-87743");
+        assertTrue(detailRow.isVisible(), "CVE-2026-87743 should auto-expand from hash");
+
+        Locator fullLink = detailRow.locator(".cve-detail-page-link");
+        assertTrue(fullLink.isVisible(), "CNA advisory should show Full advisory link");
+        assertEquals("/cves/detail/cve-2026-87743/", fullLink.getAttribute("href"));
+
+        page.navigate(baseUrl + "/cves/detail/cve-2026-87743/");
+        String bodyText = page.locator("main").textContent();
+        assertTrue(bodyText.contains("CVE-2026-87743"));
+        assertTrue(bodyText.contains("Quarkus Security Advisory"));
+        assertTrue(bodyText.contains("CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N"));
+        assertTrue(bodyText.contains("CWE-551"));
+        assertTrue(bodyText.contains("path normalization"));
+        assertTrue(bodyText.contains("3.27.5.3"));
+        assertTrue(bodyText.contains("Affected Quarkus Releases"),
+                "CNA advisory detail page should show evaluated Affected Quarkus Releases");
+        assertTrue(bodyText.contains("3.33.3.3"),
+                "CNA advisory detail page should show 3.33 LTS fix release 3.33.3.3");
+        assertFalse(bodyText.toLowerCase().contains("support"),
+                "Advisory detail page should use 'maintained' terminology instead of 'support'");
     }
 
     @Test
@@ -146,7 +178,8 @@ public class CvesAllPageTest extends BrowserTest {
         assertTrue(banner.textContent().contains("CVE-2024-1597"));
 
         int stations = page.locator("#cve-modal-svg .tube-station").count();
-        int highlightedEdges = page.locator("#cve-modal-svg .tube-edge--affected, #cve-modal-svg .tube-edge--affected-pre").count();
+        int highlightedEdges = page
+                .locator("#cve-modal-svg .tube-edge--affected, #cve-modal-svg .tube-edge--affected-pre").count();
         assertTrue(stations >= 400, "Modal should render full single-root tree, found " + stations);
         assertTrue(highlightedEdges >= 1, "Modal should highlight affected track edges");
         assertEquals(1, page.locator("#cve-modal-svg .tube-disclosure-marker").count(),
@@ -160,7 +193,8 @@ public class CvesAllPageTest extends BrowserTest {
     void pageHasNoHorizontalOverflowOnMobile() {
         page.setViewportSize(400, 800);
         page.navigate(baseUrl + "/cves/all/");
-        Object overflow = page.evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth");
+        Object overflow = page
+                .evaluate("() => document.documentElement.scrollWidth > document.documentElement.clientWidth");
         assertEquals(false, overflow);
     }
 }

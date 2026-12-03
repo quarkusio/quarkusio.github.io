@@ -8,10 +8,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 
 import io.quarkusio.releases.Micro;
@@ -22,9 +24,12 @@ import jakarta.inject.Inject;
 import jakarta.inject.Named;
 
 /**
- * View model for {@code /cves/all/}: every evaluated advisory and pending CVE from {@code _data/cves.yaml},
- * sorted newest-first by publication date, with stable lowercase anchor ids for both CVE and GHSA ids,
- * maintained-vs-EOL release breakdown, collapsed EOL ranges, and version filter options.
+ * View model for {@code /cves/all/}: every evaluated advisory and pending CVE
+ * from {@code _data/cves.yaml},
+ * sorted newest-first by publication date, with stable lowercase anchor ids for
+ * both CVE and GHSA ids,
+ * maintained-vs-EOL release breakdown, collapsed EOL ranges, and version filter
+ * options.
  */
 @ApplicationScoped
 @Named("cveList")
@@ -33,6 +38,8 @@ public class CveList {
     private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     private final List<Entry> entries;
+    private final List<DetailView> detailViews;
+    private final Map<String, DetailView> detailByAnchor;
     private final List<VersionOption> versionOptions;
     private final int advisoryCount;
     private final int pendingCount;
@@ -40,19 +47,42 @@ public class CveList {
     private final int defaultVisibleCount;
 
     @Inject
-    public CveList(Cves cves, Releases releases) {
-        this(cves, releases, LocalDate.now());
+    public CveList(Cves cves, Releases releases, CnaAdvisories cnaAdvisories) {
+        this(cves, releases, cnaAdvisories, LocalDate.now());
     }
 
     CveList(Cves cves) {
-        this(cves, null, LocalDate.now());
+        this(cves, null, null, LocalDate.now());
     }
 
     CveList(Cves cves, Releases releases, LocalDate today) {
+        this(cves, releases, null, today);
+    }
+
+    CveList(Cves cves, Releases releases, CnaAdvisories cnaAdvisories, LocalDate today) {
         ReleaseIndex relIndex = ReleaseIndex.from(releases, today);
-        List<Entry> built = build(cves, relIndex);
+        Map<String, CnaAdvisories.Entry> cnaByCve = normalizeCna(cnaAdvisories);
+        List<Entry> built = build(cves, relIndex, cnaByCve);
         this.entries = built;
         this.versionOptions = relIndex.versionOptions();
+
+        Map<String, DetailView> detailMap = new LinkedHashMap<>();
+        for (Entry e : built) {
+            if (!e.hasDetailPage()) {
+                continue;
+            }
+            CnaAdvisories.Entry cna = cnaByCve.get(e.anchorId());
+            if (cna == null && e.cveId() != null) {
+                cna = cnaByCve.get(e.cveId().toLowerCase(Locale.ROOT));
+            }
+            if (cna != null) {
+                DetailView dv = DetailView.of(e, cna);
+                detailMap.put(e.anchorId(), dv);
+            }
+        }
+        this.detailByAnchor = Map.copyOf(detailMap);
+        this.detailViews = List.copyOf(detailMap.values());
+
         int adv = 0;
         int pend = 0;
         int core = 0;
@@ -80,6 +110,17 @@ public class CveList {
         return entries;
     }
 
+    public List<DetailView> detailViews() {
+        return detailViews;
+    }
+
+    public Optional<DetailView> detailByAnchor(String anchorId) {
+        if (anchorId == null) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(detailByAnchor.get(anchorId.trim().toLowerCase(Locale.ROOT)));
+    }
+
     public List<VersionOption> versionOptions() {
         return versionOptions;
     }
@@ -105,35 +146,56 @@ public class CveList {
     }
 
     static List<Entry> build(Cves cves) {
-        return build(cves, ReleaseIndex.from(null, LocalDate.now()));
+        return build(cves, ReleaseIndex.from(null, LocalDate.now()), Map.of());
     }
 
     static List<Entry> build(Cves cves, Releases releases, LocalDate today) {
-        return build(cves, ReleaseIndex.from(releases, today));
+        return build(cves, ReleaseIndex.from(releases, today), Map.of());
     }
 
-    private static List<Entry> build(Cves cves, ReleaseIndex relIndex) {
-        List<Entry> out = new ArrayList<>();
-        if (cves == null) {
-            return List.of();
+    private static Map<String, CnaAdvisories.Entry> normalizeCna(CnaAdvisories cnaAdvisories) {
+        if (cnaAdvisories == null || cnaAdvisories.advisories() == null || cnaAdvisories.advisories().isEmpty()) {
+            return Map.of();
         }
+        Map<String, CnaAdvisories.Entry> out = new LinkedHashMap<>();
+        for (Map.Entry<String, CnaAdvisories.Entry> e : cnaAdvisories.advisories().entrySet()) {
+            if (e.getKey() == null || e.getKey().isBlank() || e.getValue() == null) {
+                continue;
+            }
+            out.put(e.getKey().trim().toLowerCase(Locale.ROOT), e.getValue());
+        }
+        return out;
+    }
 
-        if (cves.advisories() != null) {
+    private static List<Entry> build(Cves cves, ReleaseIndex relIndex, Map<String, CnaAdvisories.Entry> cnaByAnchor) {
+        List<Entry> out = new ArrayList<>();
+        Set<String> seenAnchors = new HashSet<>();
+
+        if (cves != null && cves.advisories() != null) {
             for (Map.Entry<String, Cves.Advisory> e : cves.advisories().entrySet()) {
-                String ghsaId = e.getKey();
+                String keyId = e.getKey();
                 Cves.Advisory a = e.getValue();
                 if (a == null) {
                     continue;
                 }
                 String cveId = blankToNull(a.cve());
-                String primaryId = cveId != null ? cveId : ghsaId;
+                String ghsaId = keyId != null && keyId.startsWith("GHSA-") ? keyId : null;
+                String primaryId = cveId != null ? cveId : keyId;
                 String anchorId = primaryId.toLowerCase(Locale.ROOT);
                 String secondaryAnchorId = cveId != null && ghsaId != null && !cveId.equalsIgnoreCase(ghsaId)
                         ? ghsaId.toLowerCase(Locale.ROOT)
                         : null;
+                seenAnchors.add(anchorId);
+
+                CnaAdvisories.Entry cna = cnaByAnchor.get(anchorId);
+                boolean hasDetailPage = cna != null;
+                String source = blankToNull(a.source());
+                if (source == null && hasDetailPage && ghsaId == null) {
+                    source = "quarkus";
+                }
 
                 List<ComponentDetail> components = new ArrayList<>();
-                boolean core = false;
+                boolean core = "quarkus".equalsIgnoreCase(source) || hasDetailPage;
                 if (a.affectedComponents() != null) {
                     for (Cves.Component c : a.affectedComponents()) {
                         if (c == null || c.component() == null) {
@@ -162,8 +224,17 @@ public class CveList {
                     }
                 }
 
+                String effectiveSummary = a.summary() != null && !a.summary().isBlank()
+                        ? a.summary()
+                        : (cna != null && cna.title() != null ? cna.title() : "");
                 Severity sev = Severity.parse(a.severity());
-                LocalDate publishedDate = parseDate(a.published());
+                if (sev == null && cna != null) {
+                    sev = Severity.parse(cna.severity());
+                }
+                String publishedRaw = a.published() != null && !a.published().isBlank()
+                        ? a.published()
+                        : (cna != null && cna.published() != null ? cna.published() : "");
+                LocalDate publishedDate = parseDate(publishedRaw);
                 ImpactSummary impact = relIndex.summarize(releasesList, releaseRanges, publishedDate);
 
                 out.add(new Entry(
@@ -172,36 +243,120 @@ public class CveList {
                         ghsaId,
                         anchorId,
                         secondaryAnchorId,
+                        source,
+                        hasDetailPage,
+                        hasDetailPage ? "/cves/detail/" + anchorId + "/" : null,
                         sev != null ? sev.label() : "Unknown",
                         sev != null ? sev.key() : "unknown",
                         publishedDate != null ? publishedDate.toString() : "",
                         publishedDate != null ? DISPLAY_DATE.format(publishedDate) : "—",
-                        a.published() != null ? a.published() : "",
-                        a.summary() != null ? a.summary() : "",
+                        publishedRaw,
+                        effectiveSummary,
                         false,
                         core,
                         List.copyOf(components),
                         releasesList,
                         impact.affectedMinors(),
+                        impact.affectedStreams(),
                         List.copyOf(releaseRanges),
                         impact.maintainedImpacts(),
                         impact.unmaintainedRanges(),
                         impact.eolUnfixedRoots(),
-                        impact.maintainedAffectedCount(),
-                        impact.eolAffectedCount(),
+                        impact.unfixedMaintainedStreamCount(),
+                        impact.patchedMaintainedStreamCount(),
+                        impact.eolStreamCount(),
                         impact.preDisclosureCount(),
                         impact.postDisclosureCount(),
                         impact.fixedByDisclosure(),
                         cveId != null ? "https://www.cve.org/CVERecord?id=" + cveId : null,
-                        ghsaId != null && ghsaId.startsWith("GHSA-") ? "https://github.com/advisories/" + ghsaId : null));
+                        ghsaId != null ? "https://github.com/advisories/" + ghsaId : null));
             }
         }
-        if (cves.pending() != null) {
+
+        // First-party Quarkus CNA advisories not yet synced into _data/cves.yaml go
+        // live immediately
+        for (Map.Entry<String, CnaAdvisories.Entry> e : cnaByAnchor.entrySet()) {
+            String anchorId = e.getKey();
+            if (seenAnchors.contains(anchorId)) {
+                continue;
+            }
+            CnaAdvisories.Entry cna = e.getValue();
+            String primaryId = anchorId.toUpperCase(Locale.ROOT);
+            String cveId = primaryId.startsWith("CVE-") ? primaryId : null;
+            seenAnchors.add(anchorId);
+
+            List<ComponentDetail> components = new ArrayList<>();
+            if (cna.affectedComponents() != null) {
+                for (CnaAdvisories.AffectedComponent c : cna.affectedComponents()) {
+                    if (c == null || c.component() == null || c.component().isBlank()) {
+                        continue;
+                    }
+                    components.add(new ComponentDetail(
+                            c.component().trim(),
+                            blankToNull(c.range()),
+                            isQuarkusCoordinate(c.component().trim()),
+                            List.of()));
+                }
+            }
+            Severity sev = Severity.parse(cna.severity());
+            String publishedRaw = cna.published() != null ? cna.published() : "";
+            LocalDate publishedDate = parseDate(publishedRaw);
+
+            // For Quarkus core/extension advisories not yet synced by cves-sync, evaluate
+            // version ranges
+            // directly against the known Quarkus release tree so /cves/all/, /cves/detail/,
+            // and /cves/tree/
+            // immediately show affected releases, maintained/EOL impact, and branch cuts.
+            EvaluatedReleases evaluated = relIndex.evaluateCoreComponents(components);
+            ImpactSummary impact = relIndex.summarize(evaluated.affected(), evaluated.ranges(), publishedDate);
+
+            out.add(new Entry(
+                    primaryId,
+                    cveId,
+                    null,
+                    anchorId,
+                    null,
+                    "quarkus",
+                    true,
+                    "/cves/detail/" + anchorId + "/",
+                    sev != null ? sev.label() : "Unknown",
+                    sev != null ? sev.key() : "unknown",
+                    publishedDate != null ? publishedDate.toString() : "",
+                    publishedDate != null ? DISPLAY_DATE.format(publishedDate) : "—",
+                    publishedRaw,
+                    cna.title() != null ? cna.title() : "",
+                    false,
+                    true,
+                    List.copyOf(components),
+                    evaluated.affected(),
+                    impact.affectedMinors(),
+                    impact.affectedStreams(),
+                    evaluated.ranges(),
+                    impact.maintainedImpacts(),
+                    impact.unmaintainedRanges(),
+                    impact.eolUnfixedRoots(),
+                    impact.unfixedMaintainedStreamCount(),
+                    impact.patchedMaintainedStreamCount(),
+                    impact.eolStreamCount(),
+                    impact.preDisclosureCount(),
+                    impact.postDisclosureCount(),
+                    impact.fixedByDisclosure(),
+                    cveId != null ? "https://www.cve.org/CVERecord?id=" + cveId : null,
+                    null));
+        }
+
+        if (cves != null && cves.pending() != null) {
             for (Cves.Pending p : cves.pending()) {
                 if (p == null || p.id() == null || p.id().isBlank()) {
                     continue;
                 }
                 String cveId = p.id().trim();
+                String anchorId = cveId.toLowerCase(Locale.ROOT);
+                // If already published in cna-advisories.yaml or cves.yaml, don't duplicate as
+                // pending
+                if (seenAnchors.contains(anchorId)) {
+                    continue;
+                }
                 List<ComponentDetail> components = new ArrayList<>();
                 boolean core = false;
                 if (p.artifacts() != null) {
@@ -223,7 +378,10 @@ public class CveList {
                         cveId,
                         cveId,
                         null,
-                        cveId.toLowerCase(Locale.ROOT),
+                        anchorId,
+                        null,
+                        null,
+                        false,
                         null,
                         sev != null ? sev.label() : "Unknown",
                         sev != null ? sev.key() : "unknown",
@@ -240,6 +398,8 @@ public class CveList {
                         List.of(),
                         List.of(),
                         List.of(),
+                        List.of(),
+                        0,
                         0,
                         0,
                         0,
@@ -299,6 +459,64 @@ public class CveList {
         return p.length >= 2 ? p[0] + "." + p[1] : v;
     }
 
+    /**
+     * Maven-style version comparator (handles numeric segments and Alpha < Beta <
+     * CR < Final/release).
+     */
+    static int compareVersions(String a, String b) {
+        if (a.equals(b)) {
+            return 0;
+        }
+        String[] pa = a.split("[.-]");
+        String[] pb = b.split("[.-]");
+        int max = Math.max(pa.length, pb.length);
+        for (int i = 0; i < max; i++) {
+            String sa = i < pa.length ? pa[i] : "";
+            String sb = i < pb.length ? pb[i] : "";
+            boolean na = sa.matches("\\d+");
+            boolean nb = sb.matches("\\d+");
+            if (na && nb) {
+                int cmp = Integer.compare(Integer.parseInt(sa), Integer.parseInt(sb));
+                if (cmp != 0)
+                    return cmp;
+            } else if (na && sb.isEmpty()) {
+                int v = Integer.parseInt(sa);
+                if (v != 0)
+                    return 1;
+            } else if (nb && sa.isEmpty()) {
+                int v = Integer.parseInt(sb);
+                if (v != 0)
+                    return -1;
+            } else {
+                int qa = qualifierRank(sa);
+                int qb = qualifierRank(sb);
+                if (qa != qb)
+                    return Integer.compare(qa, qb);
+                int cmp = sa.compareToIgnoreCase(sb);
+                if (cmp != 0)
+                    return cmp;
+            }
+        }
+        return 0;
+    }
+
+    private static int qualifierRank(String q) {
+        if (q == null || q.isEmpty())
+            return 4;
+        String lower = q.toLowerCase(Locale.ROOT);
+        if (lower.equals("final") || lower.equals("ga") || lower.equals("release"))
+            return 4;
+        if (lower.startsWith("sp"))
+            return 5;
+        if (lower.startsWith("cr") || lower.startsWith("rc"))
+            return 3;
+        if (lower.startsWith("beta"))
+            return 2;
+        if (lower.startsWith("alpha"))
+            return 1;
+        return 0;
+    }
+
     private static String versionKey(String v) {
         if (v == null) {
             return "";
@@ -315,13 +533,18 @@ public class CveList {
         return sb.toString();
     }
 
+    private record EvaluatedReleases(List<String> affected, List<ReleaseRange> ranges) {
+    }
+
     private record ImpactSummary(
             List<MaintainedBranchImpact> maintainedImpacts,
             List<ReleaseRange> unmaintainedRanges,
             List<String> eolUnfixedRoots,
             List<String> affectedMinors,
-            int maintainedAffectedCount,
-            int eolAffectedCount,
+            List<AffectedStream> affectedStreams,
+            int unfixedMaintainedStreamCount,
+            int patchedMaintainedStreamCount,
+            int eolStreamCount,
             int preDisclosureCount,
             int postDisclosureCount,
             boolean fixedByDisclosure) {
@@ -332,6 +555,7 @@ public class CveList {
         private final List<Release> allReleased;
         private final List<Release> maintainedReleases;
         private final Set<String> maintainedMinors;
+        private final Set<String> ltsMinors;
         private final Map<String, String> minorByVersion;
         private final Map<String, String> parentByVersion;
         private final Map<String, List<String>> childrenByVersion;
@@ -342,6 +566,7 @@ public class CveList {
                 List<Release> allReleased,
                 List<Release> maintainedReleases,
                 Set<String> maintainedMinors,
+                Set<String> ltsMinors,
                 Map<String, String> minorByVersion,
                 Map<String, String> parentByVersion,
                 Map<String, List<String>> childrenByVersion,
@@ -350,6 +575,7 @@ public class CveList {
             this.allReleased = allReleased;
             this.maintainedReleases = maintainedReleases;
             this.maintainedMinors = maintainedMinors;
+            this.ltsMinors = ltsMinors;
             this.minorByVersion = minorByVersion;
             this.parentByVersion = parentByVersion;
             this.childrenByVersion = childrenByVersion;
@@ -358,11 +584,12 @@ public class CveList {
 
         static ReleaseIndex from(Releases releases, LocalDate today) {
             if (releases == null || releases.releases() == null || releases.releases().isEmpty()) {
-                return new ReleaseIndex(false, List.of(), List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
+                return new ReleaseIndex(false, List.of(), List.of(), Set.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
             }
             List<Release> allReleased = new ArrayList<>();
             List<Release> maintained = new ArrayList<>();
             Set<String> maintainedMinors = new HashSet<>();
+            Set<String> ltsMinors = new HashSet<>();
             Map<String, String> minorByVersion = new HashMap<>();
             Map<String, String> parentByVersion = new HashMap<>();
             Map<String, List<String>> childrenByVersion = new HashMap<>();
@@ -373,6 +600,9 @@ public class CveList {
                     continue;
                 }
                 allReleased.add(r);
+                if (r.lts()) {
+                    ltsMinors.add(r.version());
+                }
                 if (r.communityActive(today)) {
                     maintained.add(r);
                     maintainedMinors.add(r.version());
@@ -391,8 +621,9 @@ public class CveList {
                     }
                 }
             }
-            return new ReleaseIndex(true, List.copyOf(allReleased), List.copyOf(maintained), Set.copyOf(maintainedMinors),
-                    minorByVersion, parentByVersion, childrenByVersion, dateByVersion);
+            return new ReleaseIndex(true, List.copyOf(allReleased), List.copyOf(maintained),
+                    Set.copyOf(maintainedMinors),
+                    Set.copyOf(ltsMinors), minorByVersion, parentByVersion, childrenByVersion, dateByVersion);
         }
 
         List<VersionOption> versionOptions() {
@@ -419,18 +650,125 @@ public class CveList {
             return List.copyOf(options);
         }
 
+        EvaluatedReleases evaluateCoreComponents(List<ComponentDetail> components) {
+            if (!hasMetadata || components == null || components.isEmpty()) {
+                return new EvaluatedReleases(List.of(), List.of());
+            }
+            List<String> ranges = components.stream()
+                    .filter(c -> c.core() && c.range() != null && !c.range().isBlank())
+                    .map(ComponentDetail::range)
+                    .toList();
+            if (ranges.isEmpty()) {
+                return new EvaluatedReleases(List.of(), List.of());
+            }
+            Set<String> allVersions = minorByVersion.keySet();
+            Set<String> affectedSet = new HashSet<>();
+            for (String ver : allVersions) {
+                for (String expr : ranges) {
+                    if (matchesRangeExpr(ver, expr)) {
+                        affectedSet.add(ver);
+                        break;
+                    }
+                }
+            }
+            if (affectedSet.isEmpty()) {
+                return new EvaluatedReleases(List.of(), List.of());
+            }
+            Comparator<String> chrono = Comparator
+                    .comparing((String v) -> dateByVersion.getOrDefault(v, LocalDate.MIN))
+                    .thenComparing(CveList::compareVersions);
+            List<String> affectedList = affectedSet.stream().sorted(chrono).toList();
+
+            // Compute tree pieces (roots & cuts) over the release lineage
+            List<String> roots = new ArrayList<>();
+            for (String v : affectedSet) {
+                String p = parentByVersion.get(v);
+                if (p == null || !affectedSet.contains(p)) {
+                    roots.add(v);
+                }
+            }
+            roots.sort(chrono);
+            List<ReleaseRange> pieces = new ArrayList<>();
+            for (String root : roots) {
+                List<String> cuts = new ArrayList<>();
+                Set<String> seen = new HashSet<>();
+                List<String> stack = new ArrayList<>();
+                stack.add(root);
+                while (!stack.isEmpty()) {
+                    String cur = stack.remove(stack.size() - 1);
+                    if (!seen.add(cur)) {
+                        continue;
+                    }
+                    for (String child : childrenByVersion.getOrDefault(cur, List.of())) {
+                        if (affectedSet.contains(child)) {
+                            stack.add(child);
+                        } else {
+                            cuts.add(child);
+                        }
+                    }
+                }
+                cuts.sort(chrono);
+                pieces.add(new ReleaseRange(root, List.copyOf(cuts)));
+            }
+            return new EvaluatedReleases(affectedList, List.copyOf(pieces));
+        }
+
+        private static boolean matchesRangeExpr(String version, String expr) {
+            boolean matchedAnyClause = false;
+            for (String part : expr.split(",")) {
+                String p = part.trim();
+                if (p.isEmpty()) {
+                    continue;
+                }
+                matchedAnyClause = true;
+                if (p.startsWith(">=")) {
+                    if (compareVersions(version, p.substring(2).trim()) < 0)
+                        return false;
+                } else if (p.startsWith(">")) {
+                    if (compareVersions(version, p.substring(1).trim()) <= 0)
+                        return false;
+                } else if (p.startsWith("<=")) {
+                    if (compareVersions(version, p.substring(2).trim()) > 0)
+                        return false;
+                } else if (p.startsWith("<")) {
+                    if (compareVersions(version, p.substring(1).trim()) >= 0)
+                        return false;
+                } else if (p.startsWith("=")) {
+                    if (compareVersions(version, p.substring(1).trim()) != 0)
+                        return false;
+                } else {
+                    return false;
+                }
+            }
+            return matchedAnyClause;
+        }
+
         ImpactSummary summarize(List<String> affectedList, List<ReleaseRange> rawRanges, LocalDate publishedDate) {
-            Set<String> affectedMinorsSet = new LinkedHashSet<>();
+            Map<String, List<String>> releasesByStream = new LinkedHashMap<>();
             for (String ver : affectedList) {
                 String minor = minorByVersion.getOrDefault(ver, minorOfVersion(ver));
                 if (!minor.isEmpty()) {
-                    affectedMinorsSet.add(minor);
+                    releasesByStream.computeIfAbsent(minor, k -> new ArrayList<>()).add(ver);
                 }
             }
+            Set<String> affectedMinorsSet = releasesByStream.keySet();
+            List<AffectedStream> affectedStreams = releasesByStream.entrySet().stream()
+                    .sorted(Comparator.comparing((Map.Entry<String, List<String>> e) -> versionKey(e.getKey())).reversed())
+                    .map(e -> {
+                        List<String> vers = e.getValue().stream()
+                                .sorted(Comparator.comparing(CveList::versionKey))
+                                .toList();
+                        return new AffectedStream(
+                                e.getKey(),
+                                ltsMinors.contains(e.getKey()),
+                                maintainedMinors.contains(e.getKey()),
+                                vers);
+                    })
+                    .toList();
 
             if (!hasMetadata) {
                 return new ImpactSummary(List.of(), List.copyOf(rawRanges), List.of(),
-                        List.copyOf(affectedMinorsSet), 0, affectedList.size(), 0, 0, false);
+                        List.copyOf(affectedMinorsSet), affectedStreams, 0, 0, affectedMinorsSet.size(), 0, 0, false);
             }
             Set<String> affectedSet = new HashSet<>(affectedList);
             Set<String> allCuts = new LinkedHashSet<>();
@@ -438,17 +776,9 @@ public class CveList {
                 allCuts.addAll(rr.cuts());
             }
 
-            int maintainedAffectedCount = 0;
-            int eolAffectedCount = 0;
             int preCount = 0;
             int postCount = 0;
             for (String ver : affectedList) {
-                String minor = minorByVersion.get(ver);
-                if (minor != null && maintainedMinors.contains(minor)) {
-                    maintainedAffectedCount++;
-                } else {
-                    eolAffectedCount++;
-                }
                 if (publishedDate != null) {
                     LocalDate relDate = dateByVersion.get(ver);
                     if (relDate != null && relDate.isBefore(publishedDate)) {
@@ -462,6 +792,8 @@ public class CveList {
 
             // 1. Maintained branches (community-active minors: latest + active LTS)
             List<MaintainedBranchImpact> maintainedImpacts = new ArrayList<>();
+            int unfixedMaintainedStreams = 0;
+            int patchedMaintainedStreams = 0;
             for (Release r : maintainedReleases) {
                 List<String> affectedOnBranch = new ArrayList<>();
                 // r.micros() is newest first; collect ascending
@@ -481,6 +813,11 @@ public class CveList {
                 Micro latestFinal = r.latestMicro();
                 String tipVersion = latestFinal != null ? latestFinal.version() : r.micros().get(0).version();
                 boolean stillAffected = affectedSet.contains(tipVersion);
+                if (stillAffected) {
+                    unfixedMaintainedStreams++;
+                } else {
+                    patchedMaintainedStreams++;
+                }
                 maintainedImpacts.add(new MaintainedBranchImpact(
                         r.version(),
                         r.lts(),
@@ -488,6 +825,10 @@ public class CveList {
                         branchFixes,
                         stillAffected));
             }
+
+            int eolStreamCount = (int) affectedMinorsSet.stream()
+                    .filter(minor -> !maintainedMinors.contains(minor))
+                    .count();
 
             // 2. Collapse EOL-only dead-end roots and build unmaintained/historical ranges
             List<ReleaseRange> bounded = new ArrayList<>();
@@ -497,7 +838,8 @@ public class CveList {
             for (ReleaseRange rr : rawRanges) {
                 boolean touchesUnmaintained = pieceTouchesUnmaintained(rr, affectedSet);
                 if (!touchesUnmaintained) {
-                    // Purely on currently maintained branch(es) — already shown in Maintained section
+                    // Purely on currently maintained branch(es) — already shown in Maintained
+                    // section
                     continue;
                 }
                 if (!rr.cuts().isEmpty()) {
@@ -513,7 +855,8 @@ public class CveList {
             }
 
             // Merge EOL-only sibling roots that share a parent_release with a bounded range
-            // (e.g. 0.23.0, 0.24.0, 0.25.0, 0.26.0 sharing parent 0.21.0 with 0.27.0 -> fixed in 3.20.6.1...)
+            // (e.g. 0.23.0, 0.24.0, 0.25.0, 0.26.0 sharing parent 0.21.0 with 0.27.0 ->
+            // fixed in 3.20.6.1...)
             Map<String, Integer> boundedIndexByParent = new HashMap<>();
             for (int i = 0; i < bounded.size(); i++) {
                 String p = parentByVersion.get(bounded.get(i).root());
@@ -548,8 +891,10 @@ public class CveList {
                     List.copyOf(unmaintainedRanges),
                     List.copyOf(standaloneEolRoots),
                     List.copyOf(affectedMinorsSet),
-                    maintainedAffectedCount,
-                    eolAffectedCount,
+                    affectedStreams,
+                    unfixedMaintainedStreams,
+                    patchedMaintainedStreams,
+                    eolStreamCount,
                     preCount,
                     postCount,
                     fixedByDisclosure);
@@ -605,6 +950,16 @@ public class CveList {
         }
     }
 
+    public record AffectedStream(String stream, boolean lts, boolean maintained, List<String> releases) {
+        public String streamLabel() {
+            return lts ? stream + " LTS" : stream;
+        }
+
+        public String releasesSummary() {
+            return String.join(", ", releases);
+        }
+    }
+
     public record MaintainedBranchImpact(
             String branch,
             boolean lts,
@@ -621,12 +976,55 @@ public class CveList {
         }
     }
 
+    public record DetailView(
+            Entry entry,
+            List<String> descriptionParagraphs,
+            List<String> remediationParagraphs,
+            String cvss,
+            String cwe,
+            List<String> credits,
+            List<String> references) {
+
+        static DetailView of(Entry entry, CnaAdvisories.Entry cna) {
+            return new DetailView(
+                    entry,
+                    splitParagraphs(cna.description()),
+                    splitParagraphs(cna.remediation()),
+                    blankToNull(cna.cvss()),
+                    blankToNull(cna.cwe()),
+                    cna.credits() != null
+                            ? cna.credits().stream().filter(s -> s != null && !s.isBlank()).map(String::trim).toList()
+                            : List.of(),
+                    cna.references() != null
+                            ? cna.references().stream().filter(s -> s != null && !s.isBlank()).map(String::trim)
+                                    .toList()
+                            : List.of());
+        }
+
+        private static List<String> splitParagraphs(String text) {
+            if (text == null || text.isBlank()) {
+                return List.of();
+            }
+            List<String> out = new ArrayList<>();
+            for (String block : text.trim().split("\\r?\\n\\s*\\r?\\n")) {
+                String trimmed = block.trim();
+                if (!trimmed.isEmpty()) {
+                    out.add(trimmed);
+                }
+            }
+            return List.copyOf(out);
+        }
+    }
+
     public record Entry(
             String primaryId,
             String cveId,
             String ghsaId,
             String anchorId,
             String secondaryAnchorId,
+            String source,
+            boolean hasDetailPage,
+            String detailUrl,
             String severityLabel,
             String severityKey,
             String publishedIso,
@@ -638,12 +1036,14 @@ public class CveList {
             List<ComponentDetail> components,
             List<String> affectedReleases,
             List<String> affectedMinors,
+            List<AffectedStream> affectedStreams,
             List<ReleaseRange> releaseRanges,
             List<MaintainedBranchImpact> maintainedImpacts,
             List<ReleaseRange> unmaintainedRanges,
             List<String> eolUnfixedRoots,
-            int maintainedAffectedCount,
-            int eolAffectedCount,
+            int unfixedMaintainedStreamCount,
+            int patchedMaintainedStreamCount,
+            int eolStreamCount,
             int preDisclosureCount,
             int postDisclosureCount,
             boolean fixedByDisclosure,

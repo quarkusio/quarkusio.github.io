@@ -80,6 +80,22 @@ public class ReleasesCommand implements Callable<Integer> {
     String releasesInput;
 
     @Option(
+        names = {"--cna-advisories"},
+        paramLabel = "<file>",
+        description = "Path to human-authored Quarkus CNA advisories (default: _data/cna-advisories.yaml)",
+        defaultValue = "_data/cna-advisories.yaml"
+    )
+    String cnaAdvisoriesInput;
+
+    @Option(
+        names = {"--cve-overrides"},
+        paramLabel = "<file>",
+        description = "Path to third-party dependency CVE range overrides and suppressions (default: _data/cve-overrides.yaml)",
+        defaultValue = "_data/cve-overrides.yaml"
+    )
+    String cveOverridesInput;
+
+    @Option(
         names = {"--pending-index"},
         paramLabel = "<file>",
         description = "The list of CVEs that mention Quarkus and no advisory covers yet (_data/pending-cves.yaml), brought up "
@@ -95,8 +111,8 @@ public class ReleasesCommand implements Callable<Integer> {
     )
     boolean json;
 
-    private java.io.File resolveReleasesFile(String path) {
-        if (path == null) path = "_data/releases.yaml";
+    private java.io.File resolveInputFile(String path, String defaultPath) {
+        if (path == null) path = defaultPath;
         java.io.File f = new java.io.File(path);
         if (f.exists()) return f;
         java.io.File relParent = new java.io.File("../../" + path);
@@ -128,7 +144,10 @@ public class ReleasesCommand implements Callable<Integer> {
         if (pendingIndex != null) cveOrgService.useIndex(pendingIndex);
         ReleaseReport report;
         try {
-            report = reportService.build(resolveReleasesFile(releasesInput));
+            report = reportService.build(
+                    resolveInputFile(releasesInput, "_data/releases.yaml"),
+                    resolveInputFile(cnaAdvisoriesInput, "_data/cna-advisories.yaml"),
+                    resolveInputFile(cveOverridesInput, "_data/cve-overrides.yaml"));
         } catch (IllegalStateException ex) {
             System.err.println("Error: " + ex.getMessage());
             return 1;

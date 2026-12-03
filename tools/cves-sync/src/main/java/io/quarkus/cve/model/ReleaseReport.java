@@ -82,10 +82,12 @@ public class ReleaseReport {
     @JsonPropertyOrder({"version", "source"})
     public record ReleaseSource(String version, String source) {}
 
-    @JsonPropertyOrder({"cve", "severity", "published", "summary", "affectedComponents", "affectedReleases"})
+    @JsonPropertyOrder({"cve", "source", "severity", "published", "summary", "affectedComponents", "affectedReleases"})
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class Advisory {
         public String cve;
+        /** Set to {@code "quarkus"} for advisories originated in {@code _data/cna-advisories.yaml}; absent for OSV/GHSA. */
+        public String source;
         public String severity;
         public String published;
         public String summary;

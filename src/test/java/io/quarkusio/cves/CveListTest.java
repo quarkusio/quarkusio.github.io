@@ -17,6 +17,7 @@ class CveListTest {
     void combinesAdvisoriesAndPendingSortedNewestFirstWithLowercaseAnchors() {
         Cves.Advisory older = new Cves.Advisory(
                 "CVE-2024-1597",
+                null,
                 "CRITICAL",
                 "2024-02-21T23:33:43Z",
                 "PostgreSQL SQL injection",
@@ -24,6 +25,7 @@ class CveListTest {
                 new Cves.AffectedReleases(List.of("3.2.0", "3.2.1"), List.of(new Cves.Piece("3.2.0", List.of("3.2.2")))));
 
         Cves.Advisory ghsaOnly = new Cves.Advisory(
+                null,
                 null,
                 "HIGH",
                 "2025-05-10T10:00:00Z",
@@ -103,6 +105,7 @@ class CveListTest {
         Releases releases = new Releases(null, null, List.of(), List.of(r333, r327, r213, r027, r024, r023, r021));
         Cves.Advisory adv = new Cves.Advisory(
                 "CVE-2026-39852",
+                null,
                 "HIGH",
                 "2026-05-04T17:20:20Z",
                 "Historical vulnerability",
@@ -128,9 +131,10 @@ class CveListTest {
         assertEquals(List.of("3.33.2"), entry.maintainedImpacts().get(0).fixReleases());
         assertFalse(entry.maintainedImpacts().get(0).stillAffected());
 
-        // Maintained vs EOL counts
-        assertEquals(1, entry.maintainedAffectedCount());
-        assertEquals(5, entry.eolAffectedCount());
+        // Maintained vs EOL stream counts
+        assertEquals(0, entry.unfixedMaintainedStreamCount());
+        assertEquals(1, entry.patchedMaintainedStreamCount());
+        assertEquals(5, entry.eolStreamCount());
         assertTrue(entry.affectedReleasesTokens().contains(" 3.33.1 "));
         assertTrue(entry.affectedMinorsTokens().contains(" 3.33 "));
 
@@ -146,5 +150,68 @@ class CveListTest {
         assertEquals(6, entry.preDisclosureCount());
         assertEquals(0, entry.postDisclosureCount());
         assertTrue(entry.fixedByDisclosure());
+    }
+
+    @Test
+    void mergesCnaAdvisoriesForNewAndSupplementedCvesAndSuppressesPendingDuplicate() {
+        Cves.Advisory existingGhsa = new Cves.Advisory(
+                "CVE-2026-50559",
+                null,
+                "HIGH",
+                "2026-07-29T15:40:05Z",
+                "Path normalization bypass",
+                List.of(new Cves.Component("io.quarkus:quarkus-vertx-http", "<3.33.2", true, List.of("3.33.1"))),
+                new Cves.AffectedReleases(List.of("3.33.1"), List.of(new Cves.Piece("3.33.1", List.of("3.33.2")))));
+        Cves.Pending pendingNowInCna = new Cves.Pending(
+                "CVE-2026-87742",
+                "HIGH",
+                "2026-09-17T14:57:44Z",
+                "Pending summary",
+                List.of("io.quarkus:quarkus-websockets-next"),
+                "https://www.cve.org/CVERecord?id=CVE-2026-87742");
+
+        CnaAdvisories cna = new CnaAdvisories(Map.of(
+                "CVE-2026-50559", new CnaAdvisories.Entry(
+                        "HIGH", "2026-07-29T15:40:05Z", "Path normalization bypass",
+                        "Full prose for supplemented CVE.", "Upgrade to 3.33.2.",
+                        "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:N/A:N", "CWE-22",
+                        List.of("Reporter A"), List.of("https://github.com/quarkusio/quarkus/pull/1"),
+                        List.of()),
+                "CVE-2026-87742", new CnaAdvisories.Entry(
+                        "HIGH", "2026-09-17T14:57:44Z", "Unbounded message buffering in websockets-next",
+                        "Paragraph one.\n\nParagraph two.", "Upgrade to 3.33.4.",
+                        "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H", "CWE-770",
+                        List.of("Reporter B"), List.of("https://github.com/quarkusio/quarkus/pull/2"),
+                        List.of(new CnaAdvisories.AffectedComponent("io.quarkus:quarkus-websockets-next", ">=3.15.0, <3.33.4")))));
+
+        CveList list = new CveList(
+                new Cves(Map.of("GHSA-qcxp-gm7m-4j5v", existingGhsa), List.of(pendingNowInCna), List.of()),
+                null,
+                cna,
+                LocalDate.of(2026, 12, 3));
+
+        // Pending duplicate was replaced by the full Quarkus-sourced CNA advisory
+        assertEquals(2, list.totalCount());
+        assertEquals(0, list.pendingCount());
+        assertEquals(2, list.detailViews().size());
+
+        CveList.Entry cnaOnly = list.entries().get(0);
+        assertEquals("CVE-2026-87742", cnaOnly.primaryId());
+        assertEquals("quarkus", cnaOnly.source());
+        assertTrue(cnaOnly.hasDetailPage());
+        assertEquals("/cves/detail/cve-2026-87742/", cnaOnly.detailUrl());
+        assertFalse(cnaOnly.pending());
+        assertTrue(cnaOnly.core());
+
+        CveList.DetailView detail = list.detailByAnchor("cve-2026-87742").orElseThrow();
+        assertEquals(List.of("Paragraph one.", "Paragraph two."), detail.descriptionParagraphs());
+        assertEquals("CWE-770", detail.cwe());
+        assertEquals(List.of("Reporter B"), detail.credits());
+
+        // Supplemented existing GHSA also gets a /cves/detail/ page
+        CveList.Entry supplemented = list.entries().get(1);
+        assertEquals("CVE-2026-50559", supplemented.primaryId());
+        assertTrue(supplemented.hasDetailPage());
+        assertEquals("/cves/detail/cve-2026-50559/", supplemented.detailUrl());
     }
 }
