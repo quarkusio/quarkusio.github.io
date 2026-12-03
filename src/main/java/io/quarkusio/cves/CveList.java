@@ -8,7 +8,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
@@ -25,7 +24,7 @@ import jakarta.inject.Named;
 /**
  * View model for {@code /cves/all/}: every evaluated advisory and pending CVE from {@code _data/cves.yaml},
  * sorted newest-first by publication date, with stable lowercase anchor ids for both CVE and GHSA ids,
- * supported-vs-unsupported release breakdown, and collapsed EOL ranges.
+ * maintained-vs-EOL release breakdown, collapsed EOL ranges, and version filter options.
  */
 @ApplicationScoped
 @Named("cveList")
@@ -34,9 +33,11 @@ public class CveList {
     private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     private final List<Entry> entries;
+    private final List<VersionOption> versionOptions;
     private final int advisoryCount;
     private final int pendingCount;
     private final int coreCount;
+    private final int defaultVisibleCount;
 
     @Inject
     public CveList(Cves cves, Releases releases) {
@@ -48,11 +49,14 @@ public class CveList {
     }
 
     CveList(Cves cves, Releases releases, LocalDate today) {
-        List<Entry> built = build(cves, releases, today);
+        ReleaseIndex relIndex = ReleaseIndex.from(releases, today);
+        List<Entry> built = build(cves, relIndex);
         this.entries = built;
+        this.versionOptions = relIndex.versionOptions();
         int adv = 0;
         int pend = 0;
         int core = 0;
+        int defVis = 0;
         for (Entry e : built) {
             if (e.pending()) {
                 pend++;
@@ -62,14 +66,22 @@ public class CveList {
             if (e.core()) {
                 core++;
             }
+            if (e.core() && !e.pending()) {
+                defVis++;
+            }
         }
         this.advisoryCount = adv;
         this.pendingCount = pend;
         this.coreCount = core;
+        this.defaultVisibleCount = defVis;
     }
 
     public List<Entry> entries() {
         return entries;
+    }
+
+    public List<VersionOption> versionOptions() {
+        return versionOptions;
     }
 
     public int totalCount() {
@@ -88,16 +100,23 @@ public class CveList {
         return coreCount;
     }
 
+    public int defaultVisibleCount() {
+        return defaultVisibleCount;
+    }
+
     static List<Entry> build(Cves cves) {
-        return build(cves, null, LocalDate.now());
+        return build(cves, ReleaseIndex.from(null, LocalDate.now()));
     }
 
     static List<Entry> build(Cves cves, Releases releases, LocalDate today) {
+        return build(cves, ReleaseIndex.from(releases, today));
+    }
+
+    private static List<Entry> build(Cves cves, ReleaseIndex relIndex) {
         List<Entry> out = new ArrayList<>();
         if (cves == null) {
             return List.of();
         }
-        ReleaseIndex relIndex = ReleaseIndex.from(releases, today);
 
         if (cves.advisories() != null) {
             for (Map.Entry<String, Cves.Advisory> e : cves.advisories().entrySet()) {
@@ -163,10 +182,13 @@ public class CveList {
                         core,
                         List.copyOf(components),
                         releasesList,
+                        impact.affectedMinors(),
                         List.copyOf(releaseRanges),
-                        impact.supportedImpacts(),
-                        impact.unsupportedRanges(),
+                        impact.maintainedImpacts(),
+                        impact.unmaintainedRanges(),
                         impact.eolUnfixedRoots(),
+                        impact.maintainedAffectedCount(),
+                        impact.eolAffectedCount(),
                         impact.preDisclosureCount(),
                         impact.postDisclosureCount(),
                         impact.fixedByDisclosure(),
@@ -217,6 +239,9 @@ public class CveList {
                         List.of(),
                         List.of(),
                         List.of(),
+                        List.of(),
+                        0,
+                        0,
                         0,
                         0,
                         false,
@@ -266,6 +291,14 @@ public class CveList {
         return s == null || s.isBlank() ? null : s.trim();
     }
 
+    private static String minorOfVersion(String v) {
+        if (v == null) {
+            return "";
+        }
+        String[] p = v.split("\\.");
+        return p.length >= 2 ? p[0] + "." + p[1] : v;
+    }
+
     private static String versionKey(String v) {
         if (v == null) {
             return "";
@@ -283,9 +316,12 @@ public class CveList {
     }
 
     private record ImpactSummary(
-            List<SupportedBranchImpact> supportedImpacts,
-            List<ReleaseRange> unsupportedRanges,
+            List<MaintainedBranchImpact> maintainedImpacts,
+            List<ReleaseRange> unmaintainedRanges,
             List<String> eolUnfixedRoots,
+            List<String> affectedMinors,
+            int maintainedAffectedCount,
+            int eolAffectedCount,
             int preDisclosureCount,
             int postDisclosureCount,
             boolean fixedByDisclosure) {
@@ -293,8 +329,9 @@ public class CveList {
 
     private static final class ReleaseIndex {
         private final boolean hasMetadata;
-        private final List<Release> supportedReleases;
-        private final Set<String> supportedMinors;
+        private final List<Release> allReleased;
+        private final List<Release> maintainedReleases;
+        private final Set<String> maintainedMinors;
         private final Map<String, String> minorByVersion;
         private final Map<String, String> parentByVersion;
         private final Map<String, List<String>> childrenByVersion;
@@ -302,15 +339,17 @@ public class CveList {
 
         private ReleaseIndex(
                 boolean hasMetadata,
-                List<Release> supportedReleases,
-                Set<String> supportedMinors,
+                List<Release> allReleased,
+                List<Release> maintainedReleases,
+                Set<String> maintainedMinors,
                 Map<String, String> minorByVersion,
                 Map<String, String> parentByVersion,
                 Map<String, List<String>> childrenByVersion,
                 Map<String, LocalDate> dateByVersion) {
             this.hasMetadata = hasMetadata;
-            this.supportedReleases = supportedReleases;
-            this.supportedMinors = supportedMinors;
+            this.allReleased = allReleased;
+            this.maintainedReleases = maintainedReleases;
+            this.maintainedMinors = maintainedMinors;
             this.minorByVersion = minorByVersion;
             this.parentByVersion = parentByVersion;
             this.childrenByVersion = childrenByVersion;
@@ -319,10 +358,11 @@ public class CveList {
 
         static ReleaseIndex from(Releases releases, LocalDate today) {
             if (releases == null || releases.releases() == null || releases.releases().isEmpty()) {
-                return new ReleaseIndex(false, List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
+                return new ReleaseIndex(false, List.of(), List.of(), Set.of(), Map.of(), Map.of(), Map.of(), Map.of());
             }
-            List<Release> supported = new ArrayList<>();
-            Set<String> supportedMinors = new HashSet<>();
+            List<Release> allReleased = new ArrayList<>();
+            List<Release> maintained = new ArrayList<>();
+            Set<String> maintainedMinors = new HashSet<>();
             Map<String, String> minorByVersion = new HashMap<>();
             Map<String, String> parentByVersion = new HashMap<>();
             Map<String, List<String>> childrenByVersion = new HashMap<>();
@@ -332,9 +372,10 @@ public class CveList {
                 if (r.upcoming() || r.micros() == null || r.micros().isEmpty()) {
                     continue;
                 }
+                allReleased.add(r);
                 if (r.communityActive(today)) {
-                    supported.add(r);
-                    supportedMinors.add(r.version());
+                    maintained.add(r);
+                    maintainedMinors.add(r.version());
                 }
                 for (Micro m : r.micros()) {
                     if (m.version() == null) {
@@ -350,13 +391,46 @@ public class CveList {
                     }
                 }
             }
-            return new ReleaseIndex(true, List.copyOf(supported), Set.copyOf(supportedMinors),
+            return new ReleaseIndex(true, List.copyOf(allReleased), List.copyOf(maintained), Set.copyOf(maintainedMinors),
                     minorByVersion, parentByVersion, childrenByVersion, dateByVersion);
         }
 
-        ImpactSummary summarize(List<String> affectedList, List<ReleaseRange> rawRanges, LocalDate publishedDate) {
+        List<VersionOption> versionOptions() {
             if (!hasMetadata) {
-                return new ImpactSummary(List.of(), List.copyOf(rawRanges), List.of(), 0, 0, false);
+                return List.of();
+            }
+            List<VersionOption> options = new ArrayList<>();
+            // Minor streams first (newest first, with maintained/LTS hint)
+            for (Release r : allReleased) {
+                boolean active = maintainedMinors.contains(r.version());
+                String label = r.version() + (r.lts() ? " LTS" : "") + (active ? " (maintained)" : " (EOL)");
+                options.add(new VersionOption(r.version(), label));
+            }
+            // Individual micro releases (newest first)
+            for (Release r : allReleased) {
+                boolean active = maintainedMinors.contains(r.version());
+                for (Micro m : r.micros()) {
+                    if (m.version() != null) {
+                        String label = m.version() + (active ? " (maintained)" : "");
+                        options.add(new VersionOption(m.version(), label));
+                    }
+                }
+            }
+            return List.copyOf(options);
+        }
+
+        ImpactSummary summarize(List<String> affectedList, List<ReleaseRange> rawRanges, LocalDate publishedDate) {
+            Set<String> affectedMinorsSet = new LinkedHashSet<>();
+            for (String ver : affectedList) {
+                String minor = minorByVersion.getOrDefault(ver, minorOfVersion(ver));
+                if (!minor.isEmpty()) {
+                    affectedMinorsSet.add(minor);
+                }
+            }
+
+            if (!hasMetadata) {
+                return new ImpactSummary(List.of(), List.copyOf(rawRanges), List.of(),
+                        List.copyOf(affectedMinorsSet), 0, affectedList.size(), 0, 0, false);
             }
             Set<String> affectedSet = new HashSet<>(affectedList);
             Set<String> allCuts = new LinkedHashSet<>();
@@ -364,10 +438,18 @@ public class CveList {
                 allCuts.addAll(rr.cuts());
             }
 
+            int maintainedAffectedCount = 0;
+            int eolAffectedCount = 0;
             int preCount = 0;
             int postCount = 0;
-            if (publishedDate != null) {
-                for (String ver : affectedList) {
+            for (String ver : affectedList) {
+                String minor = minorByVersion.get(ver);
+                if (minor != null && maintainedMinors.contains(minor)) {
+                    maintainedAffectedCount++;
+                } else {
+                    eolAffectedCount++;
+                }
+                if (publishedDate != null) {
                     LocalDate relDate = dateByVersion.get(ver);
                     if (relDate != null && relDate.isBefore(publishedDate)) {
                         preCount++;
@@ -378,9 +460,9 @@ public class CveList {
             }
             boolean fixedByDisclosure = publishedDate != null && preCount > 0 && postCount == 0 && !allCuts.isEmpty();
 
-            // 1. Supported branches (community-active minors: latest + active LTS)
-            List<SupportedBranchImpact> supportedImpacts = new ArrayList<>();
-            for (Release r : supportedReleases) {
+            // 1. Maintained branches (community-active minors: latest + active LTS)
+            List<MaintainedBranchImpact> maintainedImpacts = new ArrayList<>();
+            for (Release r : maintainedReleases) {
                 List<String> affectedOnBranch = new ArrayList<>();
                 // r.micros() is newest first; collect ascending
                 for (int i = r.micros().size() - 1; i >= 0; i--) {
@@ -399,7 +481,7 @@ public class CveList {
                 Micro latestFinal = r.latestMicro();
                 String tipVersion = latestFinal != null ? latestFinal.version() : r.micros().get(0).version();
                 boolean stillAffected = affectedSet.contains(tipVersion);
-                supportedImpacts.add(new SupportedBranchImpact(
+                maintainedImpacts.add(new MaintainedBranchImpact(
                         r.version(),
                         r.lts(),
                         affectedOnBranch.get(0),
@@ -407,15 +489,15 @@ public class CveList {
                         stillAffected));
             }
 
-            // 2. Collapse EOL-only dead-end roots and build unsupported/historical ranges
+            // 2. Collapse EOL-only dead-end roots and build unmaintained/historical ranges
             List<ReleaseRange> bounded = new ArrayList<>();
             List<ReleaseRange> activeUnfixed = new ArrayList<>();
             List<ReleaseRange> eolDeadEnds = new ArrayList<>();
 
             for (ReleaseRange rr : rawRanges) {
-                boolean touchesUnsupported = pieceTouchesUnsupported(rr, affectedSet);
-                if (!touchesUnsupported) {
-                    // Purely on currently supported branch(es) — already shown in Supported section
+                boolean touchesUnmaintained = pieceTouchesUnmaintained(rr, affectedSet);
+                if (!touchesUnmaintained) {
+                    // Purely on currently maintained branch(es) — already shown in Maintained section
                     continue;
                 }
                 if (!rr.cuts().isEmpty()) {
@@ -423,7 +505,7 @@ public class CveList {
                             .sorted(Comparator.comparing(CveList::versionKey))
                             .toList();
                     bounded.add(new ReleaseRange(rr.root(), sortedCuts));
-                } else if (pieceTouchesSupported(rr, affectedSet)) {
+                } else if (pieceTouchesMaintained(rr, affectedSet)) {
                     activeUnfixed.add(rr);
                 } else {
                     eolDeadEnds.add(rr);
@@ -454,31 +536,34 @@ public class CveList {
                 }
             }
 
-            List<ReleaseRange> unsupportedRanges = new ArrayList<>(bounded.size() + activeUnfixed.size());
-            unsupportedRanges.addAll(bounded);
-            unsupportedRanges.addAll(activeUnfixed);
-            unsupportedRanges.sort(Comparator.comparing(r -> versionKey(r.root())));
+            List<ReleaseRange> unmaintainedRanges = new ArrayList<>(bounded.size() + activeUnfixed.size());
+            unmaintainedRanges.addAll(bounded);
+            unmaintainedRanges.addAll(activeUnfixed);
+            unmaintainedRanges.sort(Comparator.comparing(r -> versionKey(r.root())));
 
             standaloneEolRoots.sort(Comparator.comparing(CveList::versionKey));
 
             return new ImpactSummary(
-                    List.copyOf(supportedImpacts),
-                    List.copyOf(unsupportedRanges),
+                    List.copyOf(maintainedImpacts),
+                    List.copyOf(unmaintainedRanges),
                     List.copyOf(standaloneEolRoots),
+                    List.copyOf(affectedMinorsSet),
+                    maintainedAffectedCount,
+                    eolAffectedCount,
                     preCount,
                     postCount,
                     fixedByDisclosure);
         }
 
-        private boolean pieceTouchesSupported(ReleaseRange rr, Set<String> affectedSet) {
+        private boolean pieceTouchesMaintained(ReleaseRange rr, Set<String> affectedSet) {
             return pieceTouches(rr, affectedSet, true);
         }
 
-        private boolean pieceTouchesUnsupported(ReleaseRange rr, Set<String> affectedSet) {
+        private boolean pieceTouchesUnmaintained(ReleaseRange rr, Set<String> affectedSet) {
             return pieceTouches(rr, affectedSet, false);
         }
 
-        private boolean pieceTouches(ReleaseRange rr, Set<String> affectedSet, boolean wantSupported) {
+        private boolean pieceTouches(ReleaseRange rr, Set<String> affectedSet, boolean wantMaintained) {
             Set<String> cuts = new HashSet<>(rr.cuts());
             Set<String> visited = new HashSet<>();
             List<String> stack = new ArrayList<>();
@@ -490,8 +575,8 @@ public class CveList {
                 }
                 if (affectedSet.contains(v)) {
                     String minor = minorByVersion.get(v);
-                    boolean isSup = minor != null && supportedMinors.contains(minor);
-                    if (isSup == wantSupported) {
+                    boolean isMaint = minor != null && maintainedMinors.contains(minor);
+                    if (isMaint == wantMaintained) {
                         return true;
                     }
                 }
@@ -503,6 +588,9 @@ public class CveList {
             }
             return false;
         }
+    }
+
+    public record VersionOption(String value, String label) {
     }
 
     public record ComponentDetail(String component, String range, boolean core, List<String> shipped) {
@@ -517,7 +605,7 @@ public class CveList {
         }
     }
 
-    public record SupportedBranchImpact(
+    public record MaintainedBranchImpact(
             String branch,
             boolean lts,
             String firstAffected,
@@ -549,10 +637,13 @@ public class CveList {
             boolean core,
             List<ComponentDetail> components,
             List<String> affectedReleases,
+            List<String> affectedMinors,
             List<ReleaseRange> releaseRanges,
-            List<SupportedBranchImpact> supportedImpacts,
-            List<ReleaseRange> unsupportedRanges,
+            List<MaintainedBranchImpact> maintainedImpacts,
+            List<ReleaseRange> unmaintainedRanges,
             List<String> eolUnfixedRoots,
+            int maintainedAffectedCount,
+            int eolAffectedCount,
             int preDisclosureCount,
             int postDisclosureCount,
             boolean fixedByDisclosure,
@@ -582,12 +673,26 @@ public class CveList {
             return String.join(", ", affectedReleases);
         }
 
+        public String affectedReleasesTokens() {
+            if (affectedReleases.isEmpty()) {
+                return "";
+            }
+            return " " + String.join(" ", affectedReleases).toLowerCase(Locale.ROOT) + " ";
+        }
+
+        public String affectedMinorsTokens() {
+            if (affectedMinors.isEmpty()) {
+                return "";
+            }
+            return " " + String.join(" ", affectedMinors).toLowerCase(Locale.ROOT) + " ";
+        }
+
         public String eolUnfixedRootsSummary() {
             return String.join(", ", eolUnfixedRoots);
         }
 
-        public boolean hasUnsupportedImpact() {
-            return !unsupportedRanges.isEmpty() || !eolUnfixedRoots.isEmpty();
+        public boolean hasUnmaintainedImpact() {
+            return !unmaintainedRanges.isEmpty() || !eolUnfixedRoots.isEmpty();
         }
     }
 }

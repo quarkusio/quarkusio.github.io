@@ -2,12 +2,12 @@
     <div class="grid-wrapper cves-all-band">
         <div class="width-12-12">
             <p>
-                <strong>{=cdi:cveList.totalCount}</strong> security advisories have been recorded across Quarkus and its managed dependencies
-                (<strong>{=cdi:cveList.coreCount}</strong> affecting Quarkus core or extensions,
-                <strong>{=cdi:cveList.pendingCount}</strong> pending release assessment).
+                Security advisories published for <strong>Quarkus and its extensions</strong>
+                (<strong>{=cdi:cveList.coreCount}</strong> advisories; <strong>{=cdi:cveList.totalCount}</strong> total
+                including managed third-party dependencies and <strong>{=cdi:cveList.pendingCount}</strong> pending assessments).
                 Select any row to view affected components, version ranges, and Quarkus releases.
-                Each entry can be linked directly by its CVE or GHSA identifier (for example <code>#cve-2024-1597</code> or <code>#ghsa-24rp-q3w6-vc56</code>).
-                For reporting vulnerabilities or checking supported versions, see our
+                Each entry can be linked directly by its CVE or GHSA identifier (for example <code>#cve-2026-50559</code> or <code>#ghsa-qcxp-gm7m-4j5v</code>).
+                For reporting vulnerabilities or checking maintained versions, see our
                 <a href="{=''}/security/">security policy</a> and <a href="{=''}/releases/">release schedule</a>.
             </p>
         </div>
@@ -17,6 +17,15 @@
                 <label class="cves-filter-search">
                     <span class="cves-sr-only">Search CVEs</span>
                     <input type="search" id="cve-search" placeholder="Filter by CVE, GHSA, component, or summary…" autocomplete="off" />
+                </label>
+                <label class="cves-filter-version">
+                    Version:
+                    <input type="search" id="cve-version-filter" list="cve-version-options" placeholder="e.g. 3.33 or 3.33.1" autocomplete="off" />
+                    <datalist id="cve-version-options">
+                        {#for opt in cdi:cveList.versionOptions}
+                        <option value="{=opt.value}" label="{=opt.label}"></option>
+                        {/for}
+                    </datalist>
                 </label>
                 <label class="cves-filter-severity">
                     Severity:
@@ -28,14 +37,14 @@
                         <option value="low">Low</option>
                     </select>
                 </label>
-                <label class="cves-filter-core">
-                    <input type="checkbox" id="cve-core-only" /> Quarkus core &amp; extensions only
+                <label class="cves-filter-deps">
+                    <input type="checkbox" id="cve-include-deps" /> Include third-party dependencies
                 </label>
                 <label class="cves-filter-pending">
                     <input type="checkbox" id="cve-hide-pending" checked /> Hide pending
                 </label>
                 <span class="cves-filter-count" id="cve-visible-count" aria-live="polite">
-                    Showing {=cdi:cveList.advisoryCount} of {=cdi:cveList.totalCount}
+                    Showing {=cdi:cveList.defaultVisibleCount} of {=cdi:cveList.totalCount}
                 </span>
             </div>
 
@@ -51,12 +60,14 @@
                     </thead>
                     <tbody>
                         {#for entry in cdi:cveList.entries}
-                        <tr class="cve-row{#if entry.pending} cve-pending cve-hidden{/if}{#if entry.core} cve-core{/if}"
+                        <tr class="cve-row{#if entry.pending} cve-pending{/if}{#if entry.core} cve-core{/if}{#if entry.pending || !entry.core} cve-hidden{/if}"
                             id="{=entry.anchorId}"
                             data-cve-ids="{=entry.allAnchorIds}"
                             data-severity="{=entry.severityKey}"
                             data-core="{=entry.core}"
                             data-pending="{=entry.pending}"
+                            data-releases="{=entry.affectedReleasesTokens}"
+                            data-minors="{=entry.affectedMinorsTokens}"
                             data-search="{=entry.searchText}"
                             data-detail-id="details-{=entry.anchorId}">
                             <td class="cve-col-id">
@@ -166,26 +177,25 @@
                                         {#else}
                                         {#if !entry.affectedReleases.isEmpty}
                                         <p class="cve-disclosure-summary">
-                                            <strong>{=entry.affectedReleases.size}</strong> releases affected{#if entry.preDisclosureCount > 0}
-                                            (<strong>{=entry.preDisclosureCount}</strong> released before disclosure,
-                                            <strong>{=entry.postDisclosureCount}</strong> after){/if}
+                                            <strong class="{#if entry.maintainedAffectedCount == 0}cve-maintained-zero{/if}">{=entry.maintainedAffectedCount} maintained {#if entry.maintainedAffectedCount == 1}release{#else}releases{/if} affected</strong>
+                                            ({=entry.eolAffectedCount} EOL {#if entry.eolAffectedCount == 1}release{#else}releases{/if} affected{#if entry.postDisclosureCount > 0} · {=entry.postDisclosureCount} after disclosure{/if})
                                             {#if entry.fixedByDisclosure}
                                             <span class="cve-prompt-fix-badge">No affected releases after disclosure</span>
                                             {/if}
                                         </p>
                                         {/if}
-                                        <div class="cve-release-group cve-release-group--supported">
-                                            <h5 class="cve-release-subheading">Supported releases</h5>
-                                            {#if !entry.supportedImpacts.isEmpty}
+                                        <div class="cve-release-group cve-release-group--maintained">
+                                            <h5 class="cve-release-subheading">Maintained releases</h5>
+                                            {#if !entry.maintainedImpacts.isEmpty}
                                             <ul class="cve-release-ranges">
-                                                {#for sup in entry.supportedImpacts}
+                                                {#for maint in entry.maintainedImpacts}
                                                 <li>
-                                                    <strong>{=sup.branchLabel}</strong>:
-                                                    from <code>{=sup.firstAffected}</code>
-                                                    {#if sup.stillAffected}
+                                                    <strong>{=maint.branchLabel}</strong>:
+                                                    from <code>{=maint.firstAffected}</code>
+                                                    {#if maint.stillAffected}
                                                     <span class="cve-unfixed">(no fix release yet)</span>
-                                                    {#else if !sup.fixReleases.isEmpty}
-                                                    — <span class="cve-fixed-inline">fixed in <code>{=sup.fixReleasesSummary}</code></span>
+                                                    {#else if !maint.fixReleases.isEmpty}
+                                                    — <span class="cve-fixed-inline">fixed in <code>{=maint.fixReleasesSummary}</code></span>
                                                     {#else}
                                                     — <span class="cve-fixed-inline">fixed on branch</span>
                                                     {/if}
@@ -193,15 +203,15 @@
                                                 {/for}
                                             </ul>
                                             {#else}
-                                            <p class="cve-supported-clear">No currently supported Quarkus releases are affected.</p>
+                                            <p class="cve-maintained-clear">No currently maintained Quarkus releases are affected.</p>
                                             {/if}
                                         </div>
 
-                                        {#if entry.hasUnsupportedImpact}
-                                        <div class="cve-release-group cve-release-group--unsupported">
-                                            <h5 class="cve-release-subheading">Unsupported / EOL releases</h5>
+                                        {#if entry.hasUnmaintainedImpact}
+                                        <div class="cve-release-group cve-release-group--unmaintained">
+                                            <h5 class="cve-release-subheading">Unmaintained / EOL releases</h5>
                                             <ul class="cve-release-ranges">
-                                                {#for range in entry.unsupportedRanges}
+                                                {#for range in entry.unmaintainedRanges}
                                                 <li>
                                                     From <code>{=range.root}</code>
                                                     {#if range.cuts.isEmpty}

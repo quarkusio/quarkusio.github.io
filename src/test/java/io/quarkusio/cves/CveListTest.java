@@ -121,17 +121,23 @@ class CveListTest {
                 LocalDate.of(2026, 11, 27));
 
         CveList.Entry entry = list.entries().get(0);
-        // Supported branch 3.33 LTS is reported separately with its fix release
-        assertEquals(1, entry.supportedImpacts().size());
-        assertEquals("3.33 LTS", entry.supportedImpacts().get(0).branchLabel());
-        assertEquals("3.33.1", entry.supportedImpacts().get(0).firstAffected());
-        assertEquals(List.of("3.33.2"), entry.supportedImpacts().get(0).fixReleases());
-        assertFalse(entry.supportedImpacts().get(0).stillAffected());
+        // Maintained branch 3.33 LTS is reported separately with its fix release
+        assertEquals(1, entry.maintainedImpacts().size());
+        assertEquals("3.33 LTS", entry.maintainedImpacts().get(0).branchLabel());
+        assertEquals("3.33.1", entry.maintainedImpacts().get(0).firstAffected());
+        assertEquals(List.of("3.33.2"), entry.maintainedImpacts().get(0).fixReleases());
+        assertFalse(entry.maintainedImpacts().get(0).stillAffected());
+
+        // Maintained vs EOL counts
+        assertEquals(1, entry.maintainedAffectedCount());
+        assertEquals(5, entry.eolAffectedCount());
+        assertTrue(entry.affectedReleasesTokens().contains(" 3.33.1 "));
+        assertTrue(entry.affectedMinorsTokens().contains(" 3.33 "));
 
         // 0.23.0 and 0.24.0 collapsed into 0.27.0 -> 3.27.4, 3.33.2
-        assertEquals(1, entry.unsupportedRanges().size());
-        assertEquals("0.23.0", entry.unsupportedRanges().get(0).root());
-        assertEquals(List.of("3.27.4", "3.33.2"), entry.unsupportedRanges().get(0).cuts());
+        assertEquals(1, entry.unmaintainedRanges().size());
+        assertEquals("0.23.0", entry.unmaintainedRanges().get(0).root());
+        assertEquals(List.of("3.27.4", "3.33.2"), entry.unmaintainedRanges().get(0).cuts());
 
         // Standalone EOL backport root 2.13.7.Final goes to eolUnfixedRoots, never "(no fix release yet)"
         assertEquals(List.of("2.13.7.Final"), entry.eolUnfixedRoots());

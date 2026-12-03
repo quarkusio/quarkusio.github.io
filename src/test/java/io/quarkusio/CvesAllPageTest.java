@@ -69,6 +69,7 @@ public class CvesAllPageTest extends BrowserTest {
         int visiblePending = page.locator(".cves-table tbody tr.cve-row.cve-pending:not(.cve-hidden)").count();
         assertEquals(0, visiblePending, "Pending rows should be hidden by default");
 
+        page.locator("#cve-include-deps").check();
         hidePending.uncheck();
         int shownPending = page.locator(".cves-table tbody tr.cve-row.cve-pending:not(.cve-hidden)").count();
         assertEquals(totalPending, shownPending, "Unchecking hide pending should reveal all pending rows");
@@ -94,13 +95,41 @@ public class CvesAllPageTest extends BrowserTest {
     }
 
     @Test
-    void quarkusOnlyFilterReducesVisibleRows() {
+    void defaultsToQuarkusCoreAndIncludeDepsExpandsRows() {
         page.navigate(baseUrl + "/cves/all/");
-        int allCount = page.locator(".cves-table tbody tr.cve-row:not(.cve-hidden)").count();
-        page.locator("#cve-core-only").check();
+        Locator includeDeps = page.locator("#cve-include-deps");
+        assertFalse(includeDeps.isChecked(), "Include third-party dependencies should be unchecked by default");
+
         int coreCount = page.locator(".cves-table tbody tr.cve-row:not(.cve-hidden)").count();
-        assertTrue(coreCount > 0 && coreCount < allCount,
-                "Expected Quarkus-only filter to narrow rows (" + coreCount + " vs " + allCount + ")");
+        includeDeps.check();
+        int allCount = page.locator(".cves-table tbody tr.cve-row:not(.cve-hidden)").count();
+        assertTrue(coreCount > 0 && allCount > coreCount,
+                "Including third-party dependencies should expand visible rows (" + coreCount + " -> " + allCount + ")");
+    }
+
+    @Test
+    void versionFilterNarrowsByMinorOrMicroAndReadsQueryParam() {
+        page.navigate(baseUrl + "/cves/all/?version=3.33.1");
+        assertEquals("3.33.1", page.locator("#cve-version-filter").inputValue());
+        int coreFor3331 = page.locator(".cves-table tbody tr.cve-row:not(.cve-hidden)").count();
+        assertTrue(coreFor3331 >= 1, "Expected at least one Quarkus core CVE affecting 3.33.1");
+        assertTrue(page.locator("tr.cve-row#cve-2026-39852:not(.cve-hidden)").count() == 1,
+                "CVE-2026-39852 should match version filter 3.33.1");
+    }
+
+    @Test
+    void pageNeverUsesBannedSupportTerminology() {
+        page.navigate(baseUrl + "/cves/all/");
+        String uiChrome = page.evaluate("""
+                () => {
+                  const parts = [];
+                  document.querySelectorAll('.cves-all-band > .width-12-12 > p, .cves-filter, .cve-release-subheading, .cve-maintained-clear, .cve-disclosure-summary')
+                    .forEach(el => parts.push(el.textContent || ''));
+                  return parts.join(' ').toLowerCase();
+                }
+                """).toString();
+        assertFalse(uiChrome.contains("support"),
+                "CVE page UI chrome should use 'maintained' terminology instead of 'support'");
     }
 
     @Test
