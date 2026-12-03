@@ -2,7 +2,7 @@
 
 This is the second post in the series diving into the implementation details of the [application](https://github.com/quarkusio/search.quarkus.io) backing the guide search of [quarkus.io](https://quarkus.io/guides/).
 
-Hibernate Search is mainly known for its [integration with Hibernate ORM]({quarkus-hibernate-search-docs-url}), where it can detect the entity changes made through ORM and reflect them in the search indexes. But there is more to Hibernate Search than that.
+Hibernate Search is mainly known for its [integration with Hibernate ORM](https://quarkus.io/guides/hibernate-search-orm-elasticsearch), where it can detect the entity changes made through ORM and reflect them in the search indexes. But there is more to Hibernate Search than that.
 
 ![search orm](search-orm.webp)
 *Hibernate Search integration with Hibernate ORM*
