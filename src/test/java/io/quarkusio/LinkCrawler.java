@@ -308,8 +308,14 @@ final class LinkCrawler implements AutoCloseable {
     }
 
     private boolean isKnownBrokenLink(String url) {
-        String path = normalizePath(url);
+        return isKnownBrokenPath(normalizePath(url));
+    }
 
+    /**
+     * @param path a site path without a trailing slash, e.g. /guides/cdi
+     * @return true if the path is a link we know is broken and accept
+     */
+    static boolean isKnownBrokenPath(String path) {
         if (isDeliberateError(path)) {
             return true;
         }
@@ -1169,8 +1175,19 @@ final class LinkCrawler implements AutoCloseable {
     }
 
     private String rewriteToLocal(String target) {
+        String local = toLocalUrl(baseUrl, target);
+        return local != null ? local : target;
+    }
+
+    /**
+     * @param baseUrl the root URL of the locally served site, without a trailing slash
+     * @param target an absolute URL
+     * @return the URL on the locally served site for a quarkus.io URL this site publishes, or null for any other
+     *         URL, including the quarkus.io paths that other repositories publish (see EXTERNAL_QUARKUSIO_PATHS)
+     */
+    static String toLocalUrl(String baseUrl, String target) {
         if (!target.startsWith("http://") && !target.startsWith("https://")) {
-            return target;
+            return null;
         }
         try {
             URI targetUri = URI.create(target);
@@ -1181,7 +1198,7 @@ final class LinkCrawler implements AutoCloseable {
                     // Don't rewrite paths that are served from other repositories
                     for (String externalPath : EXTERNAL_QUARKUSIO_PATHS) {
                         if (path.equals(externalPath) || path.startsWith(externalPath + "/")) {
-                            return target;  // Keep original production URL
+                            return null;
                         }
                     }
                     return baseUrl + path;
@@ -1189,7 +1206,14 @@ final class LinkCrawler implements AutoCloseable {
             }
         } catch (IllegalArgumentException ignored) {
         }
-        return target;
+        return null;
+    }
+
+    /**
+     * @return true for URLs that should never be visited (see DO_NOT_VISIT)
+     */
+    static boolean isDoNotVisit(String url) {
+        return DO_NOT_VISIT.contains(url);
     }
 
     private static String buildLinkReport(List<Map.Entry<String, BrokenLink>> entries) {
