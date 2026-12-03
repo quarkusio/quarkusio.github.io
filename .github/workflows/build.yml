@@ -20,7 +20,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Full commit and tree history (for the PR diff, the merge-base against gh-pages deploys and the
+          # sitemap <lastmod> dates), but file contents only for the checked out commit: history blobs are
+          # mostly images and were most of the clone time
           fetch-depth: 0
+          filter: blob:none
           fetch-tags: false
 
       - name: Set up JDK
@@ -181,6 +185,37 @@ jobs:
           # not part of the PR's changes.
           CHANGED=$(echo "$RSYNC_OUT" | grep '\.html$' | grep -v '^version/main/' || true)
 
+          # A tag no post had before gets a link in the tag list of the blog sidebar, which is rendered
+          # on every blog page and tag page, so one new tag changes hundreds of pages. A new tag has a
+          # tag page that is not on the live site. Drop the pages whose only difference is the links
+          # to the new tags, so that the pages that really changed (including the new tag pages) are
+          # what is reported and checked.
+          NEW_TAGS=$(echo "$CHANGED" | sed -nE 's|^blog/tag/([^/]+)/index\.html$|\1|p' | while read -r tag; do
+            [ -e "/tmp/gh-pages/blog/tag/$tag/index.html" ] || echo "$tag"
+          done)
+          if [ -n "$NEW_TAGS" ]; then
+            echo "New tags: $(echo $NEW_TAGS)"
+            STRIP=()
+            for tag in $NEW_TAGS; do
+              STRIP+=(-e "s#<a href=\"[^\"]*/blog/tag/${tag}/?\">[^<]*</a><br ?/?>##g")
+            done
+            # the stripped pages are compared without whitespace, as removing a link leaves a blank line
+            normalize() { sed -E "${STRIP[@]}" "$1" | tr -d '[:space:]'; }
+            REAL=""
+            TAG_NOISE=0
+            while read -r f; do
+              if [ -e "/tmp/gh-pages/$f" ] && [ "$(normalize "/tmp/gh-pages/$f")" = "$(normalize "target/roq/$f")" ]; then
+                TAG_NOISE=$((TAG_NOISE + 1))
+              else
+                REAL+="$f"$'\n'
+              fi
+            done <<< "$CHANGED"
+            CHANGED=${REAL%$'\n'}
+            echo "new_tags=$(echo $NEW_TAGS | tr ' ' ',')" >> $GITHUB_OUTPUT
+            echo "tag_noise=$TAG_NOISE" >> $GITHUB_OUTPUT
+            echo "$TAG_NOISE page(s) changed only by the links to the new tags"
+          fi
+
           git worktree remove /tmp/gh-pages 2>/dev/null || true
 
           if [ -z "$CHANGED" ]; then
@@ -201,8 +236,107 @@ jobs:
             PATHS=$(echo "$CHANGED" | sed 's|index\.html$||; s|^|/|' | tr '\n' ',' | sed 's/,$//')
             scope partial
             echo "paths=$PATHS" >> $GITHUB_OUTPUT
+            # Adding or removing a post shifts every later page of the blog listing, so /blog/page/N/ can
+            # make up most of the changed pages. They are all rendered by the same template, so the link
+            # check and Lighthouse only need /blog/ and the first extra page (/blog/page/2/).
+            LINK_PATHS=$(echo "$PATHS" | tr ',' '\n' | grep -Ev '^/blog/page/([0-9]{2,}|[013-9])/$' | tr '\n' ',' | sed 's/,$//')
+            echo "link_paths=$LINK_PATHS" >> $GITHUB_OUTPUT
             echo "Targeted check: $PATHS"
           fi
+
+      # The preview is published before the (slow, and allowed to fail) Lighthouse and link crawler steps,
+      # so that the preview job can still deploy it when those are red. It is trimmed to fit surge
+      # in a copy, as the server below, which Lighthouse audits, must serve the complete site.
+      - name: Copy the site for the PR preview
+        run: cp -a target/roq target/preview
+
+      - name: Store PR id
+        run: echo ${{ github.event.number }} > ./target/preview/pr-id.txt
+
+      # Same changed-page detection as the link crawler uses, so the preview job can report on it:
+      # the first line is the scope (skip, full or partial), the second the comma separated pages
+      - name: Store changed pages
+        env:
+          PAGES_MODE: ${{ steps.link_scope.outputs.pages }}
+          CHANGED_PATHS: ${{ steps.link_scope.outputs.paths }}
+          CHANGED_COUNT: ${{ steps.link_scope.outputs.count }}
+          INFRA: ${{ steps.link_scope.outputs.infra }}
+          REASON: ${{ steps.link_scope.outputs.reason }}
+          NEW_TAGS: ${{ steps.link_scope.outputs.new_tags }}
+          TAG_NOISE: ${{ steps.link_scope.outputs.tag_noise }}
+        run: |
+          if [ -n "$PAGES_MODE" ]; then
+            printf '%s\n%s\n%s\n%s\n%s\n%s\n%s\n' "$PAGES_MODE" "$CHANGED_PATHS" "$CHANGED_COUNT" "$INFRA" "$REASON" "$NEW_TAGS" "$TAG_NOISE" > ./target/preview/changed-pages.txt
+          fi
+
+      - name: Reduce the size of the website to be compatible with surge
+        run: |
+          SITE_DIR="target/preview"
+          # Keep only the 10 most recent newsletter editions (by number)
+          if [ -d "$SITE_DIR/newsletter" ]; then
+            ls -1 "$SITE_DIR/newsletter" | sort -n | head -n -10 | while read -r dir; do
+              rm -rf "$SITE_DIR/newsletter/$dir"
+            done
+          fi
+          # Remove images of blog posts older than ~2 months.
+          # Uses filename dates instead of mtime (which breaks after file moves/migrations).
+          CUTOFF=$(date -d '50 days ago' +%Y-%m-%d)
+          RECENT_IMGS=$(mktemp)
+          OLD_IMGS=$(mktemp)
+          POSTS_DIR=content/posts
+          [ -d _posts ] && POSTS_DIR=_posts
+          # Posts may sit directly in the posts dir or in year sub-folders, and be .adoc or .md.
+          # A post with images is a folder (<date>-<slug>/index.adoc) holding its images.
+          shopt -s nullglob globstar
+          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md} \
+                      "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/index.{adoc,asciidoc,md}; do
+            NAME=$(basename "$post")
+            POST_FOLDER=""
+            if [[ "$NAME" == index.* ]]; then
+              POST_FOLDER=$(dirname "$post")
+              NAME=$(basename "$POST_FOLDER")
+            fi
+            POST_DATE=$(echo "$NAME" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
+            [ -z "$POST_DATE" ] && continue
+            if [ "$POST_DATE" \> "$CUTOFF" ]; then
+              # Images still under assets/images/posts (shared between posts, or social cards)
+              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$RECENT_IMGS" 2>/dev/null || true
+            else
+              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$OLD_IMGS" 2>/dev/null || true
+              if [ -n "$POST_FOLDER" ]; then
+                # The folder's files are published next to the post, at /blog/:Name/ (the date is dropped)
+                OUT_DIR="$SITE_DIR/blog/${NAME#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
+                (cd "$POST_FOLDER" && find . -type f ! -name 'index.*') | while read -r file; do
+                  rm -f "$OUT_DIR/$file"
+                done
+              fi
+            fi
+          done
+          comm -23 <(sort -u "$OLD_IMGS") <(sort -u "$RECENT_IMGS") | while read -r imgdir;
+          do
+           rm -rf "$SITE_DIR/assets/images/posts/$imgdir"
+          done
+          rm -f "$RECENT_IMGS" "$OLD_IMGS"
+          rm -rf "$SITE_DIR"/assets/stickers
+          rm -rf "$SITE_DIR"/assets/images/desktopwallpapers
+          rm -rf "$SITE_DIR"/assets/images/stickers
+          # Keep main and the newest numbered version, drop the rest
+          if [ -d "$SITE_DIR/version" ]; then
+            NEWEST=$(ls -1 "$SITE_DIR/version" | grep -v main | sort -t. -k1,1n -k2,2n | tail -1)
+            for v in "$SITE_DIR/version"/*/; do
+              NAME=$(basename "$v")
+              if [ "$NAME" != "main" ] && [ "$NAME" != "$NEWEST" ]; then
+                rm -rf "$v"
+              fi
+            done
+          fi
+
+      - name: Publishing directory for PR preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: ./target/preview
+          retention-days: 3
 
       # The server is only needed by Lighthouse, so start it right before and stop it right after,
       # rather than leaving a JVM running next to the smoke tests and the link crawler.
@@ -233,7 +367,7 @@ jobs:
           npm ci
           URLS=""
           if [ "${{ steps.link_scope.outputs.mode }}" = "partial" ]; then
-            IFS=',' read -ra PATHS <<< "${{ steps.link_scope.outputs.paths }}"
+            IFS=',' read -ra PATHS <<< "${{ steps.link_scope.outputs.link_paths }}"
             for p in "${PATHS[@]:0:5}"; do
               URLS="$URLS --collect.url=http://localhost:8090${p}"
             done
@@ -259,7 +393,7 @@ jobs:
         run: |
           CHANGED_PATHS_ARG=""
           if [ "${{ steps.link_scope.outputs.mode }}" = "partial" ]; then
-            CHANGED_PATHS_ARG="-Dtest.crawl.changed-paths=${{ steps.link_scope.outputs.paths }}"
+            CHANGED_PATHS_ARG="-Dtest.crawl.changed-paths=${{ steps.link_scope.outputs.link_paths }}"
           fi
           EXCLUDE_ARG="-Dtest.crawl.exclude-paths=/version/2,/version/3,/version/4,/version/5,/version/main"
           if [ "${{ steps.infra.outputs.include_versions }}" = "true" ]; then
@@ -349,76 +483,6 @@ jobs:
               cat target/crawl-summary.txt
             } >> "$GITHUB_STEP_SUMMARY"
           fi
-
-      - name: Store PR id
-        run: echo ${{ github.event.number }} > ./target/roq/pr-id.txt
-
-      # Same changed-page detection as the link crawler uses, so the preview job can report on it:
-      # the first line is the scope (skip, full or partial), the second the comma separated pages
-      - name: Store changed pages
-        env:
-          PAGES_MODE: ${{ steps.link_scope.outputs.pages }}
-          CHANGED_PATHS: ${{ steps.link_scope.outputs.paths }}
-          CHANGED_COUNT: ${{ steps.link_scope.outputs.count }}
-          INFRA: ${{ steps.link_scope.outputs.infra }}
-          REASON: ${{ steps.link_scope.outputs.reason }}
-        run: |
-          if [ -n "$PAGES_MODE" ]; then
-            printf '%s\n%s\n%s\n%s\n%s\n' "$PAGES_MODE" "$CHANGED_PATHS" "$CHANGED_COUNT" "$INFRA" "$REASON" > ./target/roq/changed-pages.txt
-          fi
-
-      - name: Reduce the size of the website to be compatible with surge
-        run: |
-          SITE_DIR="target/roq"
-          # Keep only the 10 most recent newsletter editions (by number)
-          if [ -d "$SITE_DIR/newsletter" ]; then
-            ls -1 "$SITE_DIR/newsletter" | sort -n | head -n -10 | while read -r dir; do
-              rm -rf "$SITE_DIR/newsletter/$dir"
-            done
-          fi
-          # Remove post images only referenced by blog posts older than ~2 months.
-          # Uses filename dates instead of mtime (which breaks after file moves/migrations).
-          CUTOFF=$(date -d '50 days ago' +%Y-%m-%d)
-          RECENT_IMGS=$(mktemp)
-          OLD_IMGS=$(mktemp)
-          POSTS_DIR=content/posts
-          [ -d _posts ] && POSTS_DIR=_posts
-          # Posts may sit directly in the posts dir or in year sub-folders, and be .adoc or .md.
-          shopt -s nullglob globstar
-          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md}; do
-            POST_DATE=$(basename "$post" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
-            [ -z "$POST_DATE" ] && continue
-            if [ "$POST_DATE" \> "$CUTOFF" ]; then
-              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$RECENT_IMGS" 2>/dev/null || true
-            else
-              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$OLD_IMGS" 2>/dev/null || true
-            fi
-          done
-          comm -23 <(sort -u "$OLD_IMGS") <(sort -u "$RECENT_IMGS") | while read -r imgdir;
-          do
-           rm -rf "$SITE_DIR/assets/images/posts/$imgdir"
-          done
-          rm -f "$RECENT_IMGS" "$OLD_IMGS"
-          rm -rf "$SITE_DIR"/assets/stickers
-          rm -rf "$SITE_DIR"/assets/images/desktopwallpapers
-          rm -rf "$SITE_DIR"/assets/images/stickers
-          # Keep main and the newest numbered version, drop the rest
-          if [ -d "$SITE_DIR/version" ]; then
-            NEWEST=$(ls -1 "$SITE_DIR/version" | grep -v main | sort -t. -k1,1n -k2,2n | tail -1)
-            for v in "$SITE_DIR/version"/*/; do
-              NAME=$(basename "$v")
-              if [ "$NAME" != "main" ] && [ "$NAME" != "$NEWEST" ]; then
-                rm -rf "$v"
-              fi
-            done
-          fi
-
-      - name: Publishing directory for PR preview
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: site
-          path: ./target/roq
-          retention-days: 3
 
   theme:
     name: Theme

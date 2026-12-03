@@ -62,7 +62,9 @@ The script auto-detects what you were working on and opens the right page:
 | No changes | `/blog/` (listing only) |
 
 The slug is derived from the filename: strip the `YYYY-MM-DD-` prefix
-and the file extension (`.adoc`, `.asciidoc`, or `.md`).
+and the file extension (`.adoc`, `.asciidoc`, or `.md`). For a folder
+post, it is the folder name without the date. Changing an image in a
+post folder counts as a change to that post.
 
 Change detection uses a `.blog-preview-last-run` timestamp file on
 repeat runs, and falls back to `git diff`/`git log` on first run.
@@ -80,12 +82,67 @@ For blog-only work, `serve-noguides.sh` is the fastest option.
 
 ## Blog Post File Conventions
 
-- Location: `content/posts/YYYY-MM-DD-slug.adoc` (or `.asciidoc`, `.md`)
+- Location: `content/posts/YYYY/YYYY-MM-DD-slug.adoc` (or `.asciidoc`, `.md`)
+- A post with images is a folder instead:
+  `content/posts/YYYY/YYYY-MM-DD-slug/index.adoc`, with the images next
+  to `index.adoc` (see below)
 - Front matter fields: `layout: post`, `title`, `tags`, `synopsis`, `author`
 - `author` must match a key in `_data/authors.yaml`
 - Tags: lowercase, space-separated — e.g. `tags: extension kafka`
-- Images: store in `public/assets/images/posts/<slug>/`, reference with
-  `:imagesdir: /assets/images/posts/<slug>`
+
+### Images
+
+Put a post's images in its folder and reference them by relative path:
+
+```
+content/posts/2026/2026-11-25-my-post/
+├── index.adoc
+├── architecture.webp
+└── social.webp
+```
+
+```asciidoc
+---
+layout: post
+title: My post
+socialimage: social.webp
+...
+---
+
+image::architecture.webp[Architecture diagram]
+```
+
+- **No `:imagesdir:`.** Roq publishes every non-page file in the folder
+  next to the post (`/blog/my-post/architecture.webp`), so relative paths
+  work on the site and in IDE or GitHub previews.
+- **`socialimage`** (the `og:image` card) and **`thumbnailimage`** (the
+  user-stories band) can also be relative; the templates resolve them
+  against the post folder. They must name a file that exists there, or the
+  build fails.
+- **Don't put other `.adoc`, `.md` or `.html` files in the folder** — Roq
+  would publish them as pages.
+- **Images shared by several posts** stay in
+  `public/assets/images/posts/<dir>/` and are referenced by absolute path
+  (`image::/assets/images/posts/<dir>/x.webp[]`). Social cards of posts
+  published before posts moved into folders also stay there, because
+  social networks cache their URLs: don't move them.
+- The RSS feed rewrites relative image URLs to absolute ones, so feed
+  readers show them too.
+
+## Quarkus Insights Summary Posts
+
+Summary posts for a Quarkus Insights episode carry an extra front-matter
+field with the episode number:
+
+```yaml
+tags: quarkus-insights
+insights-episode: 268
+```
+
+This adds a banner to the post (link to the video from
+`_data/insights-videos.yaml`, plus a link to the episode list), and adds a
+"Blog summary" link to that episode's row on `/insights/`. The number must
+match the `episode` in `_data/insights-videos.yaml`.
 
 ## Future-Dated Posts
 
@@ -100,7 +157,6 @@ production until the target's date, and the link checker will flag it.
 Make the link conditional on the target page existing:
 
 ```asciidoc
-:imagesdir: /assets/images/posts/<slug>
 :qute:
 
 ...
@@ -122,7 +178,8 @@ target post. Things to get right:
   `{#...}` or `{/...}` in the post (e.g. in code samples) is parsed
   by Qute too.
 - **The path is relative to `content/`** and includes any year
-  directory and the file extension. A wrong path silently returns
+  directory and the file extension. For a folder post, it ends in
+  `/index.adoc`. A wrong path silently returns
   null, so the link never appears.
 - **The dev server always shows the link**, because it serves future
   posts. To check production behaviour, run a static build:
@@ -138,7 +195,7 @@ target post. Things to get right:
 ## Iteration Loop
 
 ```
-Edit content/posts/YYYY-MM-DD-slug.adoc (or .asciidoc / .md) → save → Roq rebuilds → browser refreshes
+Edit content/posts/YYYY/YYYY-MM-DD-slug.adoc (or …/YYYY-MM-DD-slug/index.adoc) → save → Roq rebuilds → browser refreshes
 ```
 
 Quarkus dev mode watches for file changes and triggers an incremental
@@ -171,8 +228,13 @@ server to force a restart, or stop and re-run `./serve-noguides.sh`.
 
 **Post not appearing** — Check that the file is in `content/posts/`
 with the correct `YYYY-MM-DD-slug.adoc` (or `.asciidoc`, `.md`)
-naming and that the front matter `layout: post` and `author` fields
+naming, or is the `index.adoc` of a `YYYY-MM-DD-slug/` folder, and that the front matter `layout: post` and `author` fields
 are present and valid.
+
+**Image not showing** — For a folder post, check the image is in the
+same folder as `index.adoc` and that the post has no `:imagesdir:` line
+left over. A relative path in a single-file post doesn't work: turn the
+post into a folder.
 
 **Slow first start** — The first run downloads Maven dependencies.
 Subsequent starts are fast.
