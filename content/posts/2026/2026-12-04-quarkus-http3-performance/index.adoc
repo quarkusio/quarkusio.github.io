@@ -74,7 +74,38 @@ Was the burst of handshakes enough to explain that? In a separate diagnostic I b
 
 I raised the effective receive buffer from 208 KiB to 8 MiB on *each Quarkus UDP socket* and verified it with `ss -ulnm`. I kept stock Netty and left QUIC distribution off. Every HTTP/3 workload now passed both rounds, with zero socket drops in the measured windows. In this plot and the ones that follow, a gray tick marks a valid measurement from the preceding configuration. https://github.com/yuhaibohotmail/quarkus-http3-benchmark#quic-distribution-and-udp-receive-buffers[Receive-buffer setup]
 
-I set the buffer size in C code and kept the same Quarkus `application.properties`. At startup, `LD_PRELOAD` loaded the benchmark library into the server process and `HTTPBENCH_UDP_PORT` selected the port. Before calling Linux `bind()`, the library selected UDP sockets binding to that port and ran the following code on each one. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/d63042d218806492e3375a71a8dbbba47c24a7a5/test-udp-rcvbuf.c[Benchmark socket code]
+I compiled the benchmark’s `test-udp-rcvbuf.c` into a shared library and loaded it into the Quarkus process with `LD_PRELOAD`. The library intercepts calls to `bind()`, so I first had to pick out the benchmark listeners. This function reads the port from an IPv4 or IPv6 address, compares it with `HTTPBENCH_UDP_PORT`, and checks `SO_TYPE` to select datagram sockets. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/d63042d218806492e3375a71a8dbbba47c24a7a5/test-udp-rcvbuf.c[Full C source]
+
+[source,c]
+----
+static int matches_test_socket(int fd, const struct sockaddr *address, socklen_t length) {
+    if (address == NULL || length < sizeof(address->sa_family)) {
+        return 0;
+    }
+    in_port_t port;
+    if (address->sa_family == AF_INET && length >= sizeof(struct sockaddr_in)) {
+        port = ((const struct sockaddr_in *)address)->sin_port;
+    } else if (address->sa_family == AF_INET6 && length >= sizeof(struct sockaddr_in6)) {
+        port = ((const struct sockaddr_in6 *)address)->sin6_port;
+    } else {
+        return 0;
+    }
+    const char *target = getenv("HTTPBENCH_UDP_PORT");
+    if (target == NULL) {
+        return 0;
+    }
+    char *end;
+    long test_port = strtol(target, &end, 10);
+    if (end == target || *end != '\0' || test_port != ntohs(port)) {
+        return 0;
+    }
+    int type;
+    socklen_t size = sizeof(type);
+    return getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM;
+}
+----
+
+For each socket that passed that check, the wrapper set the receive buffer before calling the original `bind()`.
 
 [source,c]
 ----
@@ -117,7 +148,7 @@ An earlier single-generator CPU profile with 8 MiB buffers showed where the work
 
 I kept stock Netty and the 8 MiB buffers, and enabled `setLoadBalanced(true)` in the benchmark's Quarkus HTTP server customizer. In the profiling experiment all eight event loops now did measurable work. In the two-generator benchmark, immediate REST Uni at `64 × 8` jumped from 19,047 to 105,783 requests/s. P99 fell from 32.9 to 13.7 ms. The process used 6.51 cores on average and spent 61.6 µs per request. The extra throughput came from doing more work in parallel. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/quarkus/src/main/java/bench/QuicSocketDistribution.java[Benchmark customizer]
 
-This CDI bean is how the benchmark reaches the Vert.x QUIC setting. I added `-Dbench.quic-load-balanced=true` to the Quarkus launch and `HTTPBENCH_REQUIRE_REUSEPORT=1` to the preload environment so the benchmark would also check the socket option.
+I passed `-Dbench.quic-load-balanced=true` at startup. This CDI bean applied that setting to the Vert.x QUIC listener.
 
 [source,java]
 ----
@@ -133,6 +164,21 @@ public class QuicSocketDistribution implements HttpServerConfigCustomizer {
         if (Boolean.getBoolean("bench.quic-load-balanced")) {
             config.getQuicConfig().setLoadBalanced(true);
         }
+    }
+}
+----
+
+To verify that Vert.x had enabled port reuse on the benchmark port, I set `HTTPBENCH_REQUIRE_REUSEPORT=1` for the same C library. Before binding each matching socket, the wrapper read `SO_REUSEPORT` with `getsockopt()`. If the read failed or the option was off, the bind failed, so I could catch a configuration error before sending traffic.
+
+[source,c]
+----
+if (getenv("HTTPBENCH_REQUIRE_REUSEPORT") != NULL) {
+    int enabled = 0;
+    socklen_t option_length = sizeof(enabled);
+    if (getsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &enabled, &option_length) != 0 || !enabled) {
+        fprintf(stderr, "SO_REUSEPORT is required for the benchmark UDP socket\n");
+        errno = EINVAL;
+        return -1;
     }
 }
 ----
