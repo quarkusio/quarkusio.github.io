@@ -116,12 +116,12 @@ if (setsockopt(fd, SOL_SOCKET, SO_RCVBUFFORCE, &size, sizeof(size)) != 0) {
 }
 ----
 
-The `setsockopt()` call required `CAP_NET_ADMIN`. The code requested 4 MiB. With Linux socket bookkeeping included, `ss -ulnm` showed `rb8388608`, or 8 MiB, on every listener. Here is the worker launch, with `SERVER_IP` set to the server’s LAN address.
+The `setsockopt()` call required `CAP_NET_ADMIN`. The code requested 4 MiB. With Linux socket bookkeeping included, `ss -ulnm` showed `rb8388608`, or 8 MiB, on every listener. I later moved the C library into `patches/` and made the effective size configurable in MiB. This command reproduces the measured setting with `HTTPBENCH_UDP_RCVBUF_MIB=8` and the server’s LAN address in `SERVER_IP`. Setting the buffer parameter to `0` leaves the socket’s existing size in place. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/c75c75af6b950c74f575adefa61e8b27f2c73ad0/patches/test-udp-rcvbuf.c[Configurable C source]
 
 [source,sh]
 ----
-cc -O2 -fPIC -shared -o test-udp-rcvbuf.so test-udp-rcvbuf.c -ldl
-HTTPBENCH_UDP_PORT=28541 LD_PRELOAD="$PWD/test-udp-rcvbuf.so" \
+cc -O2 -fPIC -shared -o test-udp-rcvbuf.so patches/test-udp-rcvbuf.c -ldl
+HTTPBENCH_UDP_PORT=28541 HTTPBENCH_UDP_RCVBUF_MIB=8 LD_PRELOAD="$PWD/test-udp-rcvbuf.so" \
   java -Xms256m -Xmx1g -Dquarkus.http.host="$SERVER_IP" \
   -Dquarkus.http.ssl-port=28541 -jar stock-worker/quarkus-run.jar
 ----
@@ -290,6 +290,8 @@ Here is the two-file patch I used for the JVM and Native Image comparison. The e
 ----
 
 With batching disabled, the helper called the original send method immediately. With batching on, the first eligible write queues a task and subsequent writes can join it. The guards leave the flush to the existing read-complete and writable-stream paths when those paths are already handling it.
+
+The reproduction project now provides an optional Maven profile, `bench-quic-patch`, to select the experimental QUIC JAR when packaging the JVM app or compiling a Native Image. Send batching defaults to off and can be enabled at startup. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/c75c75af6b950c74f575adefa61e8b27f2c73ad0/patches/README.md[Patch build instructions]
 
 I kept the receive-buffer environment and distribution setting from the previous run. Here is the patched worker JVM invocation. I set `BATCH` to `false` for the control process and to `true` for the next launch. Both `bench.*` flags in this command are Java system properties read by the benchmark code.
 
