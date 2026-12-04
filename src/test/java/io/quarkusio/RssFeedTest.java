@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -194,13 +195,29 @@ public class RssFeedTest extends BrowserTest {
     }
 
     private static int status(HttpClient client, String url) {
-        try {
-            return client.send(HttpRequest.newBuilder(URI.create(url)).GET().build(),
-                    HttpResponse.BodyHandlers.discarding()).statusCode();
-        } catch (Exception e) {
-            return 599;
+        Exception last = null;
+        for (int attempt = 1; attempt <= STATUS_ATTEMPTS; attempt++) {
+            try {
+                return client.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(30)).GET().build(),
+                        HttpResponse.BodyHandlers.discarding()).statusCode();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return 599;
+            } catch (Exception e) {
+                last = e;
+                try {
+                    Thread.sleep(500L * attempt);
+                } catch (InterruptedException ie) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
         }
+        System.err.println("No response from " + url + " after " + STATUS_ATTEMPTS + " attempts: " + last);
+        return 599;
     }
+
+    private static final int STATUS_ATTEMPTS = 3;
 
     private static String stripFragment(String url) {
         int hash = url.indexOf('#');
