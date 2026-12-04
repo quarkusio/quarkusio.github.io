@@ -144,16 +144,16 @@ So we decided to simply use what we already have in our toolbox, Mutiny, and the
 ```code
 @Incoming("in")
 @Outgoing("group-out")
-public Multi<Message<List<ErpMessage>>> group(Multi<KafkaRecord<String, RawMessage>> events) { //
+public Multi<Message<List<ErpMessage>>> group(Multi<KafkaRecord<String, RawMessage>> events) { // <1>
     return events
-            .group().by(record -> record.getPayload().type) //
-            .flatMap(group -> group.group().intoLists().of(size, duration)) //
-            .filter(group -> !group.isEmpty()) //
+            .group().by(record -> record.getPayload().type) // <2>
+            .flatMap(group -> group.group().intoLists().of(size, duration)) // <3>
+            .filter(group -> !group.isEmpty()) // <4>
             .flatMap(groupedMultis -> {
-                List<ErpMessage> erpMsg = groupedMultis.stream() //
+                List<ErpMessage> erpMsg = groupedMultis.stream() // <5>
                         .map(record -> toErpMessage(record))
                         .collect(Collectors.toList());
-                return Multi.createFrom().item(KafkaRecord.of((String) null, erpMsg)); //
+                return Multi.createFrom().item(KafkaRecord.of((String) null, erpMsg)); // <6>
             });
 }
 ```

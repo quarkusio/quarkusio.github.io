@@ -22,12 +22,12 @@ Generally speaking, mass indexing can be as simple as:
 
 ```java
 @Inject
-SearchMapping searchMapping; //
+SearchMapping searchMapping; // <1>
 // ...
 
-var future = searchMapping.scope(Object.class) //
-    .massIndexer() //
-    .start(); //
+var future = searchMapping.scope(Object.class) // <2>
+    .massIndexer() // <3>
+    .start(); // <4>
 ```
 
 1. Inject `SearchMapping` somewhere in your app so that it can be used to access Hibernate Search capabilities.
@@ -41,8 +41,8 @@ For Hibernate Search to perform this operation, we must tell it how to load the 
 public class GuideLoadingBinder implements EntityLoadingBinder {
 
     @Override
-    public void bind(EntityLoadingBindingContext context) { //
-        context.massLoadingStrategy(Guide.class, new MassLoadingStrategy<Guide, Guide>() { //
+    public void bind(EntityLoadingBindingContext context) { // <1>
+        context.massLoadingStrategy(Guide.class, new MassLoadingStrategy<Guide, Guide>() { // <2>
             // ...
         });
     }
@@ -55,7 +55,7 @@ public class GuideLoadingBinder implements EntityLoadingBinder {
 And then, with the entity loading binder defined, we can simply reference it within the `@SearchEntity` annotation:
 
 ```java
-@SearchEntity(loadingBinder = @EntityLoadingBinderRef(type = GuideLoadingBinder.class)) //
+@SearchEntity(loadingBinder = @EntityLoadingBinderRef(type = GuideLoadingBinder.class)) // <1>
 @Indexed( ... )
 public class Guide {
     @DocumentId
@@ -82,7 +82,7 @@ new MassLoadingStrategy<Guide, Guide>() {
     @Override
     public MassIdentifierLoader createIdentifierLoader(LoadingTypeGroup<Guide> includedTypes,
             MassIdentifierSink<Guide> sink, MassLoadingOptions options) {
-            // ...  //
+            // ...  // <1>
         };
     }
 
@@ -90,7 +90,7 @@ new MassLoadingStrategy<Guide, Guide>() {
     public MassEntityLoader<Guide> createEntityLoader(LoadingTypeGroup<Guide> includedTypes,
             MassEntitySink<Guide> sink,
             MassLoadingOptions options) {
-        return new MassEntityLoader<Guide>() { //
+        return new MassEntityLoader<Guide>() { // <2>
             @Override
             public void close() {
                 // noting to do
@@ -98,7 +98,7 @@ new MassLoadingStrategy<Guide, Guide>() {
 
             @Override
             public void load(List<Guide> guides) throws InterruptedException {
-                sink.accept(guides); //
+                sink.accept(guides); // <3>
             }
         };
     }
@@ -116,14 +116,14 @@ Since the guide search entities are constructed from the information read from a
 
 ```java
 @Inject
-SearchMapping searchMapping; //
+SearchMapping searchMapping; // <1>
 // ...
 
-var future = searchMapping.scope(Object.class) //
-    .context(GuideLoadingContext.class, guideLoadingContext) //
-    // ...
-    .massIndexer() //
-    .start(); //
+var future = searchMapping.scope(Object.class) // <2>
+    .context(GuideLoadingContext.class, guideLoadingContext) // <3>
+    // ... <4>
+    .massIndexer() // <5>
+    .start(); // <6>
 ```
 
 1. Inject `SearchMapping` somewhere in your application.
@@ -139,13 +139,13 @@ public class GuideLoadingContext {
     private final Iterator<Guide> guides;
 
     GuideLoadingContext(Stream<Guide> guides) {
-        this.guides = guides.iterator(); //
+        this.guides = guides.iterator(); // <1>
     }
 
     public List<Guide> nextBatch(int batchSize) {
         List<Guide> list = new ArrayList<>();
         for (int i = 0; guides.hasNext() && i < batchSize; i++) {
-            list.add(guides.next()); //
+            list.add(guides.next()); // <2>
         }
         return list;
     }
@@ -161,7 +161,7 @@ Now, having the way of reading the entities in batches from the stream and knowi
 @Override
 public MassIdentifierLoader createIdentifierLoader(LoadingTypeGroup<Guide> includedTypes,
         MassIdentifierSink<Guide> sink, MassLoadingOptions options) {
-    var context = options.context(GuideLoadingContext.class); //
+    var context = options.context(GuideLoadingContext.class); // <1>
     return new MassIdentifierLoader() {
         @Override
         public void close() {
@@ -170,16 +170,16 @@ public MassIdentifierLoader createIdentifierLoader(LoadingTypeGroup<Guide> inclu
 
         @Override
         public long totalCount() {
-            return 0; //
+            return 0; // <2>
         }
 
         @Override
         public void loadNext() throws InterruptedException {
-            List<Guide> batch = context.nextBatch(options.batchSize()); //
+            List<Guide> batch = context.nextBatch(options.batchSize()); // <3>
             if (batch.isEmpty()) {
-                sink.complete();  //
+                sink.complete();  // <4>
             } else {
-                sink.accept(batch); //
+                sink.accept(batch); // <5>
             }
         }
     };

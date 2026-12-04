@@ -29,194 +29,194 @@ Since Hibernate Search does not provide the rollover feature out of the box ([ye
 
    ```
    @Inject
-   SearchMapping searchMapping; //
+   SearchMapping searchMapping; // <1>
    // ...
 
-   searchMapping.scope(MyIndexedEntity.class).schemaManager() //
-       .exportExpectedSchema((backendName, indexName, export) -> { //
+   searchMapping.scope(MyIndexedEntity.class).schemaManager() // <2>
+       .exportExpectedSchema((backendName, indexName, export) -> { // <3>
            var createIndexRequestBody = export.extension(ElasticsearchExtension.get())
-                   .bodyParts().get(0); //
-           var mappings = createIndexRequestBody.getAsJsonObject("mappings"); //
-           var settings =createIndexRequestBody.getAsJsonObject("settings"); //
+                   .bodyParts().get(0); // <4>
+           var mappings = createIndexRequestBody.getAsJsonObject("mappings"); // <5>
+           var settings =createIndexRequestBody.getAsJsonObject("settings"); // <6>
        });
    ```
 
-2. Inject `SearchMapping` somewhere in your app so that we can use it to access a schema manager.
-3. Get a schema manager for the indexed entity we are interested in (`MyIndexedEntity`). If all entities should be targeted, then `Object.class` can be used to create the scope.
-4. Use the export schema API to access the mapping information.
-5. Use the extension to get access to the Elasticsearch-specific `.bodyParts()` method that returns a JSON representing the JSON HTTP body needed to create the indexes.
-6. Get the mapping information for the particular index.
-7. Get the settings for the particular index.
+   1. Inject `SearchMapping` somewhere in your app so that we can use it to access a schema manager.
+   2. Get a schema manager for the indexed entity we are interested in (`MyIndexedEntity`). If all entities should be targeted, then `Object.class` can be used to create the scope.
+   3. Use the export schema API to access the mapping information.
+   4. Use the extension to get access to the Elasticsearch-specific `.bodyParts()` method that returns a JSON representing the JSON HTTP body needed to create the indexes.
+   5. Get the mapping information for the particular index.
+   6. Get the settings for the particular index.
 
    1. Get the reference to the Elasticsearch client, so we can perform API calls to the search backend cluster:
 
    ```
    @Inject
-   SearchMapping searchMapping; //
+   SearchMapping searchMapping; // <1>
    // ...
-   RestClient client = searchMapping.backend() //
-       .unwrap(ElasticsearchBackend.class) //
-       .client(RestClient.class); //
+   RestClient client = searchMapping.backend() // <2>
+       .unwrap(ElasticsearchBackend.class) // <3>
+       .client(RestClient.class); // <4>
    ```
 
-8. Inject `SearchMapping` somewhere in your app so that we can use it to access a schema manager.
-9. Access the backend from a search mapping instance.
-10. Unwrap the backend to the `ElasticsearchBackend`, so that we can access backend-specific APIs.
-11. Get a reference to the Elasticsearch's rest client.
+   1. Inject `SearchMapping` somewhere in your app so that we can use it to access a schema manager.
+   2. Access the backend from a search mapping instance.
+   3. Unwrap the backend to the `ElasticsearchBackend`, so that we can access backend-specific APIs.
+   4. Get a reference to the Elasticsearch's rest client.
 
-    1. Create a new index using the OpenSearch/Elasticsearch rollover API that would allow us to keep using the existing index for read operations, while write operations will be sent to the new index:
+   1. Create a new index using the OpenSearch/Elasticsearch rollover API that would allow us to keep using the existing index for read operations, while write operations will be sent to the new index:
 
-    ```
-    @Inject
-    SearchMapping searchMapping; //
-    // ...
+   ```
+   @Inject
+   SearchMapping searchMapping; // <1>
+   // ...
 
-    SearchIndexedEntity<?> entity = searchMapping.indexedEntity(MyIndexedEntity.class);
-    var index = entity.indexManager().unwrap(ElasticsearchIndexManager.class).descriptor(); //
+   SearchIndexedEntity<?> entity = searchMapping.indexedEntity(MyIndexedEntity.class);
+   var index = entity.indexManager().unwrap(ElasticsearchIndexManager.class).descriptor(); // <2>
 
-    var request = new Request("POST", "/" + index.writeName() + "/_rollover"); //
-    var body = new JsonObject();
-    body.add("mappings", mappings);
-    body.add("settings", settings);
-    body.add("aliases", new JsonObject()); //
-    request.setEntity(new StringEntity(gson.toJson(body), ContentType.APPLICATION_JSON));
+   var request = new Request("POST", "/" + index.writeName() + "/_rollover"); // <3>
+   var body = new JsonObject();
+   body.add("mappings", mappings);
+   body.add("settings", settings);
+   body.add("aliases", new JsonObject()); // <4>
+   request.setEntity(new StringEntity(gson.toJson(body), ContentType.APPLICATION_JSON));
 
-    var response = client.performRequest(request); //
-    //...
-    ```
+   var response = client.performRequest(request); // <5>
+   //...
+   ```
 
-12. Inject `SearchMapping` somewhere in your app so that we can use it to access a schema manager.
-13. Get the index descriptor to get the aliases from it.
-14. Start building the rollover request body using the write index alias from the index descriptor.
-15. Note that we are including an empty "aliases" so that the aliases are not copied over to the new index, except for the write alias (which is implicitly updated since the rollover request is targeting it directly). We don't want the read alias to start pointing to the new index immediately.
-16. Perform the rollover API request using the Elasticsearch REST client obtained in the previous step.
+   1. Inject `SearchMapping` somewhere in your app so that we can use it to access a schema manager.
+   2. Get the index descriptor to get the aliases from it.
+   3. Start building the rollover request body using the write index alias from the index descriptor.
+   4. Note that we are including an empty "aliases" so that the aliases are not copied over to the new index, except for the write alias (which is implicitly updated since the rollover request is targeting it directly). We don't want the read alias to start pointing to the new index immediately.
+   5. Perform the rollover API request using the Elasticsearch REST client obtained in the previous step.
 
-    With this successfully completed, indexes are in the state we wanted:
+   With this successfully completed, indexes are in the state we wanted:
 
-    ![write app](write-app.webp)
+   ![write app](write-app.webp)
 
-    We can start populating our write index without affecting search requests.
+   We can start populating our write index without affecting search requests.
 
-    Once we are done with indexing, we can either commit or rollback depending on the results:
+   Once we are done with indexing, we can either commit or rollback depending on the results:
 
-    ![after indexing](after-indexing.webp)
+   ![after indexing](after-indexing.webp)
 
-    Committing the index rollover means that we are happy with the results and ready to switch to the new index for both reading and writing operations while removing the old one. To do that, we need to send a request to the cluster:
+   Committing the index rollover means that we are happy with the results and ready to switch to the new index for both reading and writing operations while removing the old one. To do that, we need to send a request to the cluster:
 
-    ```
-    var client = ...
+   ```
+   var client = ... <1>
 
-    var request = new Request("POST", "_aliases"); //
-    request.setEntity(new StringEntity("""
-            {
-                "actions": [
-                    {
-                        "add": {  //
-                            "index": "%s",
-                            "alias": "%s",
-                            "is_write_index": false
-                        },
-                        "remove_index": {  //
-                            "index": "%s"
-                        }
-                    }
-                ]
-            }
-            """.formatted( newIndexName, readAliasName, oldIndexName ) //
-        , ContentType.APPLICATION_JSON));
+   var request = new Request("POST", "_aliases"); // <2>
+   request.setEntity(new StringEntity("""
+           {
+               "actions": [
+                   {
+                       "add": {  // <3>
+                           "index": "%s",
+                           "alias": "%s",
+                           "is_write_index": false
+                       },
+                       "remove_index": {  // <4>
+                           "index": "%s"
+                       }
+                   }
+               ]
+           }
+           """.formatted( newIndexName, readAliasName, oldIndexName ) // <5>
+       , ContentType.APPLICATION_JSON));
 
-    var response = client.performRequest(request); //
-    //...
-    ```
+   var response = client.performRequest(request); // <5>
+   //...
+   ```
 
-17. Get access to the Elasticsearch REST client as described above.
-18. Start creating an `_aliases` API request.
-19. Add an action to update the index aliases to use the new index for both read and write operations. Here, we must make the read alias point to the new index.
-20. Add an action to remove the old index.
-21. The names of the new/old index can be retrieved from the response of the initial `_rollover` API request, while the aliases can be retrieved from the index descriptor.
+   1. Get access to the Elasticsearch REST client as described above.
+   2. Start creating an `_aliases` API request.
+   3. Add an action to update the index aliases to use the new index for both read and write operations. Here, we must make the read alias point to the new index.
+   4. Add an action to remove the old index.
+   5. The names of the new/old index can be retrieved from the response of the initial `_rollover` API request, while the aliases can be retrieved from the index descriptor.
 
-    Otherwise, if we have encountered an error or decided for any other reason to stop the rollover, we can roll back to using the initial index:
+   Otherwise, if we have encountered an error or decided for any other reason to stop the rollover, we can roll back to using the initial index:
 
-    ```
-    var client = ...
+   ```
+   var client = ... <1>
 
-    var request = new Request("POST", "_aliases"); //
-    request.setEntity(new StringEntity("""
-            {
-                "actions": [
-                    {
-                        "add": {  //
-                            "index": "%s",
-                            "alias": "%s",
-                            "is_write_index": true
-                        },
-                        "remove_index": {  //
-                            "index": "%s"
-                        }
-                    }
-                ]
-            }
-            """.formatted( oldIndexName, writeAliasName, newIndexName ) //
-        , ContentType.APPLICATION_JSON));
+   var request = new Request("POST", "_aliases"); // <2>
+   request.setEntity(new StringEntity("""
+           {
+               "actions": [
+                   {
+                       "add": {  // <3>
+                           "index": "%s",
+                           "alias": "%s",
+                           "is_write_index": true
+                       },
+                       "remove_index": {  // <4>
+                           "index": "%s"
+                       }
+                   }
+               ]
+           }
+           """.formatted( oldIndexName, writeAliasName, newIndexName ) // <5>
+       , ContentType.APPLICATION_JSON));
 
-    var response = client.performRequest(request); //
-    //...
-    ```
+   var response = client.performRequest(request); // <5>
+   //...
+   ```
 
-22. Get access to the Elasticsearch REST client as described above.
-23. Start creating an `_aliases` API request.
-24. Add an action to update the index aliases to use the old index for both read and write operations. Here, we must make the write alias point back to the old index.
-25. Add an action to remove the new index.
-26. The names of the new/old index can be retrieved from the response of the initial `_rollover` API request, while the aliases can be retrieved from the index descriptor.
+   1. Get access to the Elasticsearch REST client as described above.
+   2. Start creating an `_aliases` API request.
+   3. Add an action to update the index aliases to use the old index for both read and write operations. Here, we must make the write alias point back to the old index.
+   4. Add an action to remove the new index.
+   5. The names of the new/old index can be retrieved from the response of the initial `_rollover` API request, while the aliases can be retrieved from the index descriptor.
 
-    > [!NOTE]
-    > Keep in mind that in case of a rollback, your initial index may be out of sync if any write operations were performed while the write alias was pointing to the new index.
+   > [!NOTE]
+   > Keep in mind that in case of a rollback, your initial index may be out of sync if any write operations were performed while the write alias was pointing to the new index.
 
-    With this knowledge, we can organize the rollover process as follows:
+   With this knowledge, we can organize the rollover process as follows:
 
-    ```
-    try (Rollover rollover = Rollover.start(searchMapping)) {
-        // Perform the indexing operations ...
-        rollover.commit();
-    }
-    ```
+   ```
+   try (Rollover rollover = Rollover.start(searchMapping)) {
+       // Perform the indexing operations ...
+       rollover.commit();
+   }
+   ```
 
-    Where the `Rollover` class will look as follows:
+   Where the `Rollover` class will look as follows:
 
-    ```
-    class Rollover implements Closeable {
-        public static Rollover start(SearchMapping searchMapping) {
-            // initiate the rollover process by sending the _rollover request ...
-            // ...
-            return new Rollover( client, rolloverResponse );  //
-        }
+   ```
+   class Rollover implements Closeable {
+       public static Rollover start(SearchMapping searchMapping) {
+           // initiate the rollover process by sending the _rollover request ...
+           // ...
+           return new Rollover( client, rolloverResponse );  // <1>
+       }
 
-        @Override
-        public void close() {
-            if ( !done ) { //
-                rollback();
-            }
-        }
+       @Override
+       public void close() {
+           if ( !done ) { // <2>
+               rollback();
+           }
+       }
 
-        public void commit() {
-            // send the `_aliases` request to switch to the *new* index
-            // ...
-            done = true;
-        }
+       public void commit() {
+           // send the `_aliases` request to switch to the *new* index
+           // ...
+           done = true;
+       }
 
-        public void rollback() {
-            // send the `_aliases` request to switch to the *old* index
-            // ...
-            done = true;
-        }
-    }
-    ```
+       public void rollback() {
+           // send the `_aliases` request to switch to the *old* index
+           // ...
+           done = true;
+       }
+   }
+   ```
 
-27. Keep the reference to the Elasticsearch REST client to perform API calls.
-28. If we haven't successfully committed the rollover, it'll be rolled back on close.
+   1. Keep the reference to the Elasticsearch REST client to perform API calls.
+   2. If we haven't successfully committed the rollover, it'll be rolled back on close.
 
-    Once again, for a complete working example of this rollover implementation, check out the [search.quarkus.io on GitHub](https://github.com/quarkusio/search.quarkus.io).
+   Once again, for a complete working example of this rollover implementation, check out the [search.quarkus.io on GitHub](https://github.com/quarkusio/search.quarkus.io).
 
-    If you find this feature useful and would like to have it built-in into your Hibernate Search and Quarkus apps feel free to reach out to us on the [pending feature requests](https://hibernate.atlassian.net/browse/HSEARCH-3499) to discuss your ideas and suggestions.
+   If you find this feature useful and would like to have it built-in into your Hibernate Search and Quarkus apps feel free to reach out to us on the [pending feature requests](https://hibernate.atlassian.net/browse/HSEARCH-3499) to discuss your ideas and suggestions.
 
-    Stay tuned for more details in the coming weeks as we publish more blog posts diving into other interesting implementation aspects of this application. Happy searching and rolling over!
+   Stay tuned for more details in the coming weeks as we publish more blog posts diving into other interesting implementation aspects of this application. Happy searching and rolling over!

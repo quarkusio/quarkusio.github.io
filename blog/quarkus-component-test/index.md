@@ -36,18 +36,20 @@ import jakarta.inject.Inject;
 public class Foo {
 
     @Inject
-    Charlie charlie;
+    Charlie charlie; <1>
 
-    @ConfigProperty(name = "bar")
+    @ConfigProperty(name = "bar") <2>
     boolean bar; 
 
-    public String ping() {
+    public String ping() { <3>
         return bar ? charlie.ping() : "nok";
     }
 }
 ```
 
-\<1>	`Foo` depends on `Charlie` which declares a method `ping()`. \<2>	`Foo` depends on the config property `bar`. \<3>  The goal is to test this method which makes use of the `Charlie` dependency and the `bar` config property.
+1. `Foo` depends on `Charlie` which declares a method `ping()`.
+2. `Foo` depends on the config property `bar`.
+3. The goal is to test this method which makes use of the `Charlie` dependency and the `bar` config property.
 
 Then, a simple component test looks like this:
 

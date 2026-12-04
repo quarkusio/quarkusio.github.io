@@ -20,8 +20,8 @@ First, add the `quarkus-container-image-jib` extension to the project:
 Next, open the `application.properties` file and add the following properties:
 
 ```properties
-quarkus.container-image.build=true #
-quarkus.container-image.name=virtual-threads-demos-${quarkus.application.name} #
+quarkus.container-image.build=true # <1>
+quarkus.container-image.name=virtual-threads-demos-${quarkus.application.name} # <2>
 ```
 
 1. Enable container image build; every `mvn package` run will build a container image.

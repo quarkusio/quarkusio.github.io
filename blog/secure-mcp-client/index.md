@@ -381,7 +381,7 @@ public class PoemResource {
 
     @GET
     public String getPoem() {
-        return poemService.writePoem();
+        return poemService.writePoem(); <4>
     }
 }
 ```
@@ -389,6 +389,7 @@ public class PoemResource {
 1. Require authenticated poem requests.
 2. AI Poem Service interface.
 3. Refer to the MCP client `user-name` configuration, see the [Poem Service Configuration](#poem-service-configuration) section below.
+4. Delegate the request to the AI `PoemService`.
 
 <a id="poem-service-configuration"></a>
 ### Poem Service Configuration
