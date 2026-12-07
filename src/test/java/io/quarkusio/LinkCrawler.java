@@ -711,82 +711,83 @@ final class LinkCrawler implements AutoCloseable {
                     continue;
                 }
 
-                if (incrementalMode && !seedUrls.contains(normalizedUrl)) {
-                    continue;
-                }
+                // Redirect stubs (templates/layouts/redirect.html) send the browser on with a
+                // meta refresh once they have loaded, so by the time a stub is read the browser
+                // may already be on its target, possibly on another site. A stub's only link is
+                // its target: follow it as an HTTP redirect would be followed, whatever the
+                // page's scope below, and read nothing else from the page.
+                String refreshTarget = metaRefreshTarget(p, response, currentUrl);
 
-            // In incremental mode, only extract links from seed pages (the
-            // changed pages). Non-seed pages are visited only to verify their
-            // status — a depth-1 check from each changed page.
-            if (incrementalMode && !seedUrls.contains(currentUrl)) {
-                continue;
-            }
-
-                // Pages outside the include list are visited only to verify their
-                // status; links are followed only from included pages and the
-                // start pages.
-                if (!startUrls.contains(normalizedUrl) && !isIncluded(normalizedUrl, includePaths)) {
-                    continue;
-                }
-
-                // Use the browser's actual URL (after redirects) as the base for
-                // resolving relative URLs — e.g. /newsletter/18 redirects to
-                // /newsletter/18/ and relative src="index_files/img.png" must
-                // resolve against the trailing-slash form.
-                String pageUrl = p.url();
-
-                // Some pages (old guide stubs) have JS redirects to production.
-                // If the browser navigated away from localhost, skip link
-                // extraction so we don't queue production URLs.
-                if (!pageUrl.startsWith(baseUrl)) {
-                    continue;
-                }
-
+                String pageUrl;
                 List<String> hrefs;
                 List<String> imageSrcs;
-                try {
-                    @SuppressWarnings("unchecked")
-                    var linkResult = (List<String>) p.evaluate(
-                            "sels => [...document.querySelectorAll('a[href]')]"
-                                    + ".filter(a => !sels.some(s => a.closest(s)))"
-                                    + ".map(a => a.getAttribute('href'))",
-                            excludeSelectors);
-                    hrefs = linkResult;
-
-                    @SuppressWarnings("unchecked")
-                    var imageResult = (List<String>) p.evaluate("""
-                            () => {
-                              const srcs = new Set();
-                              document.querySelectorAll('img[src]').forEach(img => srcs.add(img.getAttribute('src')));
-                              document.querySelectorAll('img[srcset], source[srcset]').forEach(el => {
-                                el.getAttribute('srcset').split(',').forEach(entry => {
-                                  const url = entry.trim().split(/\\s+/)[0];
-                                  if (url) srcs.add(url);
-                                });
-                              });
-                              return [...srcs];
-                            }""");
-                    imageSrcs = imageResult;
-
-                    // Capture every element id on the page while it is loaded, so
-                    // fragment anchors can be verified in memory later without a
-                    // second navigation pass.
-                    @SuppressWarnings("unchecked")
-                    var idResult = (List<String>) p.evaluate(
-                            "() => [...document.querySelectorAll('[id]')].map(e => e.id)");
-                    pageIds.put(normalizedUrl, new HashSet<>(idResult));
-
-                    // Extract publish date from blog posts and newsletters for old content filtering
-                    extractPublishDate(p, normalizedUrl, publishDates);
-                } catch (PlaywrightException e) {
-                    hrefs = extractLinksViaHttp(currentUrl);
-                    if (hrefs == null) {
-                        if (checkInternal) {
-                            brokenLinks.put(currentUrl, new BrokenLink(0, e.getMessage(), referrers.get(normalizedUrl)));
-                        }
+                if (refreshTarget != null) {
+                    pageUrl = response.url();
+                    hrefs = List.of(refreshTarget);
+                    imageSrcs = List.of();
+                } else {
+                    // In incremental mode, only extract links from seed pages (the
+                    // changed pages). Non-seed pages are visited only to verify their
+                    // status — a depth-1 check from each changed page.
+                    if (incrementalMode && (!seedUrls.contains(normalizedUrl)
+                            || !seedUrls.contains(currentUrl))) {
                         continue;
                     }
-                    imageSrcs = List.of();
+
+                    // Pages outside the include list are visited only to verify their
+                    // status; links are followed only from included pages and the
+                    // start pages.
+                    if (!startUrls.contains(normalizedUrl) && !isIncluded(normalizedUrl, includePaths)) {
+                        continue;
+                    }
+
+                    try {
+                        // One call, so the URL, links, images and ids all come from the same
+                        // document even if the page navigates while it is being read.
+                        @SuppressWarnings("unchecked")
+                        var read = (Map<String, Object>) p.evaluate(READ_PAGE_SCRIPT, excludeSelectors);
+
+                        // The document's own URL (after redirects) is the base for resolving
+                        // relative URLs — e.g. /newsletter/18 redirects to /newsletter/18/ and
+                        // relative src="index_files/img.png" must resolve against the
+                        // trailing-slash form.
+                        pageUrl = (String) read.get("url");
+
+                        // Some pages have JS redirects to production. If the document that was
+                        // read is not on localhost, don't queue its production URLs.
+                        if (!pageUrl.startsWith(baseUrl)) {
+                            continue;
+                        }
+
+                        @SuppressWarnings("unchecked")
+                        var links = (List<String>) read.get("links");
+                        hrefs = links;
+                        @SuppressWarnings("unchecked")
+                        var images = (List<String>) read.get("images");
+                        imageSrcs = images;
+
+                        // Keep every element id while the page is loaded, so fragment anchors
+                        // can be verified in memory later without a second navigation pass. If
+                        // a JS redirect moved to another page, they are that page's ids, not these.
+                        if (sameDocument(pageUrl, response.url())) {
+                            @SuppressWarnings("unchecked")
+                            var ids = (List<String>) read.get("ids");
+                            pageIds.put(normalizedUrl, new HashSet<>(ids));
+                        }
+
+                        // Extract publish date from blog posts and newsletters for old content filtering
+                        extractPublishDate(p, normalizedUrl, publishDates);
+                    } catch (PlaywrightException e) {
+                        pageUrl = response.url();
+                        hrefs = extractLinksViaHttp(currentUrl);
+                        if (hrefs == null) {
+                            if (checkInternal) {
+                                brokenLinks.put(currentUrl, new BrokenLink(0, e.getMessage(), referrers.get(normalizedUrl)));
+                            }
+                            continue;
+                        }
+                        imageSrcs = List.of();
+                    }
                 }
 
                 for (String href : hrefs) {
@@ -1081,6 +1082,94 @@ final class LinkCrawler implements AutoCloseable {
             if (delay.compareTo(maxDelay) > 0) delay = maxDelay;
         }
         return status;
+    }
+
+    // Reads everything the crawler needs from a page in one evaluation, so it all
+    // comes from the same document; takes the selectors whose links are ignored.
+    private static final String READ_PAGE_SCRIPT = """
+            sels => {
+              const srcs = new Set();
+              document.querySelectorAll('img[src]').forEach(img => srcs.add(img.getAttribute('src')));
+              document.querySelectorAll('img[srcset], source[srcset]').forEach(el => {
+                el.getAttribute('srcset').split(',').forEach(entry => {
+                  const url = entry.trim().split(/\\s+/)[0];
+                  if (url) srcs.add(url);
+                });
+              });
+              return {
+                url: location.href,
+                links: [...document.querySelectorAll('a[href]')]
+                  .filter(a => !sels.some(s => a.closest(s)))
+                  .map(a => a.getAttribute('href')),
+                images: [...srcs],
+                ids: [...document.querySelectorAll('[id]')].map(e => e.id)
+              };
+            }""";
+
+    private static final Pattern META_REFRESH_TAG = Pattern.compile(
+            "<meta\\s[^>]*http-equiv\\s*=\\s*[\"']?refresh[\"']?[^>]*>", Pattern.CASE_INSENSITIVE);
+    private static final Pattern CONTENT_ATTRIBUTE = Pattern.compile(
+            "\\scontent\\s*=\\s*(?:\"([^\"]*)\"|'([^']*)')", Pattern.CASE_INSENSITIVE);
+    private static final Pattern REFRESH_URL = Pattern.compile(
+            "^\\s*\\d*(?:\\.\\d*)?\\s*[;,]\\s*url\\s*=\\s*(['\"]?)(.+?)\\1\\s*$", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * The target of the page's meta refresh, or null if it has none. The live page is
+     * checked first; if it has already navigated away (or is navigating), the served HTML
+     * is fetched again, so a stub is recognised however far its refresh has got.
+     */
+    private static String metaRefreshTarget(Page p, Response response, String url) {
+        try {
+            @SuppressWarnings("unchecked")
+            var probe = (Map<String, Object>) p.evaluate("() => ({url: location.href, "
+                    + "refresh: document.querySelector('meta[http-equiv=\"refresh\" i]')?.content ?? null})");
+            if (sameDocument((String) probe.get("url"), response.url())) {
+                return refreshUrl((String) probe.get("refresh"));
+            }
+        } catch (PlaywrightException ignored) {
+            // the page is navigating; its execution context went away
+        }
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(url))
+                    .GET()
+                    .timeout(Duration.ofSeconds(15))
+                    .build();
+            HttpResponse<String> served = SHARED_HTTP_CLIENT.send(request, HttpResponse.BodyHandlers.ofString());
+            Matcher tag = META_REFRESH_TAG.matcher(served.body());
+            if (!tag.find()) {
+                return null;
+            }
+            Matcher content = CONTENT_ATTRIBUTE.matcher(tag.group());
+            if (!content.find()) {
+                return null;
+            }
+            return refreshUrl(content.group(1) != null ? content.group(1) : content.group(2));
+        } catch (IOException | IllegalArgumentException e) {
+            return null;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        }
+    }
+
+    // The URL of a meta refresh's content ("0; url=..."), or null when it only reloads the page
+    static String refreshUrl(String content) {
+        if (content == null) {
+            return null;
+        }
+        Matcher m = REFRESH_URL.matcher(content);
+        return m.matches() ? m.group(2).trim() : null;
+    }
+
+    // Whether two URLs are of the same document: equal apart from the fragment and a trailing slash
+    static boolean sameDocument(String a, String b) {
+        return a != null && b != null && normalize(stripFragment(a)).equals(normalize(stripFragment(b)));
+    }
+
+    private static String stripFragment(String url) {
+        int hash = url.indexOf('#');
+        return hash < 0 ? url : url.substring(0, hash);
     }
 
     private static List<String> extractLinksViaHttp(String url) {
