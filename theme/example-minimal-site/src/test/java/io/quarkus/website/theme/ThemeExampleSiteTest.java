@@ -91,4 +91,21 @@ class ThemeExampleSiteTest {
         org.junit.jupiter.api.Assertions.assertTrue(ThemeSite.bundledCss().contains(".error-page .error-page-content"),
                 "error page styles in the bundle");
     }
+
+    @Test
+    void redirectsToAPageOnTheSite() {
+        RestAssured.get("/old/").then().statusCode(200)
+                .body(containsString("<meta charset=\"utf-8\">"))
+                .body(containsString("<title>Redirecting…</title>"))
+                .body(containsString("http-equiv=\"refresh\" content=\"0; url=/elsewhere/\">"))
+                .body(containsString("<p>Redirecting to <a href=\"/elsewhere/\">/elsewhere/</a>"));
+    }
+
+    @Test
+    void redirectsToAnExternalUrl() {
+        RestAssured.get("/external/").then().statusCode(200)
+                .body(containsString("content=\"0; url=https://example.org/page\""))
+                .body(containsString("<link rel=\"canonical\" href=\"https://example.org/page\" />"))
+                .body(containsString("<a href=\"https://example.org/page\">https://example.org/page</a>"));
+    }
 }
