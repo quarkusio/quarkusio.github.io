@@ -51,6 +51,9 @@ Then, in the site:
   theme stylesheets). It is a Sass partial, which isn't bundled on its own, so each site decides where the theme
   styles go relative to its own, usually first so the site styles can build on them, like quarkus.io's
   `web/main.scss`,
+- for a styled 404 page, nothing to do: the theme provides `content/404.md` (layout `error-page`). To change the wording, add
+  your own `content/404.md` with `layout: error-page`; it replaces the theme one. The layout renders the `Error 404`
+  heading, then the page body,
 - provide the footer content in `projectfooter.yaml`, in the site data dir: `footer_text`, `links` and
   `more_links`, see quarkus.io's `_data/projectfooter.yaml`. The link URLs are rendered as written, so a
   site under a root path should use absolute URLs or include the root path,

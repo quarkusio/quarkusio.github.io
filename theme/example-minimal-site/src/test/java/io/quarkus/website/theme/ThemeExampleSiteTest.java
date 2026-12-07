@@ -77,4 +77,18 @@ class ThemeExampleSiteTest {
         org.junit.jupiter.api.Assertions.assertTrue(css.contains("--project-footer-background-image"),
                 "footer background custom property in the bundle");
     }
+
+    @Test
+    void rendersErrorPageWithDefaultWording() {
+        RestAssured.get("/404.html").then().statusCode(200)
+                .body(containsString("<body class=\"error-page\">"))
+                .body(containsString("<div class=\"grid-wrapper error-page-content\">"))
+                .body(containsString("Error 404"))
+                .body(containsString("A haiku for you."))
+                .body(containsString("You have found nowhere."))
+                .body(containsString("The pathway to normal space<br/>is found in the nav."))
+                .body(not(containsString("{=")));
+        org.junit.jupiter.api.Assertions.assertTrue(ThemeSite.bundledCss().contains(".error-page .error-page-content"),
+                "error page styles in the bundle");
+    }
 }
