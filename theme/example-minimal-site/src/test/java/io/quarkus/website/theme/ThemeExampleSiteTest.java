@@ -1,0 +1,80 @@
+package io.quarkus.website.theme;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+
+import org.junit.jupiter.api.Test;
+
+import io.quarkiverse.roq.testing.RoqAndRoll;
+import io.quarkus.test.junit.QuarkusTest;
+import io.restassured.RestAssured;
+
+/**
+ * Checks that the example site, generated with the packaged theme jar, renders the theme.
+ * <p>
+ * quarkus.io uses the theme sources in place, so this is the check that the jar works in another site.
+ */
+@QuarkusTest
+@RoqAndRoll
+class ThemeExampleSiteTest {
+
+    @Test
+    void rendersLayoutAndContent() {
+        RestAssured.get("/").then().statusCode(200)
+                .body(containsString("<div class=\"content\">"))
+                .body(containsString("class=\"example-title\">Quarkus theme example"));
+    }
+
+    @Test
+    void rendersHeaderAndNavigation() {
+        RestAssured.get("/").then().statusCode(200)
+                .body(containsString("class=\"nav-wrapper\""))
+                .body(containsString(">WHAT IS QUARKUS?</a>"))
+                .body(containsString("<a href=\"https://quarkus.io/about\""))
+                .body(containsString("button-cta secondary white\">START CODING"))
+                .body(containsString("id='theme-toggle'"));
+    }
+
+    @Test
+    void rendersFooter() {
+        RestAssured.get("/").then().statusCode(200)
+                .body(containsString("Example footer text"))
+                .body(containsString("class=\"content cf-footer\""));
+    }
+
+    @Test
+    void leavesNoUnprocessedExpressions() {
+        // If templates/.qute is missing from the jar, the {=...} syntax is not processed
+        RestAssured.get("/").then().statusCode(200)
+                .body(not(containsString("{=")));
+    }
+
+    @Test
+    void themeAssetsAreServed() {
+        RestAssured.get("/assets/javascript/colormode.js").then().statusCode(200)
+                .body(containsString("function setTheme"));
+        RestAssured.get("/assets/javascript/mobile-nav.js").then().statusCode(200);
+        RestAssured.get("/assets/images/quarkus_logo_horizontal_rgb_reverse.svg").then().statusCode(200);
+        RestAssured.get("/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp").then().statusCode(200);
+        RestAssured.get("/assets/images/bg-footer.webp").then().statusCode(200);
+    }
+
+    @Test
+    void themeAssetsAreReferencedFromTheSiteRoot() {
+        RestAssured.get("/").then().statusCode(200)
+                .body(containsString("src=\"/assets/javascript/colormode.js\""))
+                .body(containsString("src=\"/assets/javascript/mobile-nav.js\""))
+                .body(containsString("src=\"/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp\""))
+                .body(containsString("src=\"/assets/images/quarkus_logo_horizontal_rgb_reverse.svg\""))
+                .body(containsString("<a href=\"/\"><img loading=\"lazy\""))
+                .body(containsString("--project-footer-background-image: url('/assets/images/bg-footer.webp')"));
+    }
+
+    @Test
+    void themeStylesAreBundled() {
+        String css = ThemeSite.bundledCss();
+        org.junit.jupiter.api.Assertions.assertTrue(css.contains(".nav-wrapper"), "theme styles in the bundle");
+        org.junit.jupiter.api.Assertions.assertTrue(css.contains("--project-footer-background-image"),
+                "footer background custom property in the bundle");
+    }
+}
