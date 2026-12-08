@@ -43,6 +43,25 @@ class ThemeExampleSiteTest {
     }
 
     @Test
+    void footerLinksQuarkusToQuarkusIo() {
+        // Like the header, unless quarkus-website-theme.links-url is set
+        RestAssured.get("/").then().statusCode(200)
+                .body(containsString("<a href=\"https://quarkus.io/\"><img loading=\"lazy\""))
+                .body(containsString("Copyright © <a href=\"https://quarkus.io/\">Quarkus</a>"));
+    }
+
+    @Test
+    void addsSiteScriptsAfterTheThemeScripts() {
+        String html = RestAssured.get("/extra-scripts/").then().statusCode(200).extract().asString();
+        int themeScript = html.indexOf("/assets/javascript/mobile-nav.js");
+        int siteScript = html.indexOf("window.exampleExtraScript = true;");
+        org.junit.jupiter.api.Assertions.assertTrue(themeScript > 0, "theme scripts kept");
+        org.junit.jupiter.api.Assertions.assertTrue(siteScript > themeScript, "site script after the theme scripts");
+        RestAssured.get("/").then().statusCode(200)
+                .body(not(containsString("window.exampleExtraScript")));
+    }
+
+    @Test
     void leavesNoUnprocessedExpressions() {
         // If templates/.qute is missing from the jar, the {=...} syntax is not processed
         RestAssured.get("/").then().statusCode(200)
@@ -66,7 +85,6 @@ class ThemeExampleSiteTest {
                 .body(containsString("src=\"/assets/javascript/mobile-nav.js\""))
                 .body(containsString("src=\"/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp\""))
                 .body(containsString("src=\"/assets/images/quarkus_logo_horizontal_rgb_reverse.svg\""))
-                .body(containsString("<a href=\"/\"><img loading=\"lazy\""))
                 .body(containsString("--project-footer-background-image: url('/assets/images/bg-footer.webp')"));
     }
 
