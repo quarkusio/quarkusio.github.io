@@ -57,6 +57,8 @@ Then, in the site:
 - provide the footer content in `projectfooter.yaml`, in the site data dir: `footer_text`, `links` and
   `more_links`, see quarkus.io's `_data/projectfooter.yaml`. The link URLs are rendered as written, so a
   site under a root path should use absolute URLs or include the root path,
+- redirect pages (`layout: redirect`, with `link` and `newUrl` in the front matter, and `external: true` when `newUrl`
+  is not on the site) use the theme's `redirect` layout,
 - load the site's own assets with `site.url.fromRoot('/assets/...')` in templates. A URL written with a
   leading slash points at the server root, which is not the site root when the site is served under a
   `quarkus.http.root-path` (a GitHub Pages project site, for example). The theme's own assets already do this.
