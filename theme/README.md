@@ -5,12 +5,16 @@ The look of quarkus.io, packaged as a [Roq](https://iamroq.dev/) theme so other 
 It provides:
 
 - the `base` layout (`templates/theme-layouts/quarkus/base.html`), with `lang`, `head`, `header`, `footer`
-  and `scripts` sections that sites can override,
+  and `scripts` sections that sites can override, and an empty `extra-scripts` section after `scripts`, so a site
+  can add its own scripts without repeating the theme ones,
 - the header with the main navigation, call to action, language switcher and colour mode toggle
   (`templates/partials/quarkus/header.html`); the menus are part of the theme, so they are the same on every site
   using it, and their links point at https://quarkus.io/ unless `quarkus-website-theme.links-url` is set (quarkus.io,
   and the localized sites built from this repository, set it to `/` so the links stay on the site),
-- the project footer and the minimal (Commonhaus) footer,
+- the project footer and the minimal (Commonhaus) footer; like the header, their Quarkus logo and Quarkus link
+  point at https://quarkus.io/ unless `quarkus-website-theme.links-url` is set. A site can point just these two
+  links elsewhere with `quarkus-website-theme.footer-home-url`; a path such as `/` follows the site root path, so a
+  subsite sets it to `/` to link to its own home,
 - the colours, colour modes (light, dark, system), grid and global styles, and the header and footer styles
   (`web/app/`),
 - the logos, `colormode.js` and `mobile-nav.js` (`public/assets/`).

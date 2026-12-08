@@ -107,7 +107,8 @@ class ThemeRootPathTest {
                 "src=\"/foo/assets/javascript/mobile-nav.js\"",
                 "src=\"/foo/assets/images/quarkus_logo_horizontal_rgb_600px_reverse.webp\"",
                 "src=\"/foo/assets/images/quarkus_logo_horizontal_rgb_reverse.svg\"",
-                "<a href=\"/foo/\"><img loading=\"lazy\"" }) {
+                // Links to quarkus.io, not the site root, like the header logo
+                "<a href=\"https://quarkus.io/\"><img loading=\"lazy\"" }) {
             assertTrue(html.contains(url), "expected " + url + " in the page");
         }
     }
