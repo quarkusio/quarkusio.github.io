@@ -181,7 +181,7 @@ quarkus extension add quarkus-container-image-podman
 
 The extension `quarkus-container-image-openshift` is using OpenShift binary builds in order to perform container builds inside the OpenShift cluster. The idea behind the binary build is that you just upload the artifact and its dependencies to the cluster and during the build they will be merged to a builder image (defaults to `ubi10/openjdk-25` or `ubi10/openjdk-21`).
 
-The benefit of this approach, is that it can be combined with OpenShift's `DeploymentConfig` that makes it easy to roll out changes to the cluster.
+The benefit of this approach, is that it can be combined with OpenShift's `Deployment` that makes it easy to roll out changes to the cluster.
 
 To use this feature, add the following extension to your project.
 

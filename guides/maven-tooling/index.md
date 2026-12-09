@@ -18,7 +18,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=my-groupId \
     -DprojectArtifactId=my-artifactId
 
@@ -45,13 +45,13 @@ If you are using the Maven command, the following table lists the attributes you
 | `platformArtifactId` | `quarkus-bom` | The artifact id of the target platform BOM. |
 | `platformVersion` | The version currently recommended by the [Quarkus Extension Registry](/guides/extension-registry-user/index.md) | The version of the platform you want the project to use. It can also accept a version range, in which case the latest from the specified range will be used. |
 | `stream` | *Not set* | A target platform stream, for example `3.15` or `io.quarkus.platform:3.15`. When specified, the extension registry client will be used to resolve the platform BOM corresponding to the given stream. Cannot be combined with `platformGroupId`, `platformArtifactId`, or `platformVersion`. |
-| `javaVersion` | 17 | The version of Java you want the project to use. |
+| `javaVersion` | The most recent LTS version supported by both the JDK running the plugin and the target platform | The version of Java you want the project to use. It is adjusted to the closest LTS version supported by the target platform: requesting a version older than the minimum Java version of the target platform raises it to that minimum. |
 | `className` | *Not created if omitted* | The fully qualified name of the generated resource |
 | `path` | `/hello` | The resource path, only relevant if `className` is set. |
 | `extensions` | *\[\]* | The list of extensions to add to the project (comma-separated) |
 | `quarkusRegistryClient` | `true` | Whether Quarkus should use the online registry to resolve extension catalogs. If this is set to false, the extension catalog will be narrowed to the defined (or default) platform BOM. |
 
-By default, the command will target the `io.quarkus.platform:quarkus-bom:4.0.1` platform release (unless the coordinates of the desired platform release have been specified).
+By default, the command will target the `io.quarkus.platform:quarkus-bom:4.0.2` platform release (unless the coordinates of the desired platform release have been specified).
 
 The project is generated in a directory named after the passed artifactId. If the directory already exists, the generation fails.
 
@@ -495,11 +495,11 @@ Usually, dependencies of an application (which is a Maven project) could be disp
 Executing `./mvnw quarkus:dependency-tree` on your project should result in an output similar to:
 
 ```text
-[INFO] --- quarkus-maven-plugin:4.0.1:dependency-tree (default-cli) @ getting-started ---
+[INFO] --- quarkus-maven-plugin:4.0.2:dependency-tree (default-cli) @ getting-started ---
 [INFO] org.acme:getting-started:jar:1.0.0-SNAPSHOT
-[INFO] └─ io.quarkus:quarkus-resteasy-deployment:jar:4.0.1 (compile)
-[INFO]    ├─ io.quarkus:quarkus-resteasy-server-common-deployment:jar:4.0.1 (compile)
-[INFO]    │  ├─ io.quarkus:quarkus-core-deployment:jar:4.0.1 (compile)
+[INFO] └─ io.quarkus:quarkus-resteasy-deployment:jar:4.0.2 (compile)
+[INFO]    ├─ io.quarkus:quarkus-resteasy-server-common-deployment:jar:4.0.2 (compile)
+[INFO]    │  ├─ io.quarkus:quarkus-core-deployment:jar:4.0.2 (compile)
 [INFO]    │  │  ├─ commons-beanutils:commons-beanutils:jar:1.9.3 (compile)
 [INFO]    │  │  │  ├─ commons-logging:commons-logging:jar:1.2 (compile)
 [INFO]    │  │  │  └─ commons-collections:commons-collections:jar:3.2.2 (compile)
@@ -1101,6 +1101,7 @@ The properties are shown below:
 | [lock] <a id="quarkus-core_quarkus-package-jar-add-runner-suffix"></a> [`quarkus.package.jar.add-runner-suffix`](#quarkus-core_quarkus-package-jar-add-runner-suffix) config_property_copy_button:+++quarkus.package.jar.add-runner-suffix+++[]<br><br>Indicates whether the generated JAR file should have the runner suffix appended. Only applicable to the `JarType#UBER_JAR uber-JAR output type`. If disabled, the JAR built by the original build system (Maven, Gradle, etc.) will be replaced with the Quarkus-built uber-JAR.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_ADD_RUNNER_SUFFIX+++[] | boolean | `true` |
 | [lock] <a id="quarkus-core_quarkus-package-jar-tree-shake-mode"></a> [`quarkus.package.jar.tree-shake.mode`](#quarkus-core_quarkus-package-jar-tree-shake-mode) config_property_copy_button:+++quarkus.package.jar.tree-shake.mode+++[]<br><br>Whether to perform class reachability analysis and exclude non-reachable classes from the produced JAR.<br><br>\* `none` - No analysis or exclusion is performed. \* `classes` - Exclude non-reachable classes from dependencies.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_TREE_SHAKE_MODE+++[] | tooltip:none[No analysis or exclusion is performed.], tooltip:classes[Exclude non-reachable classes from dependencies.] | tooltip:none[No analysis or exclusion is performed.] |
 | [lock] <a id="quarkus-core_quarkus-package-jar-tree-shake-excluded-artifacts"></a> [`quarkus.package.jar.tree-shake.excluded-artifacts`](#quarkus-core_quarkus-package-jar-tree-shake-excluded-artifacts) config_property_copy_button:+++quarkus.package.jar.tree-shake.excluded-artifacts+++[]<br><br>Dependency artifacts to exclude from tree-shaking. All classes from excluded artifacts are preserved regardless of reachability analysis.<br><br>This is useful for libraries that perform self-integrity checks (e.g., BouncyCastle FIPS) or that load classes in ways the tree-shaker cannot detect.<br><br>Each dependency is expressed as `groupId:artifactId[:[classifier][:[type]]]`. The classifier and type are optional. If the type is missing, `jar` is assumed.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_TREE_SHAKE_EXCLUDED_ARTIFACTS+++[] | list of string |  |
+| [lock] <a id="quarkus-core_quarkus-package-jar-tree-shake-keep-classes"></a> [`quarkus.package.jar.tree-shake.keep-classes`](#quarkus-core_quarkus-package-jar-tree-shake-keep-classes) config_property_copy_button:+++quarkus.package.jar.tree-shake.keep-classes+++[]<br><br>Dependency classes to keep regardless of reachability analysis, expressed as fully qualified binary class names, e.g. `com.example.Outer$Inner` for a member class.<br><br>Each class is treated as a root of the reachability analysis: the classes it references, its supertypes and its member classes are kept as well.<br><br>This is a finer-grained alternative to `excluded-artifacts` for classes that are loaded in ways the tree-shaker cannot detect. A class that isn't a candidate for removal, such as an application class, a class of an excluded artifact or a class that isn't on the runtime classpath, is reported with a warning.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_TREE_SHAKE_KEEP_CLASSES+++[] | list of string |  |
 | [lock] <a id="quarkus-core_quarkus-package-jar-force-use-artifact-id-only-as-name"></a> [`quarkus.package.jar.force-use-artifact-id-only-as-name`](#quarkus-core_quarkus-package-jar-force-use-artifact-id-only-as-name) config_property_copy_button:+++quarkus.package.jar.force-use-artifact-id-only-as-name+++[]<br><br>Indicates a list of dependency for which the jar will use artifactId.type filename scheme Each dependency needs to be expressed in the following format:<br><br>`groupId:artifactId[:[classifier][:[type]]]`<br><br>With the classifier and type being optional (note that the brackets (`[]`) denote optionality and are not a part of the syntax specification). The group ID and artifact ID must be present and non-empty.<br><br>If the type is missing, the artifact is assumed to be of type `jar`.<br><br>This parameter is optional; if absent, jar names will use groupId.artifactId++\[++-version++\]\[++-classifier++\]++.type scheme Note that using this parameter is not recommended and only be used for specific corner cases when the jar name is enforced.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_FORCE_USE_ARTIFACT_ID_ONLY_AS_NAME+++[] | list of GACT | `com.sap.conn.jco:sapjco3::jar`, `com.sap.conn.idoc:sapidoc3::jar` |
 | [lock] <a id="quarkus-core_quarkus-package-jar-crac-enabled"></a> [`quarkus.package.jar.crac.enabled`](#quarkus-core_quarkus-package-jar-crac-enabled) config_property_copy_button:+++quarkus.package.jar.crac.enabled+++[]<br><br>Whether to enable CRaC checkpointing feature.<br><br>Note that it is a no-op if not using a JVM distribution supporting CRaC.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_CRAC_ENABLED+++[] | boolean | `false` |
 | [lock] <a id="quarkus-core_quarkus-package-jar-user-providers-directory"></a> [`quarkus.package.jar.user-providers-directory`](#quarkus-core_quarkus-package-jar-user-providers-directory) config_property_copy_button:+++quarkus.package.jar.user-providers-directory+++[]<br><br>This is an advanced option that only takes effect for development mode.<br><br>If this is specified a directory of this name will be created in the jar distribution. Users can place jar files in this directory, and when re-augmentation is performed these will be processed and added to the class-path.<br><br>Note that before reaugmentation has been performed these jars will be ignored, and if they are updated the app should be reaugmented again.<br><br>Environment variable: env_var_with_copy_button:+++QUARKUS_PACKAGE_JAR_USER_PROVIDERS_DIRECTORY+++[] | string |  |
@@ -1242,11 +1243,11 @@ Here is an example `info` output for a simple project:
 [INFO] Building code-with-quarkus 1.0.0-SNAPSHOT
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO]
-[INFO] --- quarkus-maven-plugin:4.0.1:info (default-cli) @ code-with-quarkus ---
+[INFO] --- quarkus-maven-plugin:4.0.2:info (default-cli) @ code-with-quarkus ---
 [WARNING] quarkus:info goal is experimental, its options and output may change in future versions
 [INFO] Quarkus platform BOMs: <1>
-[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.1
-[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.1
+[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.2
+[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.2
 [INFO]
 [INFO] Extensions from io.quarkus.platform:quarkus-bom: <2>
 [INFO]   io.quarkus:quarkus-rest
@@ -1272,11 +1273,11 @@ Here is an example `info` output for a simple project:
 `quarkus:info` will also highlight basic Quarkus dependency version misalignments, in case they are detected. For example, if we modify the project mentioned above by removing the `camel-quarkus-rabbitmq` extension from the dependencies and adding a `2.6.3.Final` `<version>` element to the `quarkus-rest` dependency that is managed by the `quarkus-bom` and then run `quarkus:info` again, we'll see something like:
 
 ```text
-[INFO] --- quarkus-maven-plugin:4.0.1:info (default-cli) @ code-with-quarkus ---
+[INFO] --- quarkus-maven-plugin:4.0.2:info (default-cli) @ code-with-quarkus ---
 [WARNING] quarkus:info goal is experimental, its options and output may change in future versions
 [INFO] Quarkus platform BOMs:
-[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.1
-[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.1 | unnecessary <1>
+[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.2
+[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.2 | unnecessary <1>
 [INFO]
 [INFO] Extensions from io.quarkus.platform:quarkus-bom:
 [INFO]   io.quarkus:quarkus-resteasy-reactive:2.6.3.Final | misaligned <2>
@@ -1291,7 +1292,7 @@ Here is an example `info` output for a simple project:
 ```
 
 1. The `quarkus-camel-bom` import is now reported as 'unnecessary' since none of the Quarkus extensions it includes are found among the project dependencies
-2. The version `2.6.3.Final` of the `quarkus-resteasy-reactive` is now reported as being misaligned with the version managed by the Quarkus platform BOM imported in the project, which is 4.0.1
+2. The version `2.6.3.Final` of the `quarkus-resteasy-reactive` is now reported as being misaligned with the version managed by the Quarkus platform BOM imported in the project, which is 4.0.2
 
 <a id="project-update"></a>
 ## Quarkus project update
@@ -1316,12 +1317,12 @@ Assuming we have a project including Kogito, Camel and core Quarkus extensions a
 [INFO] Building code-with-quarkus 1.0.0-SNAPSHOT
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO]
-[INFO] --- quarkus-maven-plugin:4.0.1:update (default-cli) @ code-with-quarkus ---
+[INFO] --- quarkus-maven-plugin:4.0.2:update (default-cli) @ code-with-quarkus ---
 [WARNING] quarkus:update goal is experimental, its options and output might change in future versions
 [INFO]
 [INFO] Recommended Quarkus platform BOM updates: <1>
-[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.1
-[INFO] Update: io.quarkus.platform:quarkus-camel-bom:pom:2.7.1.Final -> 4.0.1
+[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.2
+[INFO] Update: io.quarkus.platform:quarkus-camel-bom:pom:2.7.1.Final -> 4.0.2
 ```
 
 1. A list of currently recommended Quarkus platform BOM updates
@@ -1333,7 +1334,7 @@ If we modify the project to remove all the Camel Quarkus extensions from the pro
 
 ```text
 [INFO] Recommended Quarkus platform BOM updates: <1>
-[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.1
+[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.2
 [INFO] Remove: io.quarkus.platform:quarkus-camel-bom:pom:2.7.1.Final <2>
 [INFO]
 [INFO] Extensions from io.quarkus.platform:quarkus-bom:

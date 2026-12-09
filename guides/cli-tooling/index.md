@@ -79,7 +79,7 @@ Once installed `quarkus` will be in your `$PATH` and if you run `quarkus --versi
 
 ```shell
 quarkus --version
-4.0.1
+4.0.2
 ```
 
 > [!CAUTION]
@@ -112,7 +112,7 @@ Once installed `quarkus` will be in your `$PATH` and if you run `quarkus --versi
 
 ```shell
 quarkus --version
-4.0.1
+4.0.2
 ```
 
 SDKMAN! will let you know when new versions are available so updates will be straightforward:
@@ -144,7 +144,7 @@ Once installed `quarkus` will be in your `$PATH` and if you run `quarkus --versi
 
 ```shell
 quarkus --version
-4.0.1
+4.0.2
 ```
 
 You can upgrade the Quarkus CLI with:
@@ -180,7 +180,7 @@ Once installed `quarkus` will be in your `$PATH` and if you run `quarkus --versi
 
 ```shell
 quarkus --version
-4.0.1
+4.0.2
 ```
 
 You can upgrade the Quarkus CLI with:
@@ -206,7 +206,7 @@ It will install the latest version of the Quarkus CLI. Once installed `quarkus` 
 
 ```shell
 quarkus --version
-4.0.1
+4.0.2
 ```
 
 You can upgrade the Quarkus CLI with:
@@ -358,7 +358,7 @@ Both `quarkus create` and `quarkus extension list` allow you to explicitly speci
 
    A [Quarkus Platform release BOM](/guides/platform/index.md#quarkus-platform-bom) is identified by `groupId:artifactId:version` (GAV) coordinates. When specifying a platform release BOM, you may use empty segments to fall back to default values (shown with `quarkus create app --help`). If you specify only one segment (no `:`), it is assumed to be a version.
 
-   `io.quarkus.platform` is the default `groupId`. Specifying `-P :quarkus-bom:` is equivalent to `-P io.quarkus.platform:quarkus-bom:4.0.1`. Note that you need to specify the `groupId` to work with a snapshot, e.g. `-P io.quarkus::999-SNAPSHOT` is equivalent to `-P io.quarkus:quarkus-bom:999-SNAPSHOT`.
+   `io.quarkus.platform` is the default `groupId`. Specifying `-P :quarkus-bom:` is equivalent to `-P io.quarkus.platform:quarkus-bom:4.0.2`. Note that you need to specify the `groupId` to work with a snapshot, e.g. `-P io.quarkus::999-SNAPSHOT` is equivalent to `-P io.quarkus:quarkus-bom:999-SNAPSHOT`.
 
    Default values are subject to change. Use the `--dry-run` option to see the computed value.
 

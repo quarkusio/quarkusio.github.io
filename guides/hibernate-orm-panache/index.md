@@ -43,13 +43,11 @@ public class Person extends PanacheEntity {
 }
 ```
 
-You have noticed how much more compact and readable the code is? Does this look interesting? Read on!
+> [!NOTE]
+> The `list()` method accepts Hibernate Query Language (HQL) fragments and supplies the missing parts of the query. HQL extends the Jakarta Persistence Query Language (JPQL).
 
 > [!NOTE]
-> the `list()` method might be surprising at first. It takes fragments of HQL (JP-QL) queries and contextualizes the rest. That makes for very concise but yet readable code.
-
-> [!NOTE]
-> what was described above is essentially the [active record pattern](https://www.martinfowler.com/eaaCatalog/activeRecord.html), sometimes just called the entity pattern. Hibernate with Panache also allows for the use of the more classical [repository pattern](https://martinfowler.com/eaaCatalog/repository.html) via `PanacheRepository`.
+> This example uses the [active record pattern](https://www.martinfowler.com/eaaCatalog/activeRecord.html), also known as the entity pattern. Hibernate ORM with Panache also supports the [repository pattern](https://martinfowler.com/eaaCatalog/repository.html) through `PanacheRepository`.
 
 ## Solution
 
@@ -111,8 +109,8 @@ quarkus.datasource.db-kind = postgresql <1>
 %prod.quarkus.hibernate-orm.schema-management.strategy=create <2>
 ```
 
-1. [Configure the datasource](/guides/datasource/index.md) for production, relying on [Dev Services](/guides/datasource/index.md#dev-services) for connection information in tests / dev mode.
-2. Configure Hibernate ORM to create the schema on startup in production, which is useful for experimentation, but rely on [convenient defaults in tests / dev mode](/guides/hibernate-orm/index.md#dev-mode).
+1. [Configure data sources](/guides/datasource/index.md) for production and rely on [Dev Services](/guides/datasource/index.md#dev-services) for connection information in dev mode or tests.
+2. Configure Hibernate ORM to create the schema on startup in production for this example. In dev mode or tests, use the [default schema management settings](/guides/hibernate-orm/index.md#dev-mode).
 
 ## Solution 1: using the active record pattern
 
@@ -289,6 +287,7 @@ When using the repository pattern, you can define your entities as regular Jakar
 ```java
 package org.acme;
 
+import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import java.time.LocalDate;
@@ -332,7 +331,7 @@ public class Person {
 
 ### Defining your repository
 
-When using Repositories, you get the exact same convenient methods as with the active record pattern, injected in your Repository, by making them implements `PanacheRepository`:
+When using Repositories, you get the exact same convenient methods as with the active record pattern, injected in your Repository, by making them implement `PanacheRepository`:
 
 ```java
 package org.acme;
@@ -410,7 +409,7 @@ List<Person> allPersons = personRepository.listAll();
 person = personRepository.findById(personId);
 
 // finding specific persons by their IDs
-List<Person> personsById = personRepository.findByIds(List.of(personId1, personId2);
+List<Person> personsById = personRepository.findByIds(List.of(personId1, personId2));
 
 // finding a specific person by ID via an Optional
 Optional<Person> optional = personRepository.findByIdOptional(personId);
@@ -446,18 +445,19 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-Stream<Person> persons = personRepository.streamAll();
-List<String> namesButEmmanuels = persons
-    .map(p -> p.name.toLowerCase() )
-    .filter( n -> ! "emmanuel".equals(n) )
-    .collect(Collectors.toList());
+try (Stream<Person> persons = personRepository.streamAll()) {
+    List<String> namesButEmmanuels = persons
+        .map(p -> p.getName().toLowerCase() )
+        .filter( n -> ! "emmanuel".equals(n) )
+        .collect(Collectors.toList());
+}
 ```
 
 > [!NOTE]
 > The `stream` methods require a transaction to work.
 
 > [!NOTE]
-> The rest of the documentation show usages based on the active record pattern only, but keep in mind that they can be performed with the repository pattern as well. The repository pattern examples have been omitted for brevity.
+> The rest of the documentation shows usages based on the active record pattern only, but keep in mind that they can be performed with the repository pattern as well. The repository pattern examples have been omitted for brevity.
 
 ## Writing a Jakarta REST resource
 
@@ -546,7 +546,7 @@ public class PersonResource {
 ```
 
 > [!NOTE]
-> Be careful to use the `@Transactional` annotation on the operations that modify the database, you can add the annotation at the class level for simplicity purpose.
+> Be careful to use the `@Transactional` annotation on the operations that modify the database, you can add the annotation at the class level for simplicity.
 
 To make it easier to showcase some capabilities of Hibernate ORM with Panache on Quarkus with Dev mode, some test data should be inserted into the database by adding the following content to a new file named src/main/resources/data.sql:
 
@@ -558,7 +558,7 @@ ALTER SEQUENCE person_seq RESTART WITH 2;
 > [!NOTE]
 > If you would like to initialize the DB when you start the Quarkus app in your demo ("production") environment, add `quarkus.hibernate-orm.schema-management.strategy=drop-and-create` and `quarkus.hibernate-orm.data-management.strategy=create` to the Quarkus startup options in addition to `data.sql`.
 
-After that, you can see the people list and add new person as followings:
+After that, you can see the people list and add a new person as follows:
 
 ```shell
 $ curl -w "\n" http://localhost:8080/persons
@@ -592,6 +592,7 @@ You should only use `list` and `stream` methods if your table contains small eno
 import io.quarkus.hibernate.orm.panache.PanacheQuery;
 import io.quarkus.panache.common.Page;
 import java.util.List;
+import java.util.stream.Stream;
 
 // create a query for all living persons
 PanacheQuery<Person> livingPersons = Person.find("status", Status.Alive);
@@ -614,11 +615,11 @@ int numberOfPages = livingPersons.pageCount();
 // get the total number of entities returned by this query without paging
 long count = livingPersons.count();
 
-// and you can chain methods of course
-return Person.find("status", Status.Alive)
+// and you can chain methods of course, for example to stream the second page
+Stream<Person> secondPageStream = Person.find("status", Status.Alive)
     .page(Page.ofSize(25))
     .nextPage()
-    .stream()
+    .stream();
 ```
 
 The `PanacheQuery` type has many other methods to deal with paging and returning streams.
@@ -660,13 +661,13 @@ But these methods also accept an optional `Sort` parameter, which allows you to 
 ```java
 import io.quarkus.panache.common.Sort;
 
-List<Person> persons = Person.list(Sort.by("name").and("birth"));
+List<Person> persons = Person.listAll(Sort.by("name").and("birth"));
 
 // and with more restrictions
 List<Person> persons = Person.list("status", Sort.by("name").and("birth"), Status.Alive);
 
 // and list first the entries with null values in the field "birth"
-List<Person> persons = Person.list(Sort.by("birth", Sort.NullPrecedence.NULLS_FIRST));
+List<Person> persons = Person.listAll(Sort.by("birth", Sort.NullPrecedence.NULLS_FIRST));
 ```
 
 The `Sort` class has plenty of methods for adding columns and specifying sort direction or the null precedence.
@@ -675,7 +676,7 @@ The `Sort` class has plenty of methods for adding columns and specifying sort di
 > Panache escapes column names in `Sort` to prevent HQL injection. If you need to use HQL functions such as `lower()` or `upper()` in your sort clause, you must disable escaping:
 
 ```java
-List<Person> persons = Person.list(Sort.by("lower(name)").disableEscaping());
+List<Person> persons = Person.listAll(Sort.by("lower(name)").disableEscaping());
 ```
 
 ### Simplified queries
@@ -685,20 +686,20 @@ Normally, HQL queries are of this form: `from EntityName [where ...] [order by .
 If your select query does not start with `from`, `select` or `with`, we support the following additional forms:
 
 - `order by ...` which will expand to `from EntityName order by ...`
-- `<singleAttribute>` (and single parameter) which will expand to `from EntityName where <singleAttribute> = ?`
+- `<singleAttribute>` (and single parameter) which will expand to `from EntityName where <singleAttribute> = ?1`
 - `where <query>` will expand to `from EntityName where <query>`
 - `<query>` will expand to `from EntityName where <query>`
 
 If your update query does not start with `update`, we support the following additional forms:
 
 - `from EntityName ...` which will expand to `update EntityName ...`
-- `set? <singleAttribute>` (and single parameter) which will expand to `update EntityName set <singleAttribute> = ?`
-- `set? <update-query>` will expand to `update EntityName set <update-query>`
+- `<singleAttribute>` (and single parameter) which will expand to `update EntityName set <singleAttribute> = ?1`
+- `set <update-query>` or `<update-query>`, both of which expand to `update EntityName set <update-query>`
 
 If your delete query does not start with `delete`, we support the following additional forms:
 
 - `from EntityName ...` which will expand to `delete from EntityName ...`
-- `<singleAttribute>` (and single parameter) which will expand to `delete from EntityName where <singleAttribute> = ?`
+- `<singleAttribute>` (and single parameter) which will expand to `delete from EntityName where <singleAttribute> = ?1`
 - `<query>` will expand to `delete from EntityName where <query>`
 
 > [!NOTE]
@@ -706,12 +707,12 @@ If your delete query does not start with `delete`, we support the following addi
 
 ```java
 Order.find("select distinct o from Order o left join fetch o.lineItems");
-Order.update("update Person set name = 'Mortal' where status = ?", Status.Alive);
+Person.update("update Person set name = 'Mortal' where status = ?1", Status.Alive);
 ```
 
 ### Named queries
 
-You can reference a named query instead of a (simplified) HQL query by prefixing its name with the '#' character. You can also use named queries for count, update and delete queries.
+You can reference a named query instead of a (simplified) HQL query by prefixing its name with the '#' character. You can also use named queries for count queries, and named statements for update and delete queries.
 
 ```java
 package org.acme;
@@ -721,15 +722,19 @@ import java.util.Map;
 import jakarta.persistence.Entity;
 import jakarta.persistence.NamedQueries;
 import jakarta.persistence.NamedQuery;
+import jakarta.persistence.NamedStatement;
+import jakarta.persistence.NamedStatements;
 
 import io.quarkus.hibernate.orm.panache.PanacheEntity;
 
 @Entity
 @NamedQueries({
     @NamedQuery(name = "Person.getByName", query = "from Person where name = ?1"),
-    @NamedQuery(name = "Person.countByStatus", query = "select count(*) from Person p where p.status = :status"),
-    @NamedQuery(name = "Person.updateStatusById", query = "update Person p set p.status = :status where p.id = :id"),
-    @NamedQuery(name = "Person.deleteById", query = "delete from Person p where p.id = ?1")
+    @NamedQuery(name = "Person.countByStatus", query = "select count(*) from Person p where p.status = :status")
+})
+@NamedStatements({
+    @NamedStatement(name = "Person.updateStatusById", statement = "update Person p set p.status = :status where p.id = :id"),
+    @NamedStatement(name = "Person.deleteById", statement = "delete from Person p where p.id = ?1")
 })
 
 public class Person extends PanacheEntity {
@@ -745,7 +750,7 @@ public class Person extends PanacheEntity {
         return count("#Person.countByStatus", Map.of("status", status));
     }
 
-    public static long updateStatusById(Status status, long id) {
+    public static int updateStatusById(Status status, long id) {
         return update("#Person.updateStatusById", Map.of("status", status, "id", id));
     }
 
@@ -782,7 +787,7 @@ Query projection can be done with the `project(Class)` method on the `PanacheQue
 
 You can use it to restrict which fields will be returned by the database.
 
-Hibernate will use **DTO projection** and generate a SELECT clause with the attributes from the projection class. This is also called **dynamic instantiation** or **constructor expression**, more info can be found on the Hibernate guide: [hql select clause](https://docs.hibernate.org/orm/8.0/userguide/html_single/#hql-select-clause)
+Hibernate uses **data transfer object (DTO) projection** to generate a SELECT clause with the attributes from the projection class. This is also called **dynamic instantiation** or **constructor expression**, more info can be found on the Hibernate guide: [hql select clause](https://docs.hibernate.org/orm/8.0/userguide/html_single/#hql-select-clause)
 
 The projection class needs to have a constructor that contains all its attributes, this constructor will be used to instantiate the projection DTO instead of using the entity class. This class must have a matching constructor with all the class attributes as parameters.
 
@@ -803,7 +808,7 @@ public class PersonName {
 PanacheQuery<PersonName> query = Person.find("status", Status.Alive).project(PersonName.class);
 ```
 
-1. The `@RegisterForReflection` annotation instructs Quarkus to keep the class and its members during the native compilation. More details about the `@RegisterForReflection` annotation can be found on  the [native application tips](/guides/writing-native-applications-tips/index.md#registerForReflection) page.
+1. The `@RegisterForReflection` annotation instructs Quarkus to keep the class and its members during the native compilation. More details about the `@RegisterForReflection` annotation can be found on the [native application tips](/guides/writing-native-applications-tips/index.md#registerForReflection) page.
 2. We use public fields here, but you can use private fields and getters/setters if you prefer.
 3. This constructor will be used by Hibernate, it must be the only constructor in your class and have all the class attributes as parameters.
 
@@ -917,10 +922,10 @@ PanacheQuery<RaceWeight> query = Person.find("select d.race, AVG(d.weight) from 
 > For example, this will fail:
 >
 > ```java
-> PanacheQuery<RaceWeight> query = Person.find("select new MyView(d.race, AVG(d.weight)) from Dog d group by d.race").project(AnotherView.class);
+> PanacheQuery<AnotherView> query = Person.find("select new MyView(d.race, AVG(d.weight)) from Dog d group by d.race").project(AnotherView.class);
 > ```
 
-If you need to have multiple constructors in your DTO, you must annotate the constructor intended to generate a SELECT clause with @ProjectedConstructor:
+If your DTO has multiple constructors, use `@ProjectedConstructor` to select the constructor Panache uses to generate the SELECT clause:
 
 ```java
 import io.quarkus.runtime.annotations.RegisterForReflection;
@@ -935,16 +940,16 @@ public class PersonName {
         this.name = name;
     }
 
-    public PersonName(String name, String otherField) {
+    public PersonName(String name, Status status) {
         this.name = name;
     }
 }
 
-// only 'name' will be loaded from the database
+// Only 'name' is loaded from the database.
 PanacheQuery<PersonName> query = Person.find("status", Status.Alive).project(PersonName.class);
 ```
 
-1. This will use your annotated constructor to create the query. (`select new PersonName(name) from ...`)
+1. Panache uses the annotated constructor to generate `select new PersonName(name) from ...`.
 
 > [!WARNING]
 > If a DTO used in a projection has multiple constructors and is not properly annotated, it may lead to **unexpected behavior**.
@@ -980,7 +985,7 @@ import jakarta.persistence.PersistenceException;
 public void create(Parameter parameter){
     try {
         //Here I use the persistAndFlush() shorthand method on a Panache repository to persist to database then flush the changes.
-        return parameterRepository.persistAndFlush(parameter);
+        parameterRepository.persistAndFlush(parameter);
     }
     catch(PersistenceException pe){
         LOG.error("Unable to create the parameter", pe);
@@ -1010,7 +1015,7 @@ public class PersonEndpoint {
     public Person findByIdForUpdate(Long id){
         Person p = Person.findById(id, LockModeType.PESSIMISTIC_WRITE);
         //do something useful, the lock will be released when the transaction ends.
-        return person;
+        return p;
     }
 
 }
@@ -1028,9 +1033,9 @@ public class PersonEndpoint {
     @GET
     @Transactional
     public Person findByNameForUpdate(String name){
-        Person p = Person.find("name", name).withLock(LockModeType.PESSIMISTIC_WRITE).findOne();
+        Person p = Person.find("name", name).withLock(LockModeType.PESSIMISTIC_WRITE).firstResult();
         //do something useful, the lock will be released when the transaction ends.
-        return person;
+        return p;
     }
 
 }
@@ -1040,7 +1045,7 @@ Be careful that locks are released when the transaction ends, so the method that
 
 ## Custom IDs
 
-IDs are often a touchy subject, and not everyone's up for letting them handled by the framework, once again we have you covered.
+IDs are often a touchy subject, and not everyone wants the framework to handle them, once again we have you covered.
 
 You can specify your own ID strategy by extending `PanacheEntityBase` instead of `PanacheEntity`. Then you just declare whatever ID you want as a public field:
 
@@ -1107,6 +1112,10 @@ public class Person extends PanacheEntity {
 
     public static List<Person> findOrdered() {
         return find("ORDER BY name").list();
+    }
+
+    public static void voidMethod() {
+        throw new RuntimeException("void");
     }
 }
 ```
@@ -1198,13 +1207,12 @@ public class PanacheFunctionalityTest {
 
 #### Mocking `EntityManager`, `Session` and entity instance methods
 
-If you need to mock entity instance methods, such as `persist()` you can do it by mocking the Hibernate ORM `Session` object:
+To mock a persistence operation such as `persist()`, inject a mock Hibernate ORM `Session`:
 
 ```java
 import io.quarkus.test.InjectMock;
 import io.quarkus.test.junit.QuarkusTest;
 import org.hibernate.Session;
-import org.hibernate.query.SelectionQuery;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -1218,16 +1226,12 @@ public class PanacheMockingTest {
 
     @BeforeEach
     public void setup() {
-        SelectionQuery mockQuery = Mockito.mock(SelectionQuery.class);
         Mockito.doNothing().when(session).persist(Mockito.any());
-        Mockito.when(session.createSelectionQuery(Mockito.anyString(), Mockito.any())).thenReturn(mockQuery);
-        Mockito.when(mockQuery.getSingleResult()).thenReturn(0l);
     }
 
     @Test
     public void testPanacheMocking() {
         Person p = new Person();
-        // mocked via EntityManager mocking
         p.persist();
         Assertions.assertNull(p.id);
 
@@ -1332,25 +1336,22 @@ public class PanacheFunctionalityTest {
 
 ## How and why we simplify Hibernate ORM mappings
 
-When it comes to writing Hibernate ORM entities, there are a number of annoying things that users have grown used to reluctantly deal with, such as:
+Writing Hibernate ORM entities often involves the following repetitive tasks:
 
-- Duplicating ID logic: most entities need an ID, most people don't care how it is set, because it is not really relevant to your model.
-- Traditional EE patterns advise to split entity definition (the model) from the operations you can do on them (DAOs, Repositories), but really that requires a split between the state and its operations even though we would never do something like that for regular objects in the Object-Oriented architecture, where state and methods are in the same class. Moreover, this requires two classes per entity, and requires injection of the DAO or Repository where you need to do entity operations, which breaks your edit flow and requires you to get out of the code you're writing to set up an injection point before coming back to use it.
-- Hibernate queries are super powerful, but overly verbose for common operations, requiring you to write queries even when you don't need all the parts.
-- Hibernate is very general-purpose, but does not make it trivial to do trivial operations that make up 90% of our model usage.
+- Defining an ID for each entity.
+- Defining a separate data access object (DAO) or repository to keep operations separate from entity state. The calling code needs an injection point for the DAO or repository.
+- Writing a complete query for a common operation when only part of the query varies.
 
-With Panache, we took an opinionated approach to tackle all these problems:
+Panache simplifies these tasks:
 
-- Make your entities extend `PanacheEntity`: it has an ID field that is auto-generated. If you require a custom ID strategy, you can extend `PanacheEntityBase` instead and handle the ID yourself.
-- Use public fields. Get rid of dumb getter and setters. Hibernate ORM w/o Panache also doesn't require you to use getters and setters, but Panache will additionally generate all getters and setters that are missing, and rewrite every access to these fields to use the accessor methods. This way you can still write *useful* accessors when you need them, which will be used even though your entity users still use field accesses. This implies that from the Hibernate perspective you're using accessors via getters and setters even while it looks like field accessors.
-- With the active record pattern: put all your entity logic in static methods in your entity class and don't create DAOs. Your entity superclass comes with lots of super useful static methods, and you can add your own in your entity class. Users can just start using your entity `Person` by typing `Person.` and getting completion for all the operations in a single place.
-- Don't write parts of the query that you don't need: write `Person.find("order by name")` or `Person.find("name = ?1 and status = ?2", "stef", Status.Alive)` or even better `Person.find("name", "stef")`.
-
-That's all there is to it: with Panache, Hibernate ORM has never looked so trim and neat.
+- Extend `PanacheEntity` to inherit an auto-generated ID. For a custom ID strategy, extend `PanacheEntityBase` and manage the ID yourself.
+- Use public fields. Hibernate ORM can map fields without accessors. Panache generates missing getters and setters for public persistent fields and rewrites field access to call them. You can still write custom accessors when your model needs them.
+- With the active record pattern, put entity operations in static methods on the entity itself. The entity superclass provides static methods for common operations, and you can add your own.
+- Write only the parts of the query you need, such as `Person.find("order by name")`, `Person.find("name = ?1 and status = ?2", "stef", Status.Alive)`, or `Person.find("name", "stef")`.
 
 ## Defining entities in external projects or jars
 
-Hibernate ORM with Panache in Quarkus relies on compile-time bytecode enhancements to your entities. If you define your entities in the same project where you build your Quarkus application, everything will work fine.
+Hibernate ORM with Panache in Quarkus relies on compile-time bytecode enhancements to your entities. When you define entities in the same project as your Quarkus application, Quarkus enhances their bytecode during the application build.
 
 If the entities come from external projects or jars, you can make sure that your jar is treated like a Quarkus application library by adding an empty `META-INF/beans.xml` file.
 

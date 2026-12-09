@@ -75,6 +75,16 @@ The glob patterns use the same syntax as `quarkus.native.resources.includes`. He
 > [!NOTE]
 > For more information about this topic, see the [GraalVM Accessing Resources in Native Image](https://www.graalvm.org/jdk25/reference-manual/native-image/metadata/#resources) guide.
 
+### Reading resources from external JARs at run time
+
+If your application uses `URLClassLoader` to read resources from an external JAR at run time, enable the `jar` URL protocol when building the native executable. Add the following to `application.properties`:
+
+```properties
+quarkus.native.additional-build-args=--enable-url-protocols=jar
+```
+
+This option lets the application read resources from the JAR without bundling them into the native executable. It does not enable loading Java classes from the JAR at run time.
+
 ### Registering for reflection
 
 When building a native executable, GraalVM operates with a closed world assumption. It analyzes the call tree and removes all the classes/methods/fields that are not used directly.

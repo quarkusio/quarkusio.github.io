@@ -40,7 +40,7 @@ Create the Quarkus AWS Lambda maven project using our Maven Archetype.
 mvn archetype:generate \
        -DarchetypeGroupId=io.quarkus \
        -DarchetypeArtifactId=quarkus-amazon-lambda-archetype \
-       -DarchetypeVersion=4.0.1
+       -DarchetypeVersion=4.0.2
 ```
 
 > [!NOTE]

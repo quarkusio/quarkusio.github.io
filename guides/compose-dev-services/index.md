@@ -145,7 +145,7 @@ The following is the list of platform extensions with dev services support:
 | MariaDB | mariadb | 3306 |
 | Microsoft SQL Server | mssql | 1433 |
 | Oracle Database | oracle | 1521 |
-| Kafka | kafka, strimzi, redpanda | 9092 |
+| Kafka | kafka, strimzi, redpanda (deprecated) | 9092 |
 | Keycloak | keycloak | 8080 |
 | Kubernetes | kube-apiserver, k3s, kindest/node | 6443 |
 | LRA | lra-coordinator | 8080 |

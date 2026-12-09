@@ -55,7 +55,7 @@ Field descriptions are defined in the canonical JSON Schema and reproduced below
 <a id="quarkus-extension-schema-reference"></a>
 ### Extension descriptor schema reference
 
-The canonical definition of `META-INF/quarkus-extension.yaml` is the [JSON schema](https://github.com/quarkusio/quarkus/blob/4.0.1/independent-projects/tools/devtools-common/src/main/resources/META-INF/quarkus-extension-schema.json). The extension Maven and Gradle plugins validate the packaged descriptor against this schema. The tables below are generated from that schema at documentation build time.
+The canonical definition of `META-INF/quarkus-extension.yaml` is the [JSON schema](https://github.com/quarkusio/quarkus/blob/4.0.2/independent-projects/tools/devtools-common/src/main/resources/META-INF/quarkus-extension-schema.json). The extension Maven and Gradle plugins validate the packaged descriptor against this schema. The tables below are generated from that schema at documentation build time.
 
 Extension authors may reference the schema in template files for IDE assistance:
 

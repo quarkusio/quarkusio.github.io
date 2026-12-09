@@ -1,8 +1,8 @@
 # Use Hibernate Search with Hibernate ORM and Elasticsearch/OpenSearch
 
-You have a Hibernate ORM-based application? You want to provide a full-featured full-text search to your users? You're at the right place.
+Use Hibernate Search with Hibernate ORM to index your entities in an Elasticsearch or OpenSearch cluster and provide full-text search in your Hibernate ORM-based applications.
 
-With this guide, you'll learn how to synchronize your entities to an Elasticsearch or OpenSearch cluster in a heartbeat with Hibernate Search. We will also explore how you can query your Elasticsearch or OpenSearch cluster using the Hibernate Search API.
+Use the Hibernate Search API to query the indexed data.
 
 > [!IMPORTANT]
 > If you want to index entities that are not Hibernate ORM entities, see [this dedicated guide](/guides/hibernate-search-standalone-elasticsearch/index.md) instead.
@@ -21,13 +21,13 @@ To complete this guide, you need:
 
 ## Architecture
 
-The application described in this guide allows to manage a (simple) library: you manage authors and their books.
+The application described in this guide manages a simple library of authors and their books.
 
 The entities are stored in a PostgreSQL database and indexed in an Elasticsearch cluster.
 
 ## Solution
 
-We recommend that you follow the instructions in the next sections and create the application step by step. However, you can go right to the completed example.
+The preferred approach is to follow the instructions in the next sections and create the application step by step. Alternatively, use the completed example.
 
 Clone the Git repository: `git clone https://github.com/quarkusio/quarkus-quickstarts.git`, or download an [archive](https://github.com/quarkusio/quarkus-quickstarts/archive/main.zip).
 
@@ -38,7 +38,7 @@ The solution is located in the `hibernate-search-orm-elasticsearch-quickstart` [
 
 ## Creating the Maven project
 
-First, we need a new project. Create a new project with the following command:
+First, create a new project with the following command:
 
 **CLI**
 
@@ -56,7 +56,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=hibernate-search-orm-elasticsearch-quickstart \
     -Dextensions='hibernate-orm-panache,jdbc-postgresql,hibernate-search-orm-elasticsearch,rest-jackson' \
@@ -74,7 +74,7 @@ This command generates a Maven structure importing the following extensions:
 
 \* Hibernate ORM with Panache, \* the PostgreSQL JDBC driver, \* Hibernate Search + Elasticsearch, \* Quarkus REST (formerly RESTEasy Reactive) and Jackson.
 
-If you already have your Quarkus project configured, you can add the `hibernate-search-orm-elasticsearch` extension to your project by running the following command in your project base directory:
+If you already have your Quarkus project configured, add the `hibernate-search-orm-elasticsearch` extension to your project by running the following command in your project base directory:
 
 **CLI**
 
@@ -113,7 +113,7 @@ implementation("io.quarkus:quarkus-hibernate-search-orm-elasticsearch")
 
 ## Creating the bare entities
 
-First, let's create our Hibernate ORM entities `Book` and `Author` in the `model` subpackage.
+First, create the Hibernate ORM entities `Book` and `Author` in the `model` subpackage.
 
 ```java
 package org.acme.hibernate.search.elasticsearch.model;
@@ -159,8 +159,8 @@ public class Author extends PanacheEntity { // <1>
 }
 ```
 
-1. We are using Hibernate ORM with Panache, it is not mandatory.
-2. We are loading these elements eagerly so that they are present in the JSON output. In a real world application, you should probably use a DTO approach.
+1. This example uses Hibernate ORM with Panache. Panache is optional, but Hibernate ORM is required because the Hibernate Search ORM extension indexes Hibernate ORM entities.
+2. These elements are loaded eagerly so that they are present in the JSON output. For production applications, consider using a data transfer object for the JSON response.
 
 ```java
 package org.acme.hibernate.search.elasticsearch.model;
@@ -204,11 +204,11 @@ public class Book extends PanacheEntity {
 }
 ```
 
-1. We mark this property with `@JsonIgnore` to avoid infinite loops when serializing with Jackson.
+1. The `@JsonIgnore` annotation excludes `Book.author` from the JSON output. This prevents recursive serialization of the bidirectional relationship between `Author.books` and `Book.author`.
 
 ## Initializing the REST service
 
-While everything is not yet set up for our REST service, we can initialize it with the standard CRUD operations we will need.
+While the REST service is not yet fully set up, initialize it with the standard CRUD operations.
 
 Create the `org.acme.hibernate.search.elasticsearch.LibraryResource` class:
 
@@ -221,6 +221,7 @@ import java.util.Optional;
 import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
+import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
@@ -306,17 +307,15 @@ public class LibraryResource {
 }
 ```
 
-Nothing out of the ordinary here: it is just good old Hibernate ORM with Panache operations in a REST service.
+The REST resource uses standard Hibernate ORM with Panache operations.
 
-In fact, the interesting part is that we will need to add very few elements to make our full text search application working.
+Only a few elements are needed to make the full-text search application work.
 
 ## Using Hibernate Search annotations
 
-Let's go back to our entities.
+Enabling full-text search capabilities for entities requires adding only a few annotations.
 
-Enabling full text search capabilities for them is as simple as adding a few annotations.
-
-Let's edit the `Book` entity again to include this content:
+Edit the `Book` entity again to include this content:
 
 ```java
 package org.acme.hibernate.search.elasticsearch.model;
@@ -348,16 +347,16 @@ public class Book extends PanacheEntity {
 }
 ```
 
-1. First, let's use the `@Indexed` annotation to register our `Book` entity as part of the full text index.
-2. The `@FullTextField` annotation declares a field in the index specifically tailored for full text search. In particular, we have to define an analyzer to split and analyze the tokens (\~ words) - more on this later.
+1. First, use the `@Indexed` annotation to register the `Book` entity as part of the full-text index.
+2. The `@FullTextField` annotation declares a field in the index specifically tailored for full-text search. Define an analyzer to split text into tokens and process them. See [Analyzers and normalizers](#analyzers-and-normalizers).
 
-Now that our books are indexed, we can do the same for the authors.
+Now that the books are indexed, do the same for the authors.
 
 Open the `Author` class and include the content below.
 
-Things are quite similar here: we use the `@Indexed`, `@FullTextField` and `@KeywordField` annotations.
+The approach is similar: the `@Indexed`, `@FullTextField`, and `@KeywordField` annotations are used.
 
-There are a few differences/additions though. Let's check them out.
+There are a few differences and additions, described after the code block.
 
 ```java
 package org.acme.hibernate.search.elasticsearch.model;
@@ -398,10 +397,11 @@ public class Author extends PanacheEntity {
 }
 ```
 
-1. We use a `@FullTextField` similar to what we did for `Book` but you'll notice that the analyzer is different - more on this later.
-2. As you can see, we can define several fields for the same property. Here, we define a `@KeywordField` with a specific name. The main difference is that a keyword field is not tokenized (the string is kept as one single token) but can be normalized (i.e. filtered) - more on this later. This field is marked as sortable as our intention is to use it for sorting our authors.
-3. The purpose of `@IndexedEmbedded` is to include the `Book` fields into the `Author` index. In this case, we just use the default configuration: all the fields of the associated `Book` entities are included in the index (i.e. the `title` field). The nice thing with `@IndexedEmbedded` is that it is able to automatically reindex an `Author` if one of its ``Book``s has been updated thanks to the bidirectional relation. `@IndexedEmbedded` also supports nested documents (using the `structure = NESTED` attribute), but we don't need it here. You can also specify the fields you want to embed in your parent index using the `includePaths`/`excludePaths` attributes if you don't want them all.
+1. This `@FullTextField` uses a different analyzer from the field defined for `Book`. See [Analyzers and normalizers](#analyzers-and-normalizers).
+2. You can define several fields for the same property. Field names must be unique, and a field is named after its property by default. The `@FullTextField` is therefore named `firstName`, so the additional `@KeywordField` is explicitly named `firstName_sort`. A keyword field keeps the entire string as one token and can apply a normalizer such as `sort`. See [Analyzers and normalizers](#analyzers-and-normalizers). This field is marked as sortable because it is used for sorting the authors.
+3. The purpose of `@IndexedEmbedded` is to include the `Book` fields into the `Author` index. By default, the `Author` index includes all indexed fields of the associated `Book` entities. In this example, `title` is the only indexed field of `Book`. Because the relationship is bidirectional, Hibernate Search automatically reindexes an `Author` when an indexed field of one of their books changes. `@IndexedEmbedded` also supports nested documents (using the `structure = NESTED` attribute), but that is not needed here. Use either `includePaths` or `excludePaths` on `@IndexedEmbedded` to control which fields are embedded in the parent index.
 
+<a id="analyzers-and-normalizers"></a>
 ## Analyzers and normalizers
 
 ### Introduction
@@ -414,11 +414,11 @@ Normalizers are a special type of analyzers that keeps the input as a single tok
 
 There are a lot of bundled analyzers, but you can also develop your own for your own specific purposes.
 
-You can learn more about the Elasticsearch analysis framework in the [Analysis section of the Elasticsearch documentation](https://www.elastic.co/guide/en/elasticsearch/reference/current/analysis.html).
+You can learn more about the Elasticsearch analysis framework in the [Analysis section of the Elasticsearch documentation](https://www.elastic.co/docs/manage-data/data-store/text-analysis).
 
 ### Defining the analyzers used
 
-When we added the Hibernate Search annotations to our entities, we defined the analyzers and normalizers used. Typically:
+When you added the Hibernate Search annotations to the entities, you referenced the analyzers and normalizers used. Typically:
 
 ```java
 @FullTextField(analyzer = "english")
@@ -432,20 +432,14 @@ When we added the Hibernate Search annotations to our entities, we defined the a
 @KeywordField(name = "lastName_sort", sortable = Sortable.YES, normalizer = "sort")
 ```
 
-We use:
+The example references the following analyzers and normalizer, which are not configured yet:
 
-\* an analyzer called `name` for person names, \* an analyzer called `english` for book titles, \* a normalizer called `sort` for our sort fields
-
-but we haven't set them up yet.
-
-Let's see how you can do it with Hibernate Search.
+\* an analyzer called `name` for person names, \* an analyzer called `english` for book titles, \* a normalizer called `sort` for the sort fields.
 
 <a id="analysis-configurer"></a>
 ### Setting up the analyzers
 
-It is an easy task, we just need to create an implementation of `ElasticsearchAnalysisConfigurer` (and configure Quarkus to use it, more on that later).
-
-To fulfill our requirements, let's create the following implementation:
+Create the following implementation of `ElasticsearchAnalysisConfigurer`.
 
 ```java
 package org.acme.hibernate.search.elasticsearch.config;
@@ -478,12 +472,12 @@ public class AnalysisConfigurer implements ElasticsearchAnalysisConfigurer {
 
    The annotation can also target a specific persistence unit (`@SearchExtension(persistenceUnit = "nameOfYourPU")`), backend (`@SearchExtension(backend = "nameOfYourBackend")`), index (`@SearchExtension(index = "nameOfYourIndex")`), or a combination of those (`@SearchExtension(persistenceUnit = "nameOfYourPU", backend = "nameOfYourBackend", index = "nameOfYourIndex")`).
 
-2. This is a simple analyzer separating the words on spaces, removing any non-ASCII characters by its ASCII counterpart (and thus removing accents) and putting everything in lowercase. It is used in our examples for the author's names.
-3. We are a bit more aggressive with this one and we include some stemming: we will be able to search for `mystery` and get a result even if the indexed input contains `mysteries`. It is definitely too aggressive for person names, but it is perfect for the book titles.
-4. Here is the normalizer used for sorting. Very similar to our first analyzer, except we don't tokenize the words as we want one and only one token.
+2. The `name` analyzer is used for author names. It splits text at word boundaries such as spaces and hyphens, replaces non-ASCII characters with their ASCII equivalent when one exists (for example, `çćó` becomes `cco`), and converts all characters to lowercase.
+3. The `english` analyzer uses stemming to match different forms of a word in book titles. For example, a search for `mystery` can match the title `Avenue of Mysteries`. For person names, the `name` analyzer normalizes case and accents while preserving word endings, so names with different endings remain distinct.
+4. The `sort` normalizer is used for sort fields. It removes accents and converts characters to lowercase while keeping the entire input as one token.
 
 > [!TIP]
-> Alternatively, if for some reason you can't or don't want to annotate your analysis configurer with `@SearchExtension`, you can simply annotate it with `@Dependent @Named("myAnalysisConfigurer")` and then reference it from configuration properties:
+> Alternatively, if for some reason you cannot or do not want to annotate your analysis configurer with `@SearchExtension`, you can annotate it with `@Dependent @Named("myAnalysisConfigurer")` and then reference it from configuration properties:
 >
 > ```properties
 > quarkus.hibernate-search-orm.elasticsearch.analysis.configurer=bean:myAnalysisConfigurer
@@ -491,9 +485,9 @@ public class AnalysisConfigurer implements ElasticsearchAnalysisConfigurer {
 
 For more information about configuring analyzers, see [this section of the reference documentation](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#backend-elasticsearch-analysis).
 
-## Adding full text capabilities to our REST service
+## Adding full-text capabilities to the REST service
 
-In our existing `LibraryResource`, we just need to inject the `SearchSession`:
+In the existing `LibraryResource`, inject the `SearchSession`:
 
 ```java
     @Inject
@@ -502,7 +496,7 @@ In our existing `LibraryResource`, we just need to inject the `SearchSession`:
 
 1. Inject a Hibernate Search session, which relies on the `EntityManager` under the hood. Applications with multiple persistence units can use the CDI qualifier `@io.quarkus.hibernate.orm.PersistenceUnit` to select the right one: see [CDI integration](#multiple-persistence-units-attaching-cdi).
 
-And then the magic begins. When we added annotations to our entities, we made them available for full text search; we can now query the index using the Hibernate Search DSL, simply by adding the following method (and a few ``import``s):
+The annotations added to the entities make them available for full-text search. Query the index by using the Hibernate Search DSL. Add the following method (and a few ``import``s):
 
 ```java
     @GET
@@ -522,25 +516,25 @@ And then the magic begins. When we added annotations to our entities, we made th
     }
 ```
 
-1. Important point: we need a transactional context for this method.
+1. Important point: a transactional context is needed for this method.
 2. Use the `org.jboss.resteasy.reactive.RestQuery` annotation type to avoid repeating the parameter name.
-3. We indicate that we are searching for ``Author``s.
-4. We create a predicate: if the pattern is empty, we use a `matchAll()` predicate.
-5. If we have a valid pattern, we create a [`simpleQueryString()`](https://www.elastic.co/guide/en/elasticsearch/reference/current/query-dsl-simple-query-string-query.html) predicate on the `firstName`, `lastName` and `books.title` fields matching our pattern.
-6. We define the sort order of our results. Here we sort by last name, then by first name. Note that we use the specific fields we created for sorting.
-7. Fetch the `size` top hits, `20` by default. Obviously, paging is also supported.
+3. This indicates that the search targets ``Author``s.
+4. A predicate is created: if the pattern is empty, a `matchAll()` predicate is used.
+5. If a valid pattern exists, a [`simpleQueryString()`](https://www.elastic.co/docs/reference/query-languages/query-dsl/query-dsl-simple-query-string-query) predicate is created on the `firstName`, `lastName`, and `books.title` fields matching the pattern.
+6. The sort order of the results is defined. Here the results are sorted by last name, then by first name. Note the use of the specific fields created for sorting.
+7. Fetch the `size` top hits, `20` by default. Paging is also supported.
 
 > [!NOTE]
-> The Hibernate Search DSL supports a significant subset of the Elasticsearch predicates (match, range, nested, phrase, spatial...). Feel free to explore the DSL using autocompletion.
+> The Hibernate Search DSL supports a significant subset of the Elasticsearch predicates (match, range, nested, phrase, spatial...). You can explore the DSL by using autocompletion.
 >
-> When that's not enough, you can always fall back to [defining a predicate using JSON directly](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#search-dsl-predicate-extensions-elasticsearch-from-json).
+> When the DSL is not sufficient, you can fall back to [defining a predicate using JSON directly](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#search-dsl-predicate-extensions-elasticsearch-from-json).
 
 <a id="automatic-import-script"></a>
 ## Automatic data initialization
 
-For the purpose of this demonstration, let's import an initial dataset.
+For the purpose of this demonstration, import an initial dataset.
 
-Let's create a `src/main/resources/data.sql` file with the following content; Hibernate ORM executes it automatically in dev and test modes, and in production once we ask for it in the configuration below (see [the corresponding section of the Hibernate ORM guide](/guides/hibernate-orm/index.md#sql-init-scripts)):
+Create a `src/main/resources/data.sql` file with the following content. Hibernate ORM executes it automatically in dev and test modes, and in production once you ask for it in the configuration below (see [the corresponding section of the Hibernate ORM guide](/guides/hibernate-orm/index.md#sql-init-scripts)):
 
 ```sql
 INSERT INTO author(id, firstname, lastname) VALUES (1, 'John', 'Irving');
@@ -563,12 +557,12 @@ INSERT INTO book(id, title, author_id) VALUES (13, '4 3 2 1', 2);
 ALTER SEQUENCE book_seq RESTART WITH 14;
 ```
 
-Because this data above will be inserted into the database without Hibernate Search's knowledge, it won't be indexed -- unlike upcoming updates coming through Hibernate ORM operations, which will be synchronized automatically to the full text index.
+The SQL script inserts this data directly into the database, bypassing Hibernate ORM, so Hibernate Search does not index it. Updates made through Hibernate ORM operations are synchronized automatically to the full-text index.
 
-In our existing `LibraryResource`, let's add the following content (and a few ``import``s) to index that initial data:
+In the existing `LibraryResource`, add the following content (and a few ``import``s) to index that initial data:
 
 > [!NOTE]
-> If you don't import data manually in the database, you don't need this: the mass indexer should then only be used when you change your indexing configuration (adding a new field, changing an analyzer's configuration...) and you want the new configuration to be applied to your existing data.
+> If you do not import data manually in the database, you do not need this: the mass indexer should then only be used when you change your indexing configuration (adding a new field, changing an analyzer's configuration...) and you want the new configuration to be applied to your existing data.
 
 ```java
     @Inject
@@ -586,13 +580,16 @@ In our existing `LibraryResource`, let's add the following content (and a few ``
 
 1. Inject a Hibernate Search `SearchMapping`, which relies on the `EntityManagerFactory` under the hood. Applications with multiple persistence units can use the CDI qualifier `@io.quarkus.hibernate.orm.PersistenceUnit` to select the right one: see [CDI integration](#multiple-persistence-units-attaching-cdi).
 2. Add a method that will get executed on application startup.
-3. Create a "search scope" targeting all indexed entity types that extend `Object` -- that is, every single indexed entity types (`Author` and `Book`).
-4. Create an instance of Hibernate Search's mass indexer, which allows indexing a lot of data efficiently (you can fine tune it for better performance).
+3. Create a "search scope" targeting all indexed entity types that extend `Object` -- that is, every single indexed entity type (`Author` and `Book`).
+4. Create an instance of the Hibernate Search mass indexer, which allows you to index large amounts of data efficiently (you can fine-tune it for better performance).
 5. Start the mass indexer and wait for it to finish.
+
+> [!NOTE]
+> Alternatively, instead of adding this method, start the same mass indexing by sending a request to the [management endpoint](#management) after the application has started. This requires enabling the management interface and the Hibernate Search management endpoint, as described in that section.
 
 ## Configuring the application
 
-As usual, we can configure everything in the Quarkus configuration file, `application.properties`.
+As usual, you can configure everything in the Quarkus configuration file, `application.properties`.
 
 Edit `src/main/resources/application.properties` and inject the following configuration:
 
@@ -610,13 +607,13 @@ quarkus.hibernate-search-orm.indexing.plan.synchronization.strategy=sync <3>
 %prod.quarkus.hibernate-search-orm.elasticsearch.hosts=localhost:9200 <4>
 ```
 
-1. Let's create a PostgreSQL datasource. The initial data (see [Automatic data initialization](#automatic-import-script)) is loaded on startup in dev and test modes by default; in production, we ask for it explicitly, along with the creation of the schema by Hibernate ORM.
-2. We need to tell Hibernate Search about the version of Elasticsearch we will use. It is important because there are significant differences between Elasticsearch mapping syntax depending on the version. Since the mapping is created at build time to reduce startup time, Hibernate Search cannot connect to the cluster to automatically detect the version. Note that, for OpenSearch, you need to prefix the version with `opensearch:`; see [OpenSearch compatibility](#opensearch).
-3. This means that we wait for the entities to be searchable before considering a write complete. On a production setup, the `write-sync` default will provide better performance. Using `sync` is especially important when testing as you need the entities to be searchable immediately.
-4. For development and tests, we rely on [Dev Services](#dev-services), which means Quarkus will start a PostgreSQL database and Elasticsearch cluster automatically. In production mode, however, we will want to start a PostgreSQL database and Elasticsearch cluster manually, which is why we provide Quarkus with this connection info in the `prod` profile (`%prod.` prefix).
+1. Create a PostgreSQL data source. The initial data (see [Automatic data initialization](#automatic-import-script)) is loaded on startup in dev and test modes by default; in production, it is requested explicitly, along with the creation of the schema by Hibernate ORM.
+2. You need to tell Hibernate Search about the version of Elasticsearch you will use. It is important because there are significant differences between Elasticsearch mapping syntax depending on the version. Since the mapping is created at build time to reduce startup time, Hibernate Search cannot connect to the cluster to automatically detect the version. Note that, for OpenSearch, you need to prefix the version with `opensearch:`; see [OpenSearch compatibility](#opensearch).
+3. This means that the application waits for the entities to be searchable before considering a write complete. The default strategy, `write-sync`, avoids waiting for the changes to become searchable after each write. Using `sync` is especially important when testing as you need the entities to be searchable immediately.
+4. For development and tests, the application relies on [Dev Services](#dev-services), which means Quarkus starts a PostgreSQL database and Elasticsearch cluster automatically. In production mode, configure connections to a running PostgreSQL database and Elasticsearch cluster. In this example, the `%prod.` settings specify the connections.
 
 > [!NOTE]
-> Because we rely on [Dev Services](#dev-services), the database and Elasticsearch schema will automatically be dropped and re-created on each application startup in tests and dev mode (unless [`quarkus.hibernate-search-orm.schema-management.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-schema-management-strategy) is set explicitly).
+> Because the application relies on [Dev Services](#dev-services), the database and Elasticsearch schemas are automatically dropped and recreated on each application startup in tests and dev mode (unless [`quarkus.hibernate-search-orm.schema-management.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-schema-management-strategy) is set explicitly).
 >
 > If for some reason you cannot use Dev Services, you will have to set the following properties to get similar behavior:
 >
@@ -632,11 +629,12 @@ quarkus.hibernate-search-orm.indexing.plan.synchronization.strategy=sync <3>
 
 ## Creating a frontend
 
-Now let's add a simple web page to interact with our `LibraryResource`. Quarkus automatically serves static resources located under the `META-INF/resources` directory. In the `src/main/resources/META-INF/resources` directory, overwrite the existing `index.html` file with the content from this [index.html](https://github.com/quarkusio/quarkus-quickstarts/blob/main/hibernate-search-orm-elasticsearch-quickstart/src/main/resources/META-INF/resources/index.html) file.
+Now add a simple web page to interact with the `LibraryResource`. Quarkus automatically serves static resources located under the `META-INF/resources` directory. In the `src/main/resources/META-INF/resources` directory, overwrite the existing `index.html` file with the content from this [index.html](https://github.com/quarkusio/quarkus-quickstarts/blob/main/hibernate-search-orm-elasticsearch-quickstart/src/main/resources/META-INF/resources/index.html) file.
 
-## Time to play with your application
+<a id="time-to-play-with-your-application"></a>
+## Testing the REST service
 
-You can now interact with your REST service:
+Test the REST service:
 
 \* start your Quarkus application with: +
 
@@ -662,13 +660,13 @@ quarkus dev
 ./gradlew --console=plain quarkusDev
 ```
 
-\* open a browser to `http://localhost:8080/` \* search for authors or book titles (we initialized some data for you) \* create new authors and books and search for them too
+\* open a browser to `http://localhost:8080/` \* search for authors or book titles (the initial dataset is loaded automatically) \* create new authors and books and search for them too
 
 As you can see, all your updates are automatically synchronized to the Elasticsearch cluster.
 
 ## Building a native executable
 
-You can build a native executable with the usual command:
+Build a native executable with the usual command:
 
 **CLI**
 
@@ -695,12 +693,12 @@ quarkus build --native
 
 Running the native executable is as simple as executing `./target/hibernate-search-orm-elasticsearch-quickstart-1.0.0-SNAPSHOT-runner`.
 
-You can then point your browser to `http://localhost:8080/` and use your application.
+Then point your browser to `http://localhost:8080/` and use your application.
 
 > [!NOTE]
-> The startup is a bit slower than usual: it is mostly due to us dropping and recreating the database schema and the Elasticsearch mapping every time at startup. We also inject some data and execute the mass indexer.
+> Startup is slower than usual because the application drops and recreates the database schema and Elasticsearch mapping on each restart. The application also imports data and runs the mass indexer.
 >
-> In a real life application, it is obviously something you won't do on every startup.
+> In a real application, this is not something you do on every startup.
 
 <a id="dev-services"></a>
 ## Dev Services (Configuration Free Datastores)
@@ -709,10 +707,10 @@ Quarkus supports a feature called [Dev Services](/guides/dev-services/index.md) 
 
 In the case of Elasticsearch this support extends to the default Elasticsearch connection. What that means practically, is that if you have not configured `quarkus.hibernate-search-orm.elasticsearch.hosts`, Quarkus will automatically start an Elasticsearch container when running tests or in [dev mode](/guides/dev-mode-differences/index.md), and automatically configure the connection.
 
-When running the production version of the application, the Elasticsearch connection needs to be configured as normal, so if you want to include a production database config in your `application.properties` and continue to use Dev Services we recommend that you use the `%prod.` profile to define your Elasticsearch settings.
+When running the production version of the application, the Elasticsearch connection needs to be configured as normal, so if you want to include a production database config in your `application.properties` and continue to use Dev Services, the preferred approach is to use the `%prod.` profile to define your Elasticsearch settings.
 
 > [!NOTE]
-> Dev Services for Elasticsearch is currently unable to start multiple clusters concurrently, so it only works with the default backend of the default persistence unit: named persistence units or named backends won't be able to take advantage of Dev Services for Elasticsearch.
+> Dev Services for Elasticsearch is currently unable to start multiple clusters concurrently, so it only works with the default backend of the default persistence unit. Named persistence units or named backends cannot take advantage of Dev Services for Elasticsearch.
 
 For more information you can read the [Dev Services for Elasticsearch guide](/guides/elasticsearch-dev-services/index.md).
 
@@ -738,7 +736,7 @@ import io.quarkus.hibernate.search.orm.elasticsearch.SearchExtension;
 @SearchExtension // <1>
 public class CustomMappingConfigurer implements HibernateOrmSearchMappingConfigurer {
 
-	@Override
+    @Override
     public void configure(HibernateOrmMappingConfigurationContext context) {
         TypeMappingStep type = context.programmaticMapping()    // <2>
             .type(SomeIndexedEntity.class);                     // <3>
@@ -762,7 +760,7 @@ public class CustomMappingConfigurer implements HibernateOrmSearchMappingConfigu
 7. Define a full-text search field for the `text` property.
 
 > [!TIP]
-> Alternatively, if for some reason you can't or don't want to annotate your mapping configurer with `@SearchExtension`, you can simply annotate it with `@Dependent @Named("myMappingConfigurer")` and then reference it from configuration properties:
+> Alternatively, if for some reason you cannot or do not want to annotate your mapping configurer with `@SearchExtension`, you can annotate it with `@Dependent @Named("myMappingConfigurer")` and then reference it from configuration properties:
 >
 > ```properties
 > quarkus.hibernate-search-orm.mapping.configurer=bean:myMappingConfigurer
@@ -771,12 +769,12 @@ public class CustomMappingConfigurer implements HibernateOrmSearchMappingConfigu
 <a id="opensearch"></a>
 ## OpenSearch compatibility
 
-Hibernate Search is compatible with both [Elasticsearch](https://www.elastic.co/elasticsearch) and [OpenSearch](https://www.opensearch.org/), but it assumes it is working with an Elasticsearch cluster by default.
+Hibernate Search is compatible with both [Elasticsearch](https://www.elastic.co/elasticsearch) and [OpenSearch](https://opensearch.org/), but it assumes it is working with an Elasticsearch cluster by default.
 
 To have Hibernate Search work with an OpenSearch cluster instead, [prefix the configured version with `opensearch:`](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#backend-elasticsearch-configuration-version), as shown below.
 
 ```properties
-quarkus.hibernate-search-orm.elasticsearch.version=opensearch:3.5
+quarkus.hibernate-search-orm.elasticsearch.version=opensearch:3.10
 ```
 
 All other configuration options and APIs are exactly the same as with Elasticsearch.
@@ -788,11 +786,11 @@ You can find more information about compatible distributions and versions of Ela
 
 ### Configuring multiple persistence units
 
-With the Hibernate ORM extension, [you can set up multiple persistence units](/guides/hibernate-orm/index.md#multiple-persistence-units), each with its own datasource and configuration.
+With the Hibernate ORM extension, [you can set up multiple persistence units](/guides/hibernate-orm/index.md#multiple-persistence-units), each with its own data source and configuration.
 
 If you do declare multiple persistence units, you will also configure Hibernate Search separately for each persistence unit.
 
-The properties at the root of the `quarkus.hibernate-search-orm.` namespace define the default persistence unit. For instance, the following snippet defines a default datasource and a default persistence unit, and sets the Elasticsearch host for that persistence unit to `es1.mycompany.com:9200`.
+The properties at the root of the `quarkus.hibernate-search-orm.` namespace define the default persistence unit. For instance, the following snippet defines a default data source and a default persistence unit, and sets the Elasticsearch host for that persistence unit to `es1.mycompany.com:9200`.
 
 ```properties
 quarkus.datasource.db-kind=h2
@@ -824,10 +822,10 @@ quarkus.hibernate-search-orm."inventory".elasticsearch.hosts=es2.mycompany.com:9
 quarkus.hibernate-search-orm."inventory".elasticsearch.version=9
 ```
 
-1. Define a datasource named `users`.
-2. Define a datasource named `inventory`.
-3. Define a persistence unit called `users` pointing to the `users` datasource.
-4. Define a persistence unit called `inventory` pointing to the `inventory` datasource.
+1. Define a data source named `users`.
+2. Define a data source named `inventory`.
+3. Define a persistence unit called `users` pointing to the `users` data source.
+4. Define a persistence unit called `inventory` pointing to the `inventory` data source.
 5. Configure Hibernate Search for the `users` persistence unit, setting the Elasticsearch host for that persistence unit to `es1.mycompany.com:9200`.
 6. Configure Hibernate Search for the `inventory` persistence unit, setting the Elasticsearch host for that persistence unit to `es2.mycompany.com:9200`.
 
@@ -851,7 +849,7 @@ SearchSession searchSession;
 
 This will inject the `SearchSession` of the default persistence unit.
 
-To inject the `SearchSession` of a named persistence unit (`users` in our example), just add a qualifier:
+To inject the `SearchSession` of a named persistence unit (`users` in this example), just add a qualifier:
 
 ```java
 @Inject
@@ -898,7 +896,7 @@ A component used to configure the Elasticsearch layout: index names, index alias
 
 When a persistence unit is configured for Hibernate Search indexing at build time, Hibernate Search is active in that persistence unit by default. Quarkus starts Hibernate Search when the application starts.
 
-To deactivate Hibernate Search in a given persistence unit at runtime, set `quarkus.hibernate-search-orm-elasticsearch[.optional name].active` to `false`. This works similarly to [the corresponding feature of the Hibernate ORM extension](/guides/hibernate-orm/index.md#persistence-unit-active), but for [Hibernate Search beans](#injecting-entry-points).
+To deactivate Hibernate Search in a given persistence unit at runtime, set `quarkus.hibernate-search-orm.active` to `false` for the default persistence unit, or `quarkus.hibernate-search-orm."persistence-unit-name".active` to `false` for a named persistence unit. This works similarly to [the corresponding feature of the Hibernate ORM extension](/guides/hibernate-orm/index.md#persistence-unit-active), but for [Hibernate Search beans](#injecting-entry-points).
 
 <a id="offline-startup"></a>
 ## Offline startup
@@ -910,7 +908,9 @@ To address this, you can configure Hibernate Search to not send any request on s
 - Disable Elasticsearch version checks on startup by setting the configuration property [`quarkus.hibernate-search-orm.elasticsearch.version-check.enabled`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-elasticsearch-version-check-enabled)  to `false`.
 - Disable schema management on startup by setting the configuration property [`quarkus.hibernate-search-orm.schema-management.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-schema-management-strategy)  to `none`.
 
-Of course, even with this configuration, Hibernate Search still won't be able to index anything or run search queries until the Elasticsearch cluster becomes accessible.
+When the version check is disabled, the configured Elasticsearch version must include the minor version. For example, `9.4` is precise enough, but `9` is not. See [Disabling the version check](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#backend-elasticsearch-configuration-version-check-disabling) in the Hibernate Search reference documentation.
+
+Even with this configuration, Hibernate Search still cannot index anything or run search queries until the Elasticsearch cluster becomes accessible.
 
 > [!IMPORTANT]
 > If you disable automatic schema creation by setting `quarkus.hibernate-search-orm.schema-management.strategy` to `none`, you will have to create the schema manually at some point before your application starts persisting/updating entities and executing search requests.
@@ -925,7 +925,7 @@ Of course, even with this configuration, Hibernate Search still won't be able to
 >
 > In *preview*, backward compatibility and presence in the ecosystem is not guaranteed. Specific improvements might require changing configuration or APIs, or even storage formats, and plans to become *stable* are under way. Feedback is welcome on our [mailing list](https://groups.google.com/d/forum/quarkus-dev) or as issues in our [GitHub issue tracker](https://github.com/quarkusio/quarkus/issues).
 
-While it’s technically possible to use Hibernate Search and Elasticsearch in distributed applications, by default they suffer from [a few limitations](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#architecture-examples-no-coordination-elasticsearch-pros-and-cons).
+While it is technically possible to use Hibernate Search and Elasticsearch in distributed applications, by default they have [a few limitations](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#architecture-examples-no-coordination-elasticsearch-pros-and-cons).
 
 These limitations are the result of Hibernate Search not coordinating between threads or application nodes by default.
 
@@ -951,15 +951,15 @@ quarkus extension add hibernate-search-orm-outbox-polling
 ./gradlew addExtension --extensions='hibernate-search-orm-outbox-polling'
 ```
 
-Once the extension is there, you will need to explicitly select the `outbox-polling` strategy by setting [`quarkus.hibernate-search-orm.coordination.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-coordination-strategy) to `outbox-polling`.
+Once the extension is there, explicitly select the `outbox-polling` strategy by setting [`quarkus.hibernate-search-orm.coordination.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-coordination-strategy) to `outbox-polling`.
 
-Finally, you will need to make sure that the Hibernate ORM entities added by Hibernate Search (to represent the outbox and agents) have corresponding tables/sequences in your database:
+Finally, make sure that the Hibernate ORM entities added by Hibernate Search (to represent the outbox and agents) have corresponding tables and sequences in your database:
 
 - If you are just starting with your application and intend to [let Hibernate ORM generate your database schema](/guides/hibernate-orm/index.md#dev-mode), then no worries: the entities required by Hibernate Search will be included in the generated schema.
 - Otherwise, you must [manually alter your schema to add the necessary tables/sequences](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#coordination-outbox-polling-schema).
 
 > [!NOTE]
-> The database schema Hibernate Search will expect for outbox-polling coordination may be customized through the following configuration properties:
+> The database schema Hibernate Search will expect for outbox-polling coordination can be customized through the following configuration properties:
 >
 > - [`quarkus.hibernate-search-orm.coordination.entity-mapping.agent.catalog`](#quarkus-hibernate-search-orm-outbox-polling_quarkus-hibernate-search-orm-coordination-entity-mapping-agent-catalog)
 > - [`quarkus.hibernate-search-orm.coordination.entity-mapping.agent.schema`](#quarkus-hibernate-search-orm-outbox-polling_quarkus-hibernate-search-orm-coordination-entity-mapping-agent-schema)
@@ -972,7 +972,7 @@ Finally, you will need to make sure that the Hibernate ORM entities added by Hib
 > - [`quarkus.hibernate-search-orm.coordination.entity-mapping.outbox-event.uuid-gen-strategy`](#quarkus-hibernate-search-orm-outbox-polling_quarkus-hibernate-search-orm-coordination-entity-mapping-outbox-event-uuid-gen-strategy)
 > - [`quarkus.hibernate-search-orm.coordination.entity-mapping.outbox-event.uuid-type`](#quarkus-hibernate-search-orm-outbox-polling_quarkus-hibernate-search-orm-coordination-entity-mapping-outbox-event-uuid-type)
 
-Once you are done with the above, you're ready to use Hibernate Search with an outbox. Don't change any code, and just start your application: it will automatically detect when multiple applications are connected to the same database, and coordinate the index updates accordingly.
+After completing the steps above, you are ready to use Hibernate Search with an outbox. The application built in this guide sets `quarkus.hibernate-search-orm.indexing.plan.synchronization.strategy=sync` in `application.properties`. Remove this line first, because the `outbox-polling` coordination strategy does not allow an explicit indexing plan synchronization strategy. Otherwise, the application fails on startup, as explained in the note below. Start your application with these configuration changes. Hibernate Search automatically detects when multiple applications connect to the same database and coordinates index updates.
 
 > [!NOTE]
 > Hibernate Search mostly behaves the same when using the `outbox-polling` coordination strategy as when not using it: application code (persisting entities, searching, etc.) should not require any change.
@@ -981,7 +981,7 @@ Once you are done with the above, you're ready to use Hibernate Search with an o
 >
 > This means in particular that the configuration property [`quarkus.hibernate-search-orm.indexing.plan.synchronization.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-indexing-plan-synchronization-strategy) cannot be set when using the `outbox-polling` coordination strategy: Hibernate Search will always behave as if this property was set to `write-sync` (the default).
 >
-> This behavior is consistent with Elasticsearch's [near-real-time search](https://www.elastic.co/guide/en/elasticsearch/reference/current/near-real-time.html) and the recommended way of using Hibernate Search even when coordination is disabled.
+> This behavior is consistent with Elasticsearch's [near-real-time search](https://www.elastic.co/docs/manage-data/data-store/near-real-time-search) and the preferred way of using Hibernate Search even when coordination is disabled.
 
 For more information about coordination in Hibernate Search, see [this section of the reference documentation](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#coordination).
 
@@ -990,7 +990,7 @@ For more information about configuration options related to coordination, see [C
 <a id="aws-request-signing"></a>
 ## <a id="configuration-reference-aws"></a> AWS request signing
 
-If you need to use [Amazon’s managed Elasticsearch service](https://docs.aws.amazon.com/elasticsearch-service/), you will find it requires a proprietary authentication method involving request signing.
+When your [Amazon OpenSearch Service](https://docs.aws.amazon.com/opensearch-service/) access policy specifies AWS Identity and Access Management (IAM) users or roles, sign requests to the OpenSearch APIs with AWS Signature Version 4.
 
 You can enable AWS request signing in Hibernate Search by adding a dedicated extension to your project and configuring it.
 
@@ -1027,10 +1027,10 @@ This endpoint accepts `POST` requests with `application/json` content type only.
 ```json
 {
   "filter": {
-    "types": ["EntityName1", "EntityName2", "EntityName3", ...], <1>
+    "types": ["Author", "Book"] <1>
   },
   "massIndexer":{
-    "typesToIndexInParallel": 1, <2>
+    "typesToIndexInParallel": 1 <2>
   }
 }
 ```
@@ -1038,13 +1038,13 @@ This endpoint accepts `POST` requests with `application/json` content type only.
 1. An array of entity names that should be re-indexed. If unspecified or empty, all entity types will be re-indexed.
 2. Sets the number of entity types to be indexed in parallel.
 
-The full list of possible filters and available mass indexer configurations is presented in the example below.
+The following example is a template that shows the full list of possible filters and available mass indexer configurations. It uses placeholder entity names and tenant IDs. Replace them with values for your application before sending the request.
 
 ```json
 {
   "filter": { <1>
-    "types": ["EntityName1", "EntityName2", "EntityName3", ...], <2>
-    "tenants": ["tenant1", "tenant2", ...] <3>
+    "types": ["EntityName1", "EntityName2"], <2>
+    "tenants": ["tenant1", "tenant2"] <3>
   },
   "massIndexer":{ <4>
     "typesToIndexInParallel": 1, <5>
@@ -1056,14 +1056,14 @@ The full list of possible filters and available mass indexer configurations is p
     "dropAndCreateSchemaOnStart": false, <11>
     "purgeAllOnStart": true, <12>
     "idFetchSize": 100, <13>
-    "transactionTimeout": 100000, <14>
+    "transactionTimeout": 100000 <14>
   }
 }
 ```
 
-1. Filter object that allows to limit the scope of reindexing.
-2. An array of entity names that should be re-indexed. If unspecified or empty, all entity types will be re-indexed.
-3. An array of tenant ids, in case of multi-tenancy. If unspecified or empty, all tenants will be re-indexed.
+1. Filter object for limiting the scope of reindexing.
+2. An array of entity names that should be re-indexed. If unspecified or empty, all entity types will be re-indexed. In the application built in this guide, the entity names are `Author` and `Book`.
+3. For multi-tenant applications, an array of tenant IDs to reindex. If the array is omitted or empty, Hibernate Search reindexes all tenants. The application built in this guide does not use multi-tenancy, so its request does not contain `tenants`.
 4. Mass indexer configuration object.
 5. Sets the number of entity types to be indexed in parallel.
 6. Sets the number of threads to be used to load the root entities.
@@ -1073,7 +1073,7 @@ The full list of possible filters and available mass indexer configurations is p
 10. Whether each index is merged into a single segment after the initial index purge, just before indexing.
 11. Whether the indexes and their schema (if they exist) should be dropped and re-created before indexing.
 12. Whether all entities are removed from the indexes before indexing.
-13. Specifies the fetch size to be used when loading primary keys if objects to be indexed.
+13. Specifies the fetch size to be used when loading primary keys of objects to be indexed.
 14. Specifies the timeout of transactions for loading ids and entities to be re-indexed.
 
     Note all the properties in the JSON are optional, and only those that are needed should be used.
@@ -1081,7 +1081,7 @@ The full list of possible filters and available mass indexer configurations is p
 
 For more detailed information on mass indexer configuration see the [corresponding section of the Hibernate Search reference documentation](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#indexing-massindexer-parameters).
 
-Submitting the reindexing request will trigger indexing in the background. Mass indexing progress will appear in the application logs. For testing purposes, it might be useful to know when the indexing finished. Adding `wait_for=finished` query parameter to the URL will result in the management endpoint returning a chunked response that will report when the indexing starts and then when it is finished.
+Submitting the reindexing request triggers indexing in the background. Mass indexing progress appears in the application logs. For testing purposes, it might be useful to know when the indexing finished. Adding the `wait_for=finished` query parameter to the URL results in the management endpoint returning a chunked response that reports when indexing starts and finishes.
 
 When working with multiple persistence units, the name of the persistence unit to reindex can be supplied through the `persistence_unit` query parameter: `/q/hibernate-search/reindex?persistence_unit=non-default-persistence-unit`.
 
@@ -1095,9 +1095,14 @@ If you are interested in learning more about Hibernate Search, the Hibernate tea
 
 Hibernate Search supports both a Lucene backend and an Elasticsearch backend.
 
-In the context of Quarkus and to build scalable applications, we thought the latter would make more sense. Thus, we focused our efforts on it.
+The Quarkus Hibernate Search extensions integrate the Elasticsearch backend, which connects to Elasticsearch and OpenSearch clusters.
 
-We don't have plans to support the Lucene backend in Quarkus for now, though there is an issue tracking progress on such an implementation in the Quarkiverse: [quarkiverse/quarkus-hibernate-search-extras#179](https://github.com/quarkiverse/quarkus-hibernate-search-extras/issues/179).
+There are no plans to support the Lucene backend in Quarkus for now, though there is an issue tracking progress on such an implementation in the Quarkiverse: [quarkiverse/quarkus-hibernate-search-extras#179](https://github.com/quarkiverse/quarkus-hibernate-search-extras/issues/179).
+
+> [!NOTE]
+> By default, Quarkus generates bytecode at build time to allow Hibernate libraries to access application classes efficiently, with a fallback to reflection.
+>
+> To solve errors related to missing generated bytecode ("accessors") or fine-tune for performance, see [Hibernate Accessor in Quarkus](/guides/hibernate-accessor/index.md).
 
 <a id="configuration-reference"></a>
 ## Configuration Reference for Hibernate Search with Hibernate ORM
@@ -1185,7 +1190,7 @@ We don't have plans to support the Lucene backend in Quarkus for now, though the
 > If you really do want to reference beans using a string value in configuration properties know that string is parsed; here are the most common formats:
 >
 > - `bean:` followed by the name of a `@Named` CDI bean. For example `bean:myBean`.
-> - `class:` followed by the fully-qualified name of a class, to be instantiated through CDI if it's a CDI bean, or through its public, no-argument constructor otherwise. For example `class:com.mycompany.MyClass`.
+> - `class:` followed by the fully-qualified name of a class, to be instantiated through CDI if it is a CDI bean, or through its public, no-argument constructor otherwise. For example `class:com.mycompany.MyClass`.
 > - An arbitrary string referencing a built-in implementation. Available values are detailed in the documentation of each configuration property, such as `async`/`read-sync`/`write-sync`/`sync` for [`quarkus.hibernate-search-orm.indexing.plan.synchronization.strategy`](#quarkus-hibernate-search-orm-elasticsearch_quarkus-hibernate-search-orm-indexing-plan-synchronization-strategy).
 >
 > Other formats are also accepted, but are only useful for advanced use cases. See [this section of Hibernate Search's reference documentation](https://docs.hibernate.org/search/9.0/reference/en-US/html_single/#configuration-bean-reference-parsing) for more information.

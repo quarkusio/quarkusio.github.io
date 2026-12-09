@@ -40,7 +40,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=centralized-logging \
     -Dextensions='rest' \
@@ -155,7 +155,7 @@ version: '3.2'
 
 services:
   elasticsearch:
-    image: docker.io/elastic/elasticsearch:9.4.1
+    image: docker.io/elastic/elasticsearch:9.5.7
     ports:
       - "9200:9200"
       - "9300:9300"
@@ -167,7 +167,7 @@ services:
       - elk
 
   logstash:
-    image: docker.io/elastic/logstash:9.4.1
+    image: docker.io/elastic/logstash:9.5.7
     volumes:
       - source: $HOME/pipelines
         target: /usr/share/logstash/pipeline
@@ -182,7 +182,7 @@ services:
       - elasticsearch
 
   kibana:
-    image: docker.io/elastic/kibana:9.4.1
+    image: docker.io/elastic/kibana:9.5.7
     ports:
       - "5601:5601"
     networks:
@@ -241,7 +241,7 @@ version: '3.2'
 
 services:
   elasticsearch:
-    image: docker.io/elastic/elasticsearch:9.4.1
+    image: docker.io/elastic/elasticsearch:9.5.7
     ports:
       - "9200:9200"
       - "9300:9300"
@@ -266,7 +266,7 @@ services:
       - elasticsearch
 
   kibana:
-    image: docker.io/elastic/kibana:9.4.1
+    image: docker.io/elastic/kibana:9.5.7
     ports:
       - "5601:5601"
     networks:
@@ -365,7 +365,7 @@ version: '3.2'
 
 services:
   elasticsearch:
-    image: docker.io/elastic/elasticsearch:9.4.1
+    image: docker.io/elastic/elasticsearch:9.5.7
     ports:
       - "9200:9200"
     environment:
@@ -452,7 +452,7 @@ version: '3.2'
 
 services:
   elasticsearch:
-    image: docker.io/elastic/elasticsearch:9.4.1
+    image: docker.io/elastic/elasticsearch:9.5.7
     ports:
       - "9200:9200"
       - "9300:9300"
@@ -464,7 +464,7 @@ services:
       - elk
 
   logstash:
-    image: docker.io/elastic/logstash:9.4.1
+    image: docker.io/elastic/logstash:9.5.7
     volumes:
       - source: $HOME/pipelines
         target: /usr/share/logstash/pipeline
@@ -479,7 +479,7 @@ services:
       - elasticsearch
 
   kibana:
-    image: docker.io/elastic/kibana:9.4.1
+    image: docker.io/elastic/kibana:9.5.7
     ports:
       - "5601:5601"
     networks:
@@ -541,7 +541,7 @@ version: '3.2'
 
 services:
   elasticsearch:
-    image: docker.io/elastic/elasticsearch:9.4.1
+    image: docker.io/elastic/elasticsearch:9.5.7
     ports:
       - "9200:9200"
       - "9300:9300"
@@ -566,7 +566,7 @@ services:
       - elasticsearch
 
   kibana:
-    image: docker.io/elastic/kibana:9.4.1
+    image: docker.io/elastic/kibana:9.5.7
     ports:
       - "5601:5601"
     networks:

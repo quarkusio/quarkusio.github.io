@@ -53,7 +53,7 @@ To complete this guide, you need:
    .Using Maven
 
    ```bash
-   ./mvnw io.quarkus.platform:quarkus-maven-plugin:4.0.1:update -N
+   ./mvnw io.quarkus.platform:quarkus-maven-plugin:4.0.2:update -N
    ```
 
    Optional: To specify a particular stream, use the `-Dstream` option; for example: `-Dstream=3.2`

@@ -467,14 +467,14 @@ It will try to auto-detect its options:
 - we may introduce other layout types in the future.
 
 > [!TIP]
-> You may not specify any parameter to use the interactive mode: `mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create-extension -N`
+> You may not specify any parameter to use the interactive mode: `mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create-extension -N`
 
 As and example, let's add a new extension called `my-ext` to the Quarkus source tree:
 
 ```bash
 git clone https://github.com/quarkusio/quarkus.git
 cd quarkus
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create-extension -N \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create-extension -N \
     -DextensionId=my-ext \
     -DextensionName="My Extension" \
     -DextensionDescription="Do something useful."
@@ -527,7 +527,7 @@ metadata:
 > [!TIP]
 > The `name` parameter of the mojo is optional. If you do not specify it on the command line, the plugin will derive it from `extensionId` by replacing dashes with spaces and uppercasing each token. So you may consider omitting explicit `name` in some cases.
 
-Please refer to [CreateExtensionMojo JavaDoc](https://github.com/quarkusio/quarkus/blob/4.0.1/devtools/maven/src/main/java/io/quarkus/maven/CreateExtensionMojo.java) for all the available options of the mojo.
+Please refer to [CreateExtensionMojo JavaDoc](https://github.com/quarkusio/quarkus/blob/4.0.2/devtools/maven/src/main/java/io/quarkus/maven/CreateExtensionMojo.java) for all the available options of the mojo.
 
 #### Using Gradle
 
@@ -544,7 +544,7 @@ quarkusExtension {
 }
 
 dependencies {
-    implementation platform('io.quarkus:quarkus-bom:4.0.1')
+    implementation platform('io.quarkus:quarkus-bom:4.0.2')
 }
 ```
 
@@ -2603,7 +2603,7 @@ The name of the feature should only contain lowercase characters, words are sepa
 The feature name should also map to a label in the extension's `devtools/common/src/main/filtered/extensions.json` entry so that the feature name displayed by the startup line matches a label that one can use to select the extension when creating a project using the Quarkus maven plugin as shown in this example taken from the [Writing JSON REST Services](/guides/rest-json/index.md) guide where the `rest-jackson` feature is referenced:
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=rest-json \
     -DclassName="org.acme.rest.json.FruitResource" \

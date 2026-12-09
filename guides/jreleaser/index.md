@@ -33,7 +33,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=app \
     -Dextensions='picocli'
@@ -566,7 +566,7 @@ As a reference, these are the full contents of the `pom.xml`:
     <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
     <quarkus.platform.group-id>io.quarkus.platform</quarkus.platform.group-id>
-    <quarkus.platform.version>4.0.1</quarkus.platform.version>
+    <quarkus.platform.version>4.0.2</quarkus.platform.version>
     <surefire-plugin.version>3.5.4</surefire-plugin.version>
   </properties>
   <dependencyManagement>

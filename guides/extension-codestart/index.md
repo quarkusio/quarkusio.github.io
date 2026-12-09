@@ -101,14 +101,14 @@ Quarkus provides the [`create-extension` Maven Mojo](/guides/building-my-first-e
 To generate a new extension with a Codestart skeleton provide the `-DwithCodestart` flag to this Mojo:
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create-extension -N \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create-extension -N \
     -DgroupId=org.acme \
     -DextensionId=greeting-extension \
     -DwithCodestart
 ```
 
 ```shell
-[INFO] --- quarkus-maven-plugin:4.0.1:create-extension (default-cli) @ standalone-pom ---
+[INFO] --- quarkus-maven-plugin:4.0.2:create-extension (default-cli) @ standalone-pom ---
 
 Detected layout type is 'standalone'
 Generated runtime artifactId is 'greeting-extension'

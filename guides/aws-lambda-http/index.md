@@ -52,7 +52,7 @@ If you want to use the AWS Gateway HTTP API, generate your project with this scr
 mvn archetype:generate \
        -DarchetypeGroupId=io.quarkus \
        -DarchetypeArtifactId=quarkus-amazon-lambda-http-archetype \
-       -DarchetypeVersion=4.0.1
+       -DarchetypeVersion=4.0.2
 ```
 
 If you want to use the AWS Gateway REST API, generate your project with this script:
@@ -61,7 +61,7 @@ If you want to use the AWS Gateway REST API, generate your project with this scr
 mvn archetype:generate \
        -DarchetypeGroupId=io.quarkus \
        -DarchetypeArtifactId=quarkus-amazon-lambda-rest-archetype \
-       -DarchetypeVersion=4.0.1
+       -DarchetypeVersion=4.0.2
 ```
 
 ## Build and Deploy

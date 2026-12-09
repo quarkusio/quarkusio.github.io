@@ -20,7 +20,7 @@ quarkus create app my-groupId:my-artifactId \
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=my-groupId \
     -DprojectArtifactId=my-artifactId \
     -Dextensions="rest,rest-jackson" \
@@ -28,7 +28,7 @@ mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
 ```
 
 > [!NOTE]
-> If you just launch `mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create` the Maven plugin asks for user inputs. You can disable this interactive mode (and use default values) by passing `-B` to the Maven command.
+> If you just launch `mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create` the Maven plugin asks for user inputs. You can disable this interactive mode (and use default values) by passing `-B` to the Maven command.
 
 > [!TIP]
 > If you prefer using the Kotlin DSL, use `gradle-kotlin-dsl` instead of `gradle`.

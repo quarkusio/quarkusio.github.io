@@ -384,7 +384,7 @@ $ ./mvnw verify -DskipITs=false -Dquarkus.test.integration-test-profile=test-wit
 2024-05-14 16:29:53,941 INFO  [io.qua.tes.com.DefaultDockerContainerLauncher] (main) Executing "podman run --name quarkus-integration-test-PodgW -i --rm --user 501:20 -p 8081:8081 -p 8444:8444 --entrypoint java -v /tmp/new-project/target:/project --env QUARKUS_LOG_CATEGORY__IO_QUARKUS__LEVEL=INFO --env QUARKUS_HTTP_PORT=8081 --env QUARKUS_HTTP_SSL_PORT=8444 --env TEST_URL=http://localhost:8081 --env QUARKUS_PROFILE=test-with-native-agent --env QUARKUS_TEST_INTEGRATION_TEST_PROFILE=test-with-native-agent quay.io/quarkus/ubi10-quarkus-mandrel-builder-image:jdk-21 -agentlib:native-image-agent=access-filter-file=quarkus-access-filter.json,caller-filter-file=quarkus-caller-filter.json,config-output-dir=native-image-agent-base-config, -jar quarkus-app/quarkus-run.jar"
 ...
 [INFO]
-[INFO] --- quarkus:4.0.1:native-image-agent (default) @ new-project ---
+[INFO] --- quarkus:4.0.2:native-image-agent (default) @ new-project ---
 [INFO] Discovered native image agent generated files in /tmp/new-project/target/native-image-agent-final-config
 [INFO]
 ...
@@ -421,7 +421,7 @@ It is possible to instruct Quarkus to optionally apply the generated native imag
 ```bash
 $ ./mvnw verify -DskipITs=false -Dquarkus.test.integration-test-profile=test-with-native-agent
 ...
-[INFO] --- quarkus:4.0.1:native-image-agent (default) @ new-project ---
+[INFO] --- quarkus:4.0.2:native-image-agent (default) @ new-project ---
 [INFO] Discovered native image agent generated files in /tmp/new-project/target/native-image-agent-final-config
 ```
 
@@ -430,7 +430,7 @@ And then request a native build passing in the configuration apply flag. A messa
 ```bash
 $ ./mvnw verify -Dnative -Dquarkus.native.agent-configuration-apply
 ...
-[INFO] --- quarkus:4.0.1:build (default) @ new-project ---
+[INFO] --- quarkus:4.0.2:build (default) @ new-project ---
 [INFO] [io.quarkus.deployment.pkg.steps.JarResultBuildStep] Building native image source jar: /tmp/new-project/target/new-project-1.0.0-SNAPSHOT-native-image-source-jar/new-project-1.0.0-SNAPSHOT-runner.jar
 [INFO] [io.quarkus.deployment.steps.ApplyNativeImageAgentConfigStep] Applying native image agent generated files to current native executable build
 ```
@@ -452,7 +452,7 @@ If the missing entry is related to some resource, you should inspect the Quarkus
 ```bash
 $ ./mvnw -X verify -DskipITs=false -Dquarkus.test.integration-test-profile=test-with-native-agent
 ...
-[INFO] --- quarkus:4.0.1:native-image-agent (default) @ new-project ---
+[INFO] --- quarkus:4.0.2:native-image-agent (default) @ new-project ---
 ...
 [DEBUG] Discarding resources from native image configuration that match the following regular expression: .*(application.properties|jakarta|jboss|logging.properties|microprofile|quarkus|slf4j|smallrye|vertx).*
 [DEBUG] Discarded included resource with pattern: \\QMETA-INF/microprofile-config.properties\\E
@@ -573,7 +573,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.1:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=debugging-native \
     -Dextensions='rest,container-image-docker'
@@ -783,7 +783,7 @@ Let’s see this in action.
 First, start a Neo4j instance:
 
 ```bash
-export NEO_PASS=...
+export NEO_PASS=mypassword
 docker run \
     --detach \
     --rm \
@@ -798,62 +798,67 @@ Once the container is running, you can access the [Neo4j browser](http://localho
 To import the CSV files, we need the following cypher script which will import the data within the CSV files and create graph database nodes and edges:
 
 ```cypher
-CREATE CONSTRAINT unique_vm_id FOR (v:VM) REQUIRE v.vmId IS UNIQUE;
 CREATE CONSTRAINT unique_method_id FOR (m:Method) REQUIRE m.methodId IS UNIQUE;
-
-LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_vm.csv' AS row
-MERGE (v:VM {vmId: row.Id, name: row.Name})
-RETURN count(v);
+CREATE CONSTRAINT unique_invoke_id FOR (i:Invoke) REQUIRE i.id IS UNIQUE;
 
 LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_methods.csv' AS row
-MERGE (m:Method {methodId: row.Id, name: row.Name, type: row.Type, parameters: row.Parameters, return: row.Return, display: row.Display})
+CREATE (m:Method {
+    methodId: toInteger(row.Id),
+    name: row.Name,
+    type: row.Type,
+    parameters: row.Parameters,
+    return: row.Return,
+    display: row.Display,
+    flags: row.Flags,
+    isEntryPoint: toBoolean(row.IsEntrypoint)})
 RETURN count(m);
 
-LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_virtual_methods.csv' AS row
-MERGE (m:Method {methodId: row.Id, name: row.Name, type: row.Type, parameters: row.Parameters, return: row.Return, display: row.Display})
-RETURN count(m);
+LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_invokes.csv' AS row
+CREATE (i:Invoke {
+    id: toInteger(row.Id),
+    methodId: toInteger(row.MethodId),
+    bytecodeIndexes: row.BytecodeIndexes,
+    targetId: toInteger(row.TargetId),
+    isDirect: toBoolean(row.IsDirect)
+})
+RETURN count(i);
 
-LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_entry_points.csv' AS row
-MATCH (m:Method {methodId: row.Id})
-MATCH (v:VM {vmId: '0'})
-MERGE (v)-[:ENTRY]->(m)
+MATCH (i:Invoke {isDirect: true})
+MATCH (caller:Method {methodId: i.methodId})
+MATCH (callee:Method {methodId: i.targetId})
+CREATE (caller)-[:DIRECT {bci: i.BytecodeIndexes}]->(callee)
 RETURN count(*);
 
-LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_direct_edges.csv' AS row
-MATCH (m1:Method {methodId: row.StartId})
-MATCH (m2:Method {methodId: row.EndId})
-MERGE (m1)-[:DIRECT {bci: row.BytecodeIndexes}]->(m2)
+MATCH (i:Invoke {isDirect: false})
+MATCH (caller:Method {methodId: i.methodId})
+MATCH (callee:Method {methodId: i.targetId})
+CREATE (caller)-[:VIRTUAL {bci: i.BytecodeIndexes}]->(callee)
 RETURN count(*);
 
-LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_override_by_edges.csv' AS row
-MATCH (m1:Method {methodId: row.StartId})
-MATCH (m2:Method {methodId: row.EndId})
-MERGE (m1)-[:OVERRIDEN_BY]->(m2)
-RETURN count(*);
-
-LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_virtual_edges.csv' AS row
-MATCH (m1:Method {methodId: row.StartId})
-MATCH (m2:Method {methodId: row.EndId})
-MERGE (m1)-[:VIRTUAL {bci: row.BytecodeIndexes}]->(m2)
+LOAD CSV WITH HEADERS FROM 'file:///reports/call_tree_targets.csv' AS row
+MATCH (i:Invoke {id: toInteger(row.InvokeId)})
+MATCH (callee:Method {methodId: toInteger(row.TargetId)})
+MATCH (caller:Method {methodId: i.methodId})
+CREATE (caller)-[:OVERRIDEN_BY]->(callee)
 RETURN count(*);
 ```
 
 Copy and paste the contents of the script into a file called `import.cypher`.
 
-Next, copy the import cypher script and CSV files into Neo4j's import folder:
+Next, copy the CSV files into Neo4j's import folder:
 
 ```bash
 docker cp \
     target/*-native-image-source-jar/reports \
     testneo4j:/var/lib/neo4j/import
 
-docker cp import.cypher testneo4j:/var/lib/neo4j
+docker exec -i testneo4j chown -R neo4j:neo4j import/reports
 ```
 
 After copying all the files, invoke the import script:
 
 ```bash
-docker exec testneo4j bin/cypher-shell -u neo4j -p ${NEO_PASS} -f import.cypher
+cat import.cypher | docker exec -i testneo4j bin/cypher-shell -u neo4j -p ${NEO_PASS}
 ```
 
 Once the import completes (shouldn't take more than a couple of minutes), go to the [Neo4j browser](http://localhost:7474), and you'll be able to observe a small summary of the data in the graph:

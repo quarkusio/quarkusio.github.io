@@ -241,12 +241,12 @@ The following HTTP request elements may be obtained by your endpoint method:
 
 | HTTP element | Annotation | Usage |
 | --- | --- | --- |
-| <a id="path-parameter"></a>Path parameter | [`@RestPath`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestPath.html) (or nothing) | URI template parameter (simplified version of the [URI Template specification](https://tools.ietf.org/html/rfc6570)), see [URI parameters](#uri-parameters) for more information. |
-| Query parameter | [`@RestQuery`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestQuery.html) | The value of a [URI query parameter](https://tools.ietf.org/html/rfc3986#section-3.4) |
-| Header | [`@RestHeader`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestHeader.html) | The value of an [HTTP header](https://tools.ietf.org/html/rfc7230#section-3.2) |
-| Cookie | [`@RestCookie`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestCookie.html) | The value of an [HTTP cookie](https://tools.ietf.org/html/rfc6265#section-4.2) |
-| Form parameter | [`@RestForm`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestForm.html) | The value of an [HTTP URL-encoded FORM](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/POST) |
-| Matrix parameter | [`@RestMatrix`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestMatrix.html) | The value of an [URI path segment parameter](https://tools.ietf.org/html/rfc3986#section-3.3) |
+| <a id="path-parameter"></a>Path parameter | [`@RestPath`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestPath.html) (or nothing) | URI template parameter (simplified version of the [URI Template specification](https://tools.ietf.org/html/rfc6570)), see [URI parameters](#uri-parameters) for more information. |
+| Query parameter | [`@RestQuery`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestQuery.html) | The value of a [URI query parameter](https://tools.ietf.org/html/rfc3986#section-3.4) |
+| Header | [`@RestHeader`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestHeader.html) | The value of an [HTTP header](https://tools.ietf.org/html/rfc7230#section-3.2) |
+| Cookie | [`@RestCookie`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestCookie.html) | The value of an [HTTP cookie](https://tools.ietf.org/html/rfc6265#section-4.2) |
+| Form parameter | [`@RestForm`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestForm.html) | The value of an [HTTP URL-encoded FORM](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods/POST) |
+| Matrix parameter | [`@RestMatrix`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestMatrix.html) | The value of an [URI path segment parameter](https://tools.ietf.org/html/rfc3986#section-3.3) |
 
 For each of those annotations, you may specify the name of the element they refer to, otherwise, they will use the name of the annotated method parameter.
 
@@ -294,7 +294,7 @@ public class Endpoint {
 ```
 
 > [!NOTE]
-> The [`@RestPath`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestPath.html) annotation is optional: any parameter whose name matches an existing URI template variable will be automatically assumed to have [`@RestPath`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestPath.html).
+> The [`@RestPath`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestPath.html) annotation is optional: any parameter whose name matches an existing URI template variable will be automatically assumed to have [`@RestPath`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestPath.html).
 
 You can also use any of the Jakarta REST annotations [`@PathParam`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/PathParam.html), [`@QueryParam`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/QueryParam.html), [`@HeaderParam`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/HeaderParam.html), [`@CookieParam`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/CookieParam.html), [`@FormParam`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/FormParam.html) or [`@MatrixParam`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/MatrixParam.html) for this, but they require you to specify the parameter name.
 
@@ -438,7 +438,7 @@ The following parameter types will be supported out of the box:
 <a id="multipart"></a>
 ### Handling Multipart Form data
 
-To handle HTTP requests that have `multipart/form-data` as their content type, you can use the regular [`@RestForm`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestForm.html) annotation, but we have special types that allow you to access the parts as files or as entities. Let us look at an example of its use.
+To handle HTTP requests that have `multipart/form-data` as their content type, you can use the regular [`@RestForm`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestForm.html) annotation, but we have special types that allow you to access the parts as files or as entities. Let us look at an example of its use.
 
 Assuming an HTTP request containing a file upload, a JSON entity and a form value containing a string description, we could write the following endpoint:
 
@@ -467,17 +467,17 @@ public class MultipartResource {
 }
 ```
 
-The `description` parameter will contain the data contained in the part of HTTP request called `description` (because [`@RestForm`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestForm.html) does not define a value, the field name is used), while the `file` parameter will contain data about the uploaded file in the `image` part of HTTP request, and the `person` parameter will read the `Person` entity using the `JSON` [body reader](#json).
+The `description` parameter will contain the data contained in the part of HTTP request called `description` (because [`@RestForm`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestForm.html) does not define a value, the field name is used), while the `file` parameter will contain data about the uploaded file in the `image` part of HTTP request, and the `person` parameter will read the `Person` entity using the `JSON` [body reader](#json).
 
 The size of every non-file part in a multipart request must conform to the value of `quarkus.http.limits.max-form-attribute-size`, for which the default is 2048 bytes. File parts are only bounded by `quarkus.http.limits.max-body-size` (the limit for the whole request, 10 MB by default) unless `quarkus.http.limits.max-multipart-file-size` is set, in which case every file part must conform to it individually. Any request with a part of a size exceeding these limits will result in HTTP status code 413. Note that `quarkus.http.limits.max-body-size` needs to be raised to accept large uploads at all.
 
 > [!NOTE]
-> [`FileUpload`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/multipart/FileUpload.html) provides access to various metadata of the uploaded file. If however all you need is a handle to the uploaded file, `java.nio.file.Path` or `java.io.File` could be used.
+> [`FileUpload`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/multipart/FileUpload.html) provides access to various metadata of the uploaded file. If however all you need is a handle to the uploaded file, `java.nio.file.Path` or `java.io.File` could be used.
 
 If you need access to all uploaded files for all parts regardless of their names, you can do it with `@RestForm(FileUpload.ALL) List<FileUpload>`.
 
 > [!NOTE]
-> [`@PartType`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/PartType.html) is used to aid in deserialization of the corresponding part of the request into the desired Java type. It is only required if you need to use a [special body parameter type](#readers-writers) for that particular parameter.
+> [`@PartType`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/PartType.html) is used to aid in deserialization of the corresponding part of the request into the desired Java type. It is only required if you need to use a [special body parameter type](#readers-writers) for that particular parameter.
 
 > [!NOTE]
 > Just like for any other request parameter type, you can also group them into a [container class](#parameter-grouping).
@@ -627,8 +627,8 @@ In addition, the following return types are also supported:
 | Type | Usage |
 | --- | --- |
 | [`Path`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/nio/file/Path.html) | The contents of the file specified by the given path |
-| [`PathPart`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/PathPart.html) | The partial contents of the file specified by the given path |
-| [`FilePart`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/FilePart.html) | The partial contents of a file |
+| [`PathPart`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/PathPart.html) | The partial contents of the file specified by the given path |
+| [`FilePart`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/FilePart.html) | The partial contents of a file |
 | [`AsyncFile`](https://javadoc.io/doc/io.vertx/vertx-core/5.1.10/io/vertx/core/file/AsyncFile.html) | Vert.x AsyncFile, which can be in full, or partial |
 
 Alternately, you can also return a [reactive type](#reactive) such as [`Uni`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html), [`Multi`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Multi.html) or [`CompletionStage`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/concurrent/CompletionStage.html) that resolve to one of the mentioned return types.
@@ -1131,11 +1131,11 @@ public class Endpoint {
 
 ### Controlling HTTP Caching features
 
-Quarkus REST provides the [`@Cache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/Cache.html) and [`@NoCache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/NoCache.html) annotations to facilitate handling HTTP caching semantics, i.e. setting the 'Cache-Control' HTTP header.
+Quarkus REST provides the [`@Cache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/Cache.html) and [`@NoCache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/NoCache.html) annotations to facilitate handling HTTP caching semantics, i.e. setting the 'Cache-Control' HTTP header.
 
 These annotations can be placed either on a Resource Method or a Resource Class (in which case it applies to all Resource Methods of the class that do **not** contain the same annotation) and allow users to return domain objects and not have to deal with building up the `Cache-Control` HTTP header explicitly.
 
-While [`@Cache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/Cache.html) builds a complex `Cache-Control` header, [`@NoCache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/NoCache.html) is a simplified notation to say that you don't want anything cached; i.e. `Cache-Control: nocache`.
+While [`@Cache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/Cache.html) builds a complex `Cache-Control` header, [`@NoCache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/NoCache.html) is a simplified notation to say that you don't want anything cached; i.e. `Cache-Control: nocache`.
 
 > [!NOTE]
 > More information on the `Cache-Control` header and be found in [RFC 7234](https://datatracker.ietf.org/doc/html/rfc7234)
@@ -1151,14 +1151,14 @@ While [`@Cache`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-re
 | [`HttpHeaders`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/HttpHeaders.html) | All the request headers |
 | [`ResourceInfo`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/container/ResourceInfo.html) | Information about the current endpoint method and class (requires reflection) |
 | [`SecurityContext`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/SecurityContext.html) | Access to the current user and roles |
-| [`SimpleResourceInfo`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.1/org/jboss/resteasy/reactive/server/SimpleResourceInfo.html) | Information about the current endpoint method and class (no reflection required) |
+| [`SimpleResourceInfo`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.2/org/jboss/resteasy/reactive/server/SimpleResourceInfo.html) | Information about the current endpoint method and class (no reflection required) |
 | [`UriInfo`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/UriInfo.html) | Provides information about the current endpoint and application URI |
 | [`Application`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Application.html) | Advanced: Current Jakarta REST application class |
 | [`Configuration`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Configuration.html) | Advanced: Configuration about the deployed Jakarta REST application |
 | [`Providers`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/ext/Providers.html) | Advanced: Runtime access to Jakarta REST providers |
 | [`Request`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Request.html) | Advanced: Access to the current HTTP method and [Preconditions](#preconditions) |
 | [`ResourceContext`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/ResourceContext.html) | Advanced: access to instances of endpoints |
-| [`ServerRequestContext`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.1/org/jboss/resteasy/reactive/server/spi/ServerRequestContext.html) | Advanced: Quarkus REST access to the current request/response |
+| [`ServerRequestContext`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.2/org/jboss/resteasy/reactive/server/spi/ServerRequestContext.html) | Advanced: Quarkus REST access to the current request/response |
 | [`Sse`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/sse/Sse.html) | Advanced: Complex SSE use-cases |
 | [`HttpServerRequest`](https://javadoc.io/doc/io.vertx/vertx-core/5.1.10/io/vertx/core/http/HttpServerRequest.html) | Advanced: Vert.x HTTP Request |
 | [`HttpServerResponse`](https://javadoc.io/doc/io.vertx/vertx-core/5.1.10/io/vertx/core/http/HttpServerResponse.html) | Advanced: Vert.x HTTP Response |
@@ -2020,7 +2020,7 @@ public class Endpoint {
 > quarkus.log.category."WebApplicationException".level=DEBUG
 > ```
 
-If your endpoint method is delegating calls to another service layer which does not know of Jakarta REST, you need a way to turn service exceptions to an HTTP response, and you can do that using the [`@ServerExceptionMapper`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.1/org/jboss/resteasy/reactive/server/ServerExceptionMapper.html) annotation on a method, with one parameter of the exception type you want to handle, and turning that exception into a [`RestResponse`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestResponse.html) (or a [`Uni<RestResponse<?>>`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html)):
+If your endpoint method is delegating calls to another service layer which does not know of Jakarta REST, you need a way to turn service exceptions to an HTTP response, and you can do that using the [`@ServerExceptionMapper`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.2/org/jboss/resteasy/reactive/server/ServerExceptionMapper.html) annotation on a method, with one parameter of the exception type you want to handle, and turning that exception into a [`RestResponse`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestResponse.html) (or a [`Uni<RestResponse<?>>`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html)):
 
 ```java
 package org.acme.rest;
@@ -2178,7 +2178,7 @@ It may declare any of the following return types:
 
 | Type | Usage |
 | --- | --- |
-| [`RestResponse`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestResponse.html) or [`Response`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Response.html) | The response to send to the client when the exception occurs |
+| [`RestResponse`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestResponse.html) or [`Response`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Response.html) | The response to send to the client when the exception occurs |
 | [`Uni<RestResponse>`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html) or [`Uni<Response>`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html) | An asynchronous response to send to the client when the exception occurs |
 
 > [!NOTE]
@@ -2200,7 +2200,7 @@ You can declare functions that are invoked in the following phases of the reques
 
 These filters allow you to do various things such as examine the request URI, HTTP method, influence routing, look or change request headers, abort the request, or modify the response.
 
-Request filters can be declared with the [`@ServerRequestFilter`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.1/org/jboss/resteasy/reactive/server/ServerRequestFilter.html) annotation:
+Request filters can be declared with the [`@ServerRequestFilter`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.2/org/jboss/resteasy/reactive/server/ServerRequestFilter.html) annotation:
 
 ```java
 import java.util.Optional;
@@ -2233,7 +2233,7 @@ class Filters {
 >
 > Keep in mind however that the information above does **not** apply to pre-matching filters (`@ServerRequestFilter(preMatching = true)`). These filters are **always** run on an event-loop thread.
 
-Similarly, response filters can be declared with the [`@ServerResponseFilter`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.1/org/jboss/resteasy/reactive/server/ServerResponseFilter.html) annotation:
+Similarly, response filters can be declared with the [`@ServerResponseFilter`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.2/org/jboss/resteasy/reactive/server/ServerResponseFilter.html) annotation:
 
 ```java
 class Filters {
@@ -2267,7 +2267,7 @@ It may declare any of the following return types:
 
 | Type | Usage |
 | --- | --- |
-| [`RestResponse<?>`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestResponse.html) or [`Response`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Response.html) | The response to send to the client instead of continuing the filter chain, or `null` if the filter chain should proceed |
+| [`RestResponse<?>`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestResponse.html) or [`Response`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Response.html) | The response to send to the client instead of continuing the filter chain, or `null` if the filter chain should proceed |
 | [`Optional<RestResponse<?>>`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html) or [`Optional<Response>`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/java/util/Optional.html) | An optional response to send to the client instead of continuing the filter chain, or an empty value if the filter chain should proceed |
 | [`Uni<RestResponse<?>>`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html) or [`Uni<Response>`](https://javadoc.io/doc/io.smallrye.reactive/mutiny/2.1.0/io.smallrye.mutiny/io/smallrye/mutiny/Uni.html) | An asynchronous response to send to the client instead of continuing the filter chain, or `null` if the filter chain should proceed |
 
@@ -2332,7 +2332,7 @@ Now, whenever a REST method is invoked, the request will be logged into the cons
 ### Readers and Writers: mapping entities and HTTP bodies
 
 <a id="readers-writers"></a>
-Whenever your endpoint methods return an object (or when they return a [`RestResponse<?>`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.1/org/jboss/resteasy/reactive/RestResponse.html) or [`Response`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Response.html) with an entity), Quarkus REST will look for a way to map that into an HTTP response body.
+Whenever your endpoint methods return an object (or when they return a [`RestResponse<?>`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive-common/4.0.2/org/jboss/resteasy/reactive/RestResponse.html) or [`Response`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/core/Response.html) with an entity), Quarkus REST will look for a way to map that into an HTTP response body.
 
 Similarly, whenever your endpoint method takes an object as parameter, we will look for a way to map the HTTP request body into that object.
 
@@ -2430,7 +2430,7 @@ public class CheeseBodyHandler implements MessageBodyReader<Cheese>,
 }
 ```
 
-If you want to get the most performance out of your writer, you can extend the [`ServerMessageBodyWriter`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.1/org/jboss/resteasy/reactive/server/spi/ServerMessageBodyWriter.html) instead of [`MessageBodyWriter`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/ext/MessageBodyWriter.html) where you will be able to use less reflection and bypass the blocking IO layer:
+If you want to get the most performance out of your writer, you can extend the [`ServerMessageBodyWriter`](https://javadoc.io/doc/io.quarkus.resteasy.reactive/resteasy-reactive/4.0.2/org/jboss/resteasy/reactive/server/spi/ServerMessageBodyWriter.html) instead of [`MessageBodyWriter`](https://javadoc.io/doc/jakarta.ws.rs/jakarta.ws.rs-api/3.1.0/jakarta.ws.rs/jakarta/ws/rs/ext/MessageBodyWriter.html) where you will be able to use less reflection and bypass the blocking IO layer:
 
 ```java
 package org.acme.rest;

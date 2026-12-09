@@ -224,7 +224,7 @@ $ ./mvnw verify -Dnative
 [INFO] -------------------------------------------------------
 [INFO] Running org.acme.getting.started.GreetingResourceIT
 ...
-INFO  [io.quarkus] (main) getting-started 1.0.0-SNAPSHOT native (powered by Quarkus 4.0.1) started in 0.012s. Listening on: http://0.0.0.0:8081
+INFO  [io.quarkus] (main) getting-started 1.0.0-SNAPSHOT native (powered by Quarkus 4.0.2) started in 0.012s. Listening on: http://0.0.0.0:8081
 INFO  [io.quarkus] (main) Profile prod activated.
 INFO  [io.quarkus] (main) Installed features: [cdi, rest, smallrye-context-propagation, vertx]
 [INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0
