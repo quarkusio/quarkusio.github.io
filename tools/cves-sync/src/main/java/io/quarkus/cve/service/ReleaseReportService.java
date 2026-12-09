@@ -1,5 +1,7 @@
 package io.quarkus.cve.service;
 
+import io.quarkus.cve.model.CnaAdvisories;
+import io.quarkus.cve.model.CveOverrides;
 import io.quarkus.cve.model.ReleaseContent;
 import io.quarkus.cve.model.ReleaseReport;
 import io.quarkus.cve.model.ReleaseReport.Advisory;
@@ -54,6 +56,25 @@ public class ReleaseReportService {
      * @throws IOException when releases.yaml cannot be read
      */
     public ReleaseReport build(File releasesInput) throws IOException {
+        return build(releasesInput, null);
+    }
+
+    /**
+     * @param releasesInput releases.yaml
+     * @param cnaAdvisoriesInput optional cna-advisories.yaml (human-authored Quarkus CNA advisories)
+     * @throws IOException when releases.yaml or cna-advisories.yaml cannot be read
+     */
+    public ReleaseReport build(File releasesInput, File cnaAdvisoriesInput) throws IOException {
+        return build(releasesInput, cnaAdvisoriesInput, null);
+    }
+
+    /**
+     * @param releasesInput releases.yaml
+     * @param cnaAdvisoriesInput optional cna-advisories.yaml (human-authored Quarkus CNA advisories)
+     * @param cveOverridesInput optional cve-overrides.yaml (third-party dependency range overrides and suppressions)
+     * @throws IOException when any input file cannot be read
+     */
+    public ReleaseReport build(File releasesInput, File cnaAdvisoriesInput, File cveOverridesInput) throws IOException {
         ReleaseReport report = new ReleaseReport();
 
         // 1. The releases, and what each ships (cached; the first run downloads the BOMs).
@@ -77,16 +98,24 @@ public class ReleaseReportService {
         ReleaseTree tree = new ReleaseTree(parents, contents.keySet(), order);
 
         // 2. Every advisory for every component any of these releases manages. OSV for all of them;
-        //    GitHub (one request per package) only for the Quarkus artifacts.
+        //    GitHub (one request per package) only for the Quarkus artifacts; plus CNA advisories and overrides.
         TreeSet<String> universe = new TreeSet<>();
         contents.values().forEach(c -> universe.addAll(c.managed().keySet()));
         List<String> quarkusPackages = universe.stream().filter(ReleaseContent::isCore).toList();
         Log.log(1, "Scanning %d managed components (%d Quarkus) for advisories", universe.size(), quarkusPackages.size());
-        List<UnifiedVuln> all = artifactService.queryAll(new ArrayList<>(universe), quarkusPackages);
+        List<UnifiedVuln> all = new ArrayList<>(artifactService.queryAll(new ArrayList<>(universe), quarkusPackages));
+
+        List<UnifiedVuln> cnaVulns = CnaAdvisories.read(cnaAdvisoriesInput).toUnifiedVulns();
+        all.addAll(cnaVulns);
+
+        CveOverrides overrides = CveOverrides.read(cveOverridesInput);
+        Set<String> notAffected = overrides.notAffectedIds();
+        all.addAll(overrides.toUnifiedVulns());
 
         List<UnifiedVuln> evaluable = new ArrayList<>();
         for (UnifiedVuln v : all) {
             if (v.withdrawn != null) continue;
+            if (isRejected(v, notAffected)) continue;
             if (QuarkusBomService.mavenPackages(v).isEmpty()) report.statistics.advisoriesNotEvaluable++;
             else evaluable.add(v);
         }
@@ -98,7 +127,10 @@ public class ReleaseReportService {
         Log.log(1, "%d advisories evaluated, %d without usable version ranges", evaluable.size(), report.statistics.advisoriesNotEvaluable);
 
         // CVEs cve.org knows that name a managed component but that no advisory above has ranges for.
-        report.pending = pending(universe, evaluable, byVersion.get(scanned.get(0)).date());
+        List<ReleaseReport.Pending> pendingRaw = pending(universe, evaluable, byVersion.get(scanned.get(0)).date());
+        report.pending = notAffected.isEmpty()
+                ? pendingRaw
+                : pendingRaw.stream().filter(p -> p.id == null || !notAffected.contains(p.id.toUpperCase(java.util.Locale.ROOT))).toList();
         Set<String> rejectedKnown = cveOrgService.rejectedKnownCves();
         report.statistics.advisoriesPending = report.pending.size();
         Log.log(1, "%d CVEs without version ranges yet (pending)", report.pending.size());
@@ -135,7 +167,9 @@ public class ReleaseReportService {
                 out.add(group.get(0));
                 continue;
             }
-            group.sort(Comparator.comparing((UnifiedVuln u) -> u.id == null ? "" : u.id));
+            group.sort(Comparator
+                    .comparingInt((UnifiedVuln u) -> (u.source == UnifiedVuln.Source.QUARKUS || u.source == UnifiedVuln.Source.OVERRIDE) ? 1 : 0)
+                    .thenComparing(u -> u.id == null ? "" : u.id));
             UnifiedVuln primary = group.get(0);
             UnifiedVuln m = new UnifiedVuln();
             m.id = primary.id;
@@ -344,6 +378,9 @@ public class ReleaseReportService {
 
         Advisory a = new Advisory();
         a.cve = v.cveId;
+        if (v.source == UnifiedVuln.Source.QUARKUS) {
+            a.source = "quarkus";
+        }
         a.severity = v.severity;
         a.published = v.published;
         a.summary = Po4a.safe(v.summary);
