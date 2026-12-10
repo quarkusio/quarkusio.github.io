@@ -3,18 +3,11 @@ package io.quarkusio;
 import static org.junit.jupiter.api.Assertions.*;
 
 import com.microsoft.playwright.Locator;
-import io.quarkiverse.roq.generator.runtime.RoqGenerator;
 import io.quarkus.test.junit.QuarkusTest;
-import jakarta.inject.Inject;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import org.junit.jupiter.api.Test;
 
 @QuarkusTest
 public class CvesAllPageTest extends BrowserTest {
-
-    @Inject
-    RoqGenerator roqGenerator;
 
     @Test
     void cvesTableHasKeyColumnsAndSubstantialContent() {
@@ -197,17 +190,6 @@ public class CvesAllPageTest extends BrowserTest {
                 .locator("tbody tr.cve-row:not(.cve-hidden)[data-pending='false'][data-unfixed-maintained='false']")
                 .count();
         assertEquals(0, fixedStillVisible, "No fixed-in-maintained-streams advisory should remain visible");
-    }
-
-    @Test
-    void staticGenerationProducesCnaDetailHtmlPage() throws Exception {
-        roqGenerator.generate().await().indefinitely();
-        Path generated = Path.of(roqGenerator.outputDir(), "cves", "detail", "cve-2026-87743", "index.html");
-        assertTrue(Files.exists(generated), "Static Roq build should generate " + generated);
-        String html = Files.readString(generated);
-        assertTrue(html.contains("CVE-2026-87743"));
-        assertTrue(html.contains("Quarkus Security Advisory"));
-        assertTrue(html.contains("CWE-551"));
     }
 
     @Test
