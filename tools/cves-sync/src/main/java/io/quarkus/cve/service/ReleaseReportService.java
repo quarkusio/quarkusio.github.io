@@ -171,6 +171,14 @@ public class ReleaseReportService {
                     .comparingInt((UnifiedVuln u) -> (u.source == UnifiedVuln.Source.QUARKUS || u.source == UnifiedVuln.Source.OVERRIDE) ? 1 : 0)
                     .thenComparing(u -> u.id == null ? "" : u.id));
             UnifiedVuln primary = group.get(0);
+            if (primary.source != UnifiedVuln.Source.OVERRIDE) {
+                for (UnifiedVuln u : group) {
+                    if (u.source == UnifiedVuln.Source.OVERRIDE) {
+                        Log.log(1, "Override %s is now covered by upstream %s and can be pruned from cve-overrides.yaml",
+                                u.id, primary.id);
+                    }
+                }
+            }
             UnifiedVuln m = new UnifiedVuln();
             m.id = primary.id;
             m.cveId = primary.cveId;
