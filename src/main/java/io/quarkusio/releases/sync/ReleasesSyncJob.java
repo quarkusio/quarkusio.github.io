@@ -66,7 +66,8 @@ public class ReleasesSyncJob {
         try {
             sync();
             exitCode = 0;
-        } catch (Exception e) {
+        } catch (Throwable e) {
+            // Throwable, not Exception: an Error must not leave the startup hanging with no exit code
             Log.errorf(e, "Release sync failed: %s", e.getMessage());
             exitCode = 1;
         }
