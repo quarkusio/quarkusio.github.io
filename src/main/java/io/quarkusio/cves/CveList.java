@@ -281,10 +281,9 @@ public class CveList {
             LocalDate publishedDate = parseDate(publishedRaw);
 
             // For Quarkus core/extension advisories not yet synced by cves-sync, evaluate
-            // version ranges
-            // directly against the known Quarkus release tree so /cves/all/, /cves/detail/,
-            // and /cves/tree/
-            // immediately show affected releases, maintained/EOL impact, and branch cuts.
+            // version ranges directly against the known Quarkus release tree so /cves/
+            // and /cves/detail/ immediately show affected releases, maintained/EOL impact,
+            // and branch cuts.
             ReleaseIndex.EvaluatedReleases evaluated = relIndex.evaluateCoreComponents(components);
             ReleaseIndex.ImpactSummary impact = relIndex.summarize(evaluated.affected(), evaluated.ranges(), publishedDate);
 
@@ -561,10 +560,6 @@ public class CveList {
                 sb.append(' ').append(c.component());
             }
             return sb.toString().toLowerCase(Locale.ROOT);
-        }
-
-        public String affectedReleasesSummary() {
-            return String.join(", ", affectedReleases);
         }
 
         public String affectedReleasesTokens() {
