@@ -140,7 +140,7 @@ public class CveTreeMap {
                     LocalDate d = byVersion.get(v).date();
                     return d == null ? LocalDate.MIN : d;
                 })
-                .thenComparing(CveTreeMap::versionKey);
+                .thenComparing(ReleaseIndex.VERSION_COMPARATOR);
 
         childrenOf.values().forEach(list -> list.sort(chronoOrder));
 
@@ -218,7 +218,7 @@ public class CveTreeMap {
         List<String> minorOrder = new ArrayList<>(microsByMinor.keySet());
         minorOrder.sort(Comparator
                 .comparingInt((String minor) -> colOf.get(microsByMinor.get(minor).get(0)))
-                .thenComparing(CveTreeMap::versionKey));
+                .thenComparing(ReleaseIndex.VERSION_COMPARATOR));
 
         List<Branch> branches = new ArrayList<>(minorOrder.size());
         int colorIndex = 0;
@@ -390,7 +390,7 @@ public class CveTreeMap {
         }
         return children.stream()
                 .max(Comparator.comparingInt((String c) -> subtreeSize.getOrDefault(c, 1))
-                        .thenComparing(CveTreeMap::versionKey))
+                        .thenComparing(ReleaseIndex.VERSION_COMPARATOR))
                 .orElse(children.get(0));
     }
 
@@ -406,20 +406,6 @@ public class CveTreeMap {
         } catch (NumberFormatException e) {
             return 0;
         }
-    }
-
-    /** Numeric-aware sort key for versions like "3.9.0" vs "3.10.0". */
-    private static String versionKey(String v) {
-        String[] parts = v.split("[.-]");
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (p.matches("\\d+")) {
-                sb.append(String.format(Locale.ROOT, "%05d.", Integer.parseInt(p)));
-            } else {
-                sb.append(p.toLowerCase(Locale.ROOT)).append('.');
-            }
-        }
-        return sb.toString();
     }
 
     public record TreePayload(
