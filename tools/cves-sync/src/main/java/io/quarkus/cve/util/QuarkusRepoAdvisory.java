@@ -40,7 +40,7 @@ public final class QuarkusRepoAdvisory {
     /** Converts a published repository advisory, or returns null if it is not published / is withdrawn. */
     public static UnifiedVuln toUnifiedVuln(GitHubAdvisoryClient.GitHubAdvisory a) {
         if (a == null || a.withdrawnAt != null) return null;
-        if (a.state != null && !"published".equalsIgnoreCase(a.state)) return null;
+        if (!"published".equalsIgnoreCase(a.state)) return null;
 
         UnifiedVuln u = UnifiedVuln.fromGitHub(a);
         if (a.vulnerabilities == null || a.vulnerabilities.isEmpty()) {

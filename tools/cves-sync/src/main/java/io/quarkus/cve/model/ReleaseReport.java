@@ -1,5 +1,6 @@
 package io.quarkus.cve.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
 import io.quarkus.cve.util.TreeRanges;
@@ -82,10 +83,12 @@ public class ReleaseReport {
     @JsonPropertyOrder({"version", "source"})
     public record ReleaseSource(String version, String source) {}
 
-    @JsonPropertyOrder({"cve", "severity", "published", "summary", "affectedComponents", "affectedReleases"})
+    @JsonPropertyOrder({"cve", "source", "severity", "published", "summary", "affectedComponents", "affectedReleases"})
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class Advisory {
         public String cve;
+        /** Set to {@code "quarkus"} for advisories originated in {@code _data/cna-advisories.yaml}; absent for OSV/GHSA. */
+        public String source;
         public String severity;
         public String published;
         public String summary;
@@ -110,12 +113,14 @@ public class ReleaseReport {
     }
 
     /**
-     * The releases an advisory affects. {@code list} names them all, oldest first. {@code tree} says the
-     * same over the release tree as pieces of {@code root} and {@code cuts}: the root and every release built on
-     * it, except the releases under a cut, which is the first release on a branch that is not affected.
+     * The releases an advisory affects. {@code tree} encodes them compactly over the release tree as pieces of
+     * {@code root} and {@code cuts}: the root and every scanned descendant, stopping at each cut (first unaffected
+     * release on a branch). {@code list} is kept in memory for plaintext rendering and tests, but omitted from
+     * YAML/JSON output because the site expands {@code tree} directly (cutting {@code cves.yaml} by ~75%).
      */
-    @JsonPropertyOrder({"list", "tree"})
+    @JsonPropertyOrder({"tree"})
     public static class AffectedReleases {
+        @JsonIgnore
         public List<String> list = new ArrayList<>();
         public List<TreeRanges.Piece> tree = new ArrayList<>();
     }

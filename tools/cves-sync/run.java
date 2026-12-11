@@ -28,6 +28,8 @@
 //SOURCES src/main/java/io/quarkus/cve/client/GitHubAuthFilter.java
 //SOURCES src/main/java/io/quarkus/cve/client/HttpLogFilter.java
 //SOURCES src/main/java/io/quarkus/cve/model/UnifiedVuln.java
+//SOURCES src/main/java/io/quarkus/cve/model/CnaAdvisories.java
+//SOURCES src/main/java/io/quarkus/cve/model/CveOverrides.java
 //SOURCES src/main/java/io/quarkus/cve/model/CveOrgRecord.java
 //SOURCES src/main/java/io/quarkus/cve/model/ReleaseReport.java
 //SOURCES src/main/java/io/quarkus/cve/model/ReleaseContent.java
