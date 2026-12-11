@@ -79,7 +79,7 @@ Which part of it you use depends on your application:
 
 ## Where Quarkus JMS fits next to the existing JMS extensions
 
-JMS support in Quarkus is spread across several extensions, and all of them work at the `ConnectionFactory` level. `quarkus-artemis-jms` and `quarkus-qpid-jms` provide the clients for Apache ActiveMQ Artemis and AMQP 1.0 brokers, `quarkus-pooled-jms` adds connection pooling, and `quarkus-ironjacamar` runs JCA resource adapters for MDB-style endpoints. For other providers, such as IBM MQ, you produce the `ConnectionFactory` bean yourself.
+JMS support in Quarkus is spread across several extensions, and all of them work at the `ConnectionFactory` level. `quarkus-artemis-jms` and `quarkus-qpid-jms` provide the clients for Apache Artemis and AMQP 1.0 brokers, `quarkus-pooled-jms` adds connection pooling, and `quarkus-ironjacamar` runs JCA resource adapters for MDB-style endpoints. For other providers, such as IBM MQ, you produce the `ConnectionFactory` bean yourself.
 
 Quarkus JMS sits on top of whichever `ConnectionFactory` you have, and handles session management, payload conversion and the listener lifecycle:
 
@@ -240,7 +240,7 @@ The connector also gained local and XA transactions, selected with the `transact
 
 ## Supported JMS providers
 
-Quarkus JMS works with any provider that exposes a `ConnectionFactory` bean. Besides Apache ActiveMQ Artemis, it is tested with:
+Quarkus JMS works with any provider that exposes a `ConnectionFactory` bean. Besides Apache Artemis, it is tested with:
 
 - Apache ActiveMQ Classic
 - AMQP 1.0 brokers, through `quarkus-qpid-jms`
