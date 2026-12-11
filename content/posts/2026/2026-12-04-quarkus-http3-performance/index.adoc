@@ -1,0 +1,550 @@
+---
+layout: post
+title: "Tracking down a slow HTTP/3 response in Quarkus 4"
+tags: performance virtual-threads http3
+synopsis: "I followed a 1 KiB REST response from the server’s UDP receive queue to the point where Netty sends it, measuring what changed at each step."
+author: "yuhaibo"
+---
+
+== The same REST method over three protocols
+
+I saw someone say online that Quarkus 4 was slow over HTTPS. I had a small REST method that returned a fixed 1 KiB body, so I tried it over HTTP/1.1, HTTP/2 and HTTP/3. All three used TLS 1.3. I wanted to see whether changing just the protocol would change the result.
+
+I started with `128 × 1`. The numbers mean *total connections × concurrent requests per connection*. With one request on each of 128 connections, at most 128 requests are in flight. My other two workloads both allow 512 in flight. At `64 × 8`, each of 64 connections carries up to eight concurrent streams and the handler responds immediately. At `512 × 1`, 512 connections carry one request each and the handler waits 20 ms before replying. I compare each workload with itself as the server configuration changes.
+
+I ran Quarkus 4.0.1 on JDK 25.0.4 on an eight-vCPU Linux server. This Quarkus release depends on Vert.x 5.2.3 and uses stock Netty 4.2.20.Final underneath. After enabling HTTP/3, I left the QUIC distribution and UDP buffer settings at their defaults. Connection distribution was off, and `ss -ulnm` showed eight UDP sockets for the Quarkus process, each with a 208 KiB receive buffer.
+
+I built the reference server with Go 1.27.1. It opened one UDP socket and used the buffer settings supplied by quic-go 0.60.0 throughout the experiment. That version of quic-go requests a 7 MiB receive buffer. Linux doubles the requested size to account for bookkeeping, which explains the 14 MiB I measured on this host. https://github.com/quic-go/quic-go/blob/v0.60.0/internal/protocol/params.go[quic-go buffer target] · https://man7.org/linux/man-pages/man7/socket.7.html[Linux socket buffer accounting]
+
+Reactive Routes and REST `Uni<Response>` ran on the event loop. For blocking REST I built the same synchronous method in two modes, the default worker pool and virtual threads (REST VT). The handlers checked their execution mode. Two Linux generators on the same LAN split the connections evenly and opened them in batches of 16 per generator. They reused the connections, checking the protocol, TLS version, status, full body and end of stream. https://github.com/yuhaibohotmail/quarkus-http3-benchmark[Benchmark code and reproduction instructions] · https://quarkus.io/guides/rest-virtual-threads/#use-the-configuration-property[Quarkus REST execution modes]
+
+For HTTP/3 I added the `io.quarkus:quarkus-http3` extension and the Linux x86-64 runtime dependency `io.netty:netty-codec-native-quic` with classifier `linux-x86_64`. These are the relevant lines from my `application.properties`. The clients selected each protocol explicitly, so I disabled Alt-Svc advertising. At launch I set `quarkus.http.host` and `quarkus.http.ssl-port` to the benchmark address and port.
+
+[source,properties]
+----
+quarkus.http.insecure-requests=disabled
+quarkus.http.enable-compression=false
+quarkus.http3.alt-svc=false
+quarkus.tls.key-store.pem.0.cert=bench.crt
+quarkus.tls.key-store.pem.0.key=bench.key
+quarkus.tls.protocols=TLSv1.3
+----
+
+My synchronous REST method returns `Response` and has no execution-mode annotation. In Quarkus REST 4.0.1 the build-time property `quarkus.rest.blocking.signatures.execution.mode` defaults to `worker`, so the blocking REST build used platform worker threads. I changed it to `virtual-thread` for the REST VT build. At startup I passed `-Dbench.expect-virtual=true` so the handler would check `Thread.currentThread().isVirtual()` on each request. The Reactive Routes VT endpoints use `@RunOnVirtualThread` on the route methods. https://github.com/quarkusio/quarkus/blob/4.0.1/extensions/resteasy-reactive/rest/deployment/src/main/java/io/quarkus/resteasy/reactive/server/deployment/ResteasyReactiveServerConfig.java#L36-L39[Default in the Quarkus 4.0.1 source]
+
+[source,sh]
+----
+mvn -B -f quarkus/pom.xml package \
+  -Dquarkus.rest.blocking.signatures.execution.mode=virtual-thread
+----
+
+Each stage table shows *requests/s / P99 in ms*. I ran each cell twice, with two seconds of warmup and four seconds of measurement per round. Throughput uses successes from both clients over the actual measurement window. I merged their latency histograms before taking P99, then took the median of each metric across valid rounds. An unmarked cell passed both rounds. `[1/2]` means one passed and `[0/2]` means neither passed. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/figures/aligned-data.json[Measurements behind the tables and figures]
+
+*HTTP/3 with the original configuration (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+|Workload |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |44,417 / 9.8 |19,202 / 38.4 |8,759 / 54.8 |16,482 / 95.0 |9,461 / 55.9
+|Immediate 64 × 8 |82,124 / 20.6 |21,373 / 162.2 [1/2] |Failed [0/2] |17,504 / 255.2 [1/2] |Failed [0/2]
+|20 ms wait 512 × 1 |22,267 / 35.7 |Failed [0/2] |Failed [0/2] |Failed [0/2] |Failed [0/2]
+|===
+
+image::http3-original.png["HTTP/3 throughput and P99 with Original configuration"]
+
+I ran HTTP/1.1 and HTTP/2 with the same clients, endpoints and timing. The HTTP/1.1 client issued one request at a time per connection, so only HTTP/2 and HTTP/3 have a `64 × 8` result.
+
+*HTTP/1.1 and HTTP/2 with the original configuration (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1,1",options="header"]
+|===
+|Protocol |Workload |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|HTTP/1.1 |Immediate 128 × 1 |96,851 / 4.1 |104,254 / 3.5 |94,905 / 3.5 |98,335 / 3.9 |95,533 / 4.8
+|HTTP/2 |Immediate 128 × 1 |44,129 / 7.6 |77,678 / 4.6 |79,908 / 4.4 |78,658 / 5.7 |77,389 / 6.1
+|HTTP/2 |Immediate 64 × 8 |54,184 / 16.1 |87,702 / 9.8 |77,313 / 14.2 |92,083 / 14.6 |82,045 / 17.2
+|HTTP/1.1 |20 ms wait 512 × 1 |24,142 / 25.0 |23,981 / 23.8 |9,895 / 59.9 |23,827 / 24.5 |23,965 / 24.1
+|HTTP/2 |20 ms wait 512 × 1 |23,590 / 30.0 |23,855 / 25.5 |9,864 / 61.5 |23,777 / 25.6 |24,019 / 25.4
+|===
+
+The REST VT column narrowed the search. At `128 × 1` the same method served 95,533 requests/s over HTTP/1.1 with a 4.8 ms P99, and 77,389 over HTTP/2 with a 6.1 ms P99. Over HTTP/3 it managed *9,461 requests/s with a 55.9 ms P99*. With 512 connections waiting 20 ms per request, HTTP/1.1 and HTTP/2 still served about 24,000 requests/s each. Both HTTP/3 rounds failed.
+
+Was the burst of handshakes enough to explain that? In a separate diagnostic I brought up 512 connections in batches and checked a first GET on each. Every handshake and first GET passed in both VT rounds. I then used all 512 _established_ connections to request immediate responses. The server's UDP socket drop counters rose by 59,447–67,305 datagrams per round. That was a loss I could measure while requests were actually being served. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/diagnose.go[Connection diagnostic]
+
+== Increasing the UDP receive buffer brought down P99
+
+I raised the effective receive buffer from 208 KiB to 8 MiB on *each Quarkus UDP socket* and verified it with `ss -ulnm`. I kept stock Netty and left QUIC distribution off. Every HTTP/3 workload now passed both rounds, with zero socket drops in the measured windows. In this plot and the ones that follow, a gray tick marks a valid measurement from the preceding configuration. https://github.com/yuhaibohotmail/quarkus-http3-benchmark#quic-distribution-and-udp-receive-buffers[Receive-buffer setup]
+
+I compiled the benchmark’s `test-udp-rcvbuf.c` into a shared library and loaded it into the Quarkus process with `LD_PRELOAD`. The library intercepts calls to `bind()`, so I first had to pick out the benchmark listeners. This function reads the port from an IPv4 or IPv6 address, compares it with `HTTPBENCH_UDP_PORT`, and checks `SO_TYPE` to select datagram sockets. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/d63042d218806492e3375a71a8dbbba47c24a7a5/test-udp-rcvbuf.c[Full C source]
+
+[source,c]
+----
+static int matches_test_socket(int fd, const struct sockaddr *address, socklen_t length) {
+    if (address == NULL || length < sizeof(address->sa_family)) {
+        return 0;
+    }
+    in_port_t port;
+    if (address->sa_family == AF_INET && length >= sizeof(struct sockaddr_in)) {
+        port = ((const struct sockaddr_in *)address)->sin_port;
+    } else if (address->sa_family == AF_INET6 && length >= sizeof(struct sockaddr_in6)) {
+        port = ((const struct sockaddr_in6 *)address)->sin6_port;
+    } else {
+        return 0;
+    }
+    const char *target = getenv("HTTPBENCH_UDP_PORT");
+    if (target == NULL) {
+        return 0;
+    }
+    char *end;
+    long test_port = strtol(target, &end, 10);
+    if (end == target || *end != '\0' || test_port != ntohs(port)) {
+        return 0;
+    }
+    int type;
+    socklen_t size = sizeof(type);
+    return getsockopt(fd, SOL_SOCKET, SO_TYPE, &type, &size) == 0 && type == SOCK_DGRAM;
+}
+----
+
+For each socket that passed that check, the wrapper set the receive buffer before calling the original `bind()`.
+
+[source,c]
+----
+int size = 4 * 1024 * 1024;
+if (setsockopt(fd, SOL_SOCKET, SO_RCVBUFFORCE, &size, sizeof(size)) != 0) {
+    perror("SO_RCVBUFFORCE for benchmark UDP socket");
+    return -1;
+}
+----
+
+The `setsockopt()` call required `CAP_NET_ADMIN`. The code requested 4 MiB. With Linux socket bookkeeping included, `ss -ulnm` showed `rb8388608`, or 8 MiB, on every listener. I later moved the C library into `patches/` and made the effective size configurable in MiB. This command reproduces the measured setting with `HTTPBENCH_UDP_RCVBUF_MIB=8` and the server’s LAN address in `SERVER_IP`. Setting the buffer parameter to `0` leaves the socket’s existing size in place. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/c75c75af6b950c74f575adefa61e8b27f2c73ad0/patches/test-udp-rcvbuf.c[Configurable C source]
+
+[source,sh]
+----
+cc -O2 -fPIC -shared -o test-udp-rcvbuf.so patches/test-udp-rcvbuf.c -ldl
+HTTPBENCH_UDP_PORT=28541 HTTPBENCH_UDP_RCVBUF_MIB=8 LD_PRELOAD="$PWD/test-udp-rcvbuf.so" \
+  java -Xms256m -Xmx1g -Dquarkus.http.host="$SERVER_IP" \
+  -Dquarkus.http.ssl-port=28541 -jar stock-worker/quarkus-run.jar
+----
+
+*HTTP/3 with 8 MiB UDP buffers (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+|Workload |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |40,939 / 11.1 |19,511 / 12.2 |9,813 / 20.8 |17,287 / 10.2 |9,561 / 20.4
+|Immediate 64 × 8 |76,971 / 24.2 |21,470 / 27.0 |9,445 / 62.9 |19,047 / 32.9 |9,067 / 70.5
+|20 ms wait 512 × 1 |22,066 / 36.1 |8,371 / 78.8 |7,947 / 75.1 |7,731 / 85.7 |8,739 / 78.7
+|===
+
+image::http3-large-buffers.png["HTTP/3 throughput and P99 with 8 MiB UDP buffers"]
+
+The largest change was in the slowest requests. At `128 × 1`, REST Uni had recorded 14,702 socket drops in the two runs with 208 KiB buffers. With the larger buffers, its P99 fell from 95.0 to 10.2 ms while throughput rose from 16,482 to 17,287 requests/s. VT gained just 100 requests/s on the same workload, even as its P99 fell from 55.9 to 20.4 ms. An earlier single-generator check gave me a direct comparison on established connections. Two copies of the same VT build, using small and large buffers respectively, recorded 52 and zero request errors across two rounds.
+
+At `64 × 8`, Go was still about four times faster than REST Uni. I looked at server process CPU time with two denominators. Per completed request, REST Uni used 52.3 µs and Go used 94.5 µs. Per second of elapsed time, the same counters gave *average cores in use* of 0.99 and 7.27. The machine had room to serve more requests if Quarkus could spread them out.
+
+An earlier single-generator CPU profile with 8 MiB buffers showed where the work landed. Linux showed eight sockets bound to the port, yet one Vert.x event loop accounted for 99.3% of REST Uni samples at `64 × 8`. With balancing off, Vert.x bound the sockets with `SO_REUSEADDR`. Its QUIC distribution path used `SO_REUSEPORT` and a dispatcher that routed each packet by QUIC connection ID to the owning event loop. I tried that path next. https://github.com/eclipse-vertx/vert.x/blob/5.2.3/vertx-core/src/main/java/io/vertx/core/net/impl/quic/QuicServerImpl.java[Vert.x QUIC server] · https://github.com/netty/netty/blob/netty-4.2.20.Final/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicCodecDispatcher.java[Netty QUIC dispatcher]
+
+== Distributing connections exposed a difference in how responses were written
+
+I kept stock Netty and the 8 MiB buffers, and enabled `setLoadBalanced(true)` in the benchmark's Quarkus HTTP server customizer. In the profiling experiment all eight event loops now did measurable work. In the two-generator benchmark, immediate REST Uni at `64 × 8` jumped from 19,047 to 105,783 requests/s. P99 fell from 32.9 to 13.7 ms. The process used 6.51 cores on average and spent 61.6 µs per request. The extra throughput came from doing more work in parallel. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/quarkus/src/main/java/bench/QuicSocketDistribution.java[Benchmark customizer]
+
+I passed `-Dbench.quic-load-balanced=true` at startup. This CDI bean applied that setting to the Vert.x QUIC listener.
+
+[source,java]
+----
+import io.quarkus.vertx.http.HttpServerConfigCustomizer;
+import io.vertx.core.http.HttpServerConfig;
+import io.vertx.core.net.ServerSSLOptions;
+import jakarta.enterprise.context.ApplicationScoped;
+
+@ApplicationScoped
+public class QuicSocketDistribution implements HttpServerConfigCustomizer {
+    @Override
+    public void customizeHttpsServer(HttpServerConfig config, ServerSSLOptions sslOptions) {
+        if (Boolean.getBoolean("bench.quic-load-balanced")) {
+            config.getQuicConfig().setLoadBalanced(true);
+        }
+    }
+}
+----
+
+To verify that Vert.x had enabled port reuse on the benchmark port, I set `HTTPBENCH_REQUIRE_REUSEPORT=1` for the same C library. Before binding each matching socket, the wrapper read `SO_REUSEPORT` with `getsockopt()`. If the read failed or the option was off, the bind failed, so I could catch a configuration error before sending traffic.
+
+[source,c]
+----
+if (getenv("HTTPBENCH_REQUIRE_REUSEPORT") != NULL) {
+    int enabled = 0;
+    socklen_t option_length = sizeof(enabled);
+    if (getsockopt(fd, SOL_SOCKET, SO_REUSEPORT, &enabled, &option_length) != 0 || !enabled) {
+        fprintf(stderr, "SO_REUSEPORT is required for the benchmark UDP socket\n");
+        errno = EINVAL;
+        return -1;
+    }
+}
+----
+
+*HTTP/3 with QUIC distribution enabled (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+|Workload |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |45,130 / 9.7 |88,891 / 7.9 |26,270 / 6.7 |97,314 / 3.9 |25,593 / 14.7
+|Immediate 64 × 8 |83,342 / 22.8 |106,861 / 11.2 |28,200 / 20.8 |105,783 / 13.7 |27,662 / 20.9
+|20 ms wait 512 × 1 |22,004 / 37.2 |23,306 / 28.5 |9,865 / 58.7 |23,220 / 28.6 |23,552 / 28.4
+|===
+
+image::http3-quic-distribution.png["HTTP/3 throughput and P99 with QUIC distribution enabled"]
+
+I also compared the server CPU counters in those same rounds. Each arrow runs from distribution off to distribution on, with an 8 MiB buffer in both cases. Average cores are process CPU time divided by wall time. Dividing that same CPU time by the number of completed requests gives µs/request. Go kept its original configuration in both runs.
+
+[cols="1,1,1,1,1,1,1",options="header"]
+|===
+|Workload |Server CPU metric |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |Average cores |6.06 → 5.75 |1.57 → 6.39 |1.20 → 4.22 |1.01 → 6.62 |1.68 → 5.53
+|Immediate 128 × 1 |CPU µs/request |148.0 → 127.9 |81.0 → 73.0 |122.0 → 160.5 |58.8 → 68.1 |178.1 → 218.6
+|Immediate 64 × 8 |Average cores |7.27 → 7.17 |1.01 → 5.87 |1.16 → 4.26 |0.99 → 6.51 |1.23 → 4.23
+|Immediate 64 × 8 |CPU µs/request |94.5 → 86.0 |47.3 → 55.0 |123.4 → 151.1 |52.3 → 61.6 |136.9 → 152.9
+|20 ms wait 512 × 1 |Average cores |3.89 → 3.71 |1.00 → 3.08 |1.32 → 2.16 |1.01 → 3.48 |1.46 → 4.47
+|20 ms wait 512 × 1 |CPU µs/request |176.2 → 168.7 |120.0 → 132.3 |166.5 → 219.1 |131.3 → 150.0 |167.4 → 189.9
+|===
+
+The 20 ms workload explained why blocking REST and REST VT could use the extra concurrency differently. The synchronous resource called `Thread.sleep(20)`. With up to 200 platform workers on this host, 200 / 0.020 gives a ceiling of 10,000 requests/s from the wait alone. The worker pool delivered 9,865 at 58.7 ms P99. A sleeping virtual thread could release its carrier, allowing more of the 512 requests to wait concurrently. VT delivered 23,552 at 28.4 ms P99. The event-loop handlers used Vert.x timers for the same wait, and Go used `time.Sleep`. https://quarkus.io/guides/all-config/#quarkus-thread-pool-max-threads[Worker-pool configuration] · https://quarkus.io/guides/rest-virtual-threads/[Quarkus REST virtual threads]
+
+The immediate response at `64 × 8` raised a different question. With distribution on, the worker pool and REST VT spent 151.1 and 152.9 µs of CPU per request, compared with 61.6 µs for Uni. With an immediate response there was little waiting for a virtual thread to absorb. The worker pool and VT were almost even at 28,200 and 27,662 requests/s, with P99s of 20.8 and 20.9 ms. Both had to hand the response back to the event loop. The server NIC counted about 3.9 transmitted packets per request for either mode, compared with 0.99 for immediate Uni.
+
+I could vary the timing without changing threads. In a separate Reactive Routes diagnostic with one generator and one round per variant, writing in the read callback yielded 97,793 requests/s and 0.99 TX packets/request. Queuing the same write for a later task on the *same event loop* gave 27,342 and 3.88. Even explicitly handing a VT response back to the loop gave 27,452 and 3.89. JFR recorded no steady-state pinning events at the 1 ms threshold. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/quarkus/src/main/java/bench/FastRoute.java[Diagnostic handlers]
+
+An inline response can share the flush at the end of the read cycle. A response that arrives later can submit headers, body and end of stream in separate writes. NIC counters include control traffic and retransmissions, but the change in both CPU work and packet count suggested a test. If Netty let several late writes on one connection share a send, how much of that gap would close? https://github.com/eclipse-vertx/vert.x/blob/5.2.3/vertx-core/src/main/java/io/vertx/core/net/impl/VertxConnection.java[Vert.x flush handling] · https://github.com/eclipse-vertx/vert.x/blob/5.2.3/vertx-core/src/main/java/io/vertx/core/http/impl/http3/Http3Stream.java[HTTP/3 stream writes]
+
+== Measuring the Netty send change with the switch off and on
+
+=== Establishing a baseline with batching off
+
+I replaced the stock Netty JAR, kept the 8 MiB buffers and QUIC distribution, and left the new batching switch off. This run told me how much the baseline moved when I changed the artifact. At `64 × 8`, the worker pool went from 28,200 to 26,924 requests/s and VT from 27,662 to 26,503. Their P99s moved from 20.8 to 21.8 ms and from 20.9 to 22.0 ms. Uni still served over 100,000 requests/s. The original difference between the response paths survived the JAR change.
+
+*HTTP/3 with send batching disabled (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+|Workload |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |40,097 / 11.3 |85,060 / 8.7 |27,383 / 6.6 |94,634 / 4.5 |25,475 / 13.8
+|Immediate 64 × 8 |84,046 / 22.3 |103,103 / 10.8 |26,924 / 21.8 |102,828 / 12.4 |26,503 / 22.0
+|20 ms wait 512 × 1 |22,049 / 35.8 |23,300 / 29.0 |9,868 / 60.5 |23,374 / 28.1 |23,360 / 28.2
+|===
+
+image::http3-batching-off.png["HTTP/3 throughput and P99 with Send batching disabled"]
+
+The patch changes the point where a successful write in `QuicheQuicStreamChannel` asks its parent connection to send and flush. The flag and pending task live on `QuicheQuicChannel`, so writes from several streams on one connection can share a send. https://github.com/netty/netty/blob/netty-4.2.20.Final/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicStreamChannel.java[Original Netty write path] · https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/patches/netty-4.2.20-quic-vt-batch.patch[Full two-file patch]
+
+Here is the two-file patch I used for the JVM and Native Image comparison. The earlier JVM experiment read the boolean flag directly. This version moves that read into a small class that Native Image initializes at run time. Both versions use the same connection-level send logic. link:data/netty-4.2.20-native-send-batching.patch[Download the patch used for the runtime comparison]
+
+[source,diff]
+----
+--- a/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicChannel.java
++++ b/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicChannel.java
+@@ -977,6 +977,33 @@
+             res += localRes;
+         }
+         return res;
++    }
++
++    private static final class NativeBenchMode {
++        private static final boolean ENABLED = readFlag();
++        private static boolean readFlag() {
++            boolean enabled = Boolean.getBoolean("bench.quic.batch-stream-send");
++            System.err.println("native-bench-batch=" + enabled);
++            return enabled;
++        }
++    }
++    private boolean streamSendPending;
++    private final Runnable sendPendingStreams = () -> {
++        streamSendPending = false;
++        if (isActive()) {
++            connectionSendAndFlush();
++        }
++    };
++
++    void connectionSendAfterStreamWrite() {
++        assert eventLoop().inEventLoop();
++        if (!NativeBenchMode.ENABLED || !isActive()) {
++            connectionSendAndFlush();
++        } else if (!inFireChannelReadCompleteQueue && (reantranceGuard & IN_HANDLE_WRITABLE_STREAMS) == 0
++                && !streamSendPending) {
++            streamSendPending = true;
++            eventLoop().execute(sendPendingStreams);
++        }
+     }
+ 
+     void connectionSendAndFlush() {
+--- a/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicStreamChannel.java
++++ b/codec-classes-quic/src/main/java/io/netty/handler/codec/quic/QuicheQuicStreamChannel.java
+@@ -900,7 +900,7 @@
+                 //
+                 // See https://docs.rs/quiche/0.6.0/quiche/struct.Connection.html#method.send
+                 if (sendSomething) {
+-                    parent.connectionSendAndFlush();
++                    parent.connectionSendAfterStreamWrite();
+                 }
+             }
+         }
+----
+
+With batching disabled, the helper called the original send method immediately. With batching on, the first eligible write queues a task and subsequent writes can join it. The guards leave the flush to the existing read-complete and writable-stream paths when those paths are already handling it.
+
+The reproduction project now provides an optional Maven profile, `bench-quic-patch`, to select the experimental QUIC JAR when packaging the JVM app or compiling a Native Image. Send batching defaults to off and can be enabled at startup. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/c75c75af6b950c74f575adefa61e8b27f2c73ad0/patches/README.md[Patch build instructions]
+
+I kept the receive-buffer environment and distribution setting from the previous run. Here is the patched worker JVM invocation. I set `BATCH` to `false` for the control process and to `true` for the next launch. Both `bench.*` flags in this command are Java system properties read by the benchmark code.
+
+[source,sh]
+----
+HTTPBENCH_UDP_PORT=28541 HTTPBENCH_REQUIRE_REUSEPORT=1 \
+  LD_PRELOAD="$PWD/test-udp-rcvbuf.so" \
+  java -Xms256m -Xmx1g -Dquarkus.http.host="$SERVER_IP" -Dquarkus.http.ssl-port=28541 \
+  -Dbench.quic-load-balanced=true -Dbench.quic.batch-stream-send="$BATCH" \
+  -jar patched-worker/quarkus-run.jar
+----
+
+=== Enabling batching on the same JAR
+
+I set `-Dbench.quic.batch-stream-send=true` and ran the same three workloads. That left the batching switch as the only difference between the two runs. At `64 × 8` the worker pool reached 66,432 requests/s and VT reached 66,624. Their P99s fell to 13.8 and 12.3 ms. With batching disabled both had served about 27,000 requests/s.
+
+*HTTP/3 with send batching enabled (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+|Workload |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |44,140 / 10.3 |96,029 / 6.6 |51,179 / 5.5 |97,914 / 4.4 |42,202 / 14.6
+|Immediate 64 × 8 |80,570 / 24.4 |105,547 / 11.2 |66,432 / 13.8 |103,526 / 16.1 |66,624 / 12.3
+|20 ms wait 512 × 1 |22,203 / 36.9 |23,798 / 26.6 |9,875 / 59.3 |23,631 / 28.0 |24,260 / 26.6
+|===
+
+image::http3-batching-on.png["HTTP/3 throughput and P99 with Send batching enabled"]
+
+The packet and CPU counters moved together. For immediate VT, TX packets/request fell from 3.89 to 1.56 and CPU time from 161.2 to 88.7 µs/request, while the process used more cores to serve the higher request rate. Immediate Uni was already at 0.99 packets/request, stayed there, and gained little throughput. Its P99 actually rose from 12.4 to 16.1 ms. For Uni's 20 ms timer response, batching halved the packets from 4.00 to 1.99 per request and lowered CPU time from 145.6 to 116.9 µs. Throughput barely moved because each request still had to wait.
+
+[cols="1,1,1,1,1,1,1",options="header"]
+|===
+|HTTP/3 workload |Metric, batching off → on |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|Immediate 64 × 8 |Average cores |7.16 → 7.15 |5.63 → 5.88 |4.00 → 6.35 |6.39 → 6.50 |4.27 → 5.91
+|Immediate 64 × 8 |CPU µs/request |85.5 → 88.7 |54.6 → 55.8 |148.5 → 95.4 |62.2 → 62.8 |161.2 → 88.7
+|Immediate 64 × 8 |TX packets/request |1.09 → 1.10 |0.99 → 0.99 |3.91 → 1.57 |0.99 → 0.99 |3.89 → 1.56
+|20 ms wait 512 × 1 |Average cores |3.96 → 3.76 |3.16 → 2.39 |2.05 → 1.74 |3.40 → 2.76 |4.43 → 3.54
+|20 ms wait 512 × 1 |CPU µs/request |179.7 → 169.5 |135.6 → 100.3 |207.4 → 176.7 |145.6 → 116.9 |189.6 → 145.7
+|20 ms wait 512 × 1 |TX packets/request |2.00 → 2.01 |3.97 → 1.99 |3.98 → 2.01 |4.00 → 1.99 |3.99 → 1.99
+|===
+
+Across all five stages, the throughput plot shows where each handler changed most. The resource plot gives CPU µs/request and peak resident set size. The worker-pool JVM served Routes, blocking REST and Uni in sequence, so its RSS includes memory retained from preceding workloads. link:charts/throughput-by-configuration.png[Throughput and P99 by configuration] · link:charts/resources-by-configuration.png[CPU and RSS by configuration]
+
+=== Checking the result against the other HTTPS protocols
+
+With batching enabled, I repeated the original TCP workloads. For REST VT, HTTP/1.1 at `128 × 1` went from 95,533 to 99,863 requests/s and HTTP/2 at `64 × 8` went from 82,045 to 80,702. Those endpoints put the size of the QUIC change in perspective. Each pair compares the original server with the fully tuned server, including send batching.
+
+[cols="1,1,1,1,1,1,1,1",options="header"]
+|===
+|Protocol |Workload |Server configuration |Go |Reactive Routes |REST worker pool |REST Uni |REST VT
+|HTTP/1.1 |Immediate 128 × 1 |Original |96,851 / 4.1 |104,254 / 3.5 |94,905 / 3.5 |98,335 / 3.9 |95,533 / 4.8
+|HTTP/1.1 |Immediate 128 × 1 |Fully tuned |97,469 / 4.0 |96,670 / 4.0 |99,837 / 3.9 |96,756 / 3.2 |99,863 / 3.3
+|HTTP/1.1 |20 ms wait 512 × 1 |Original |24,142 / 25.0 |23,981 / 23.8 |9,895 / 59.9 |23,827 / 24.5 |23,965 / 24.1
+|HTTP/1.1 |20 ms wait 512 × 1 |Fully tuned |24,078 / 25.7 |24,000 / 23.5 |9,904 / 59.5 |23,825 / 24.5 |24,270 / 24.6
+|HTTP/2 |Immediate 128 × 1 |Original |44,129 / 7.6 |77,678 / 4.6 |79,908 / 4.4 |78,658 / 5.7 |77,389 / 6.1
+|HTTP/2 |Immediate 128 × 1 |Fully tuned |45,526 / 7.0 |80,553 / 5.2 |77,544 / 3.5 |81,669 / 5.3 |77,823 / 5.2
+|HTTP/2 |Immediate 64 × 8 |Original |54,184 / 16.1 |87,702 / 9.8 |77,313 / 14.2 |92,083 / 14.6 |82,045 / 17.2
+|HTTP/2 |Immediate 64 × 8 |Fully tuned |47,822 / 16.6 |83,443 / 10.5 |80,334 / 11.3 |90,418 / 14.5 |80,702 / 10.2
+|HTTP/2 |20 ms wait 512 × 1 |Original |23,590 / 30.0 |23,855 / 25.5 |9,864 / 61.5 |23,777 / 25.6 |24,019 / 25.4
+|HTTP/2 |20 ms wait 512 × 1 |Fully tuned |23,727 / 29.5 |24,002 / 23.6 |9,892 / 60.4 |23,813 / 25.2 |24,021 / 26.1
+|===
+
+=== JVM and Native Image with NIO and epoll
+
+I returned to stock Netty, kept QUIC distribution enabled and set each UDP receive buffer to 8 MiB. On the same eight-vCPU Linux server I compared JDK 25.0.4 and Mandrel 25.0.4.1 Native Image on the same UBI 9 base. Both NIO and epoll had to serve an HTTP/3 probe before measurement. I measured the event-loop Reactive Routes handler and its virtual-thread variant separately, and tested blocking REST, REST Uni and REST VT.
+
+I selected the transport at build time. Both commands use the benchmark’s Maven profile for native transports. The first builds the NIO worker artifact. I saved it separately before running the second command for epoll. For the virtual-thread build I added the REST execution-mode option shown earlier.
+
+[source,sh]
+----
+mvn -B -f quarkus/pom.xml -Pbench-native-transports package \
+  -Dquarkus.vertx.native-transport=disabled -Dquarkus.vertx.native-transport-type=auto
+
+mvn -B -f quarkus/pom.xml -Pbench-native-transports package \
+  -Dquarkus.vertx.native-transport=required -Dquarkus.vertx.native-transport-type=epoll
+----
+
+Each cell gives requests/s and P99 in ms, with two seconds of warmup and four seconds of measurement per round. For the worker pool and Uni, the immediate responses come from the original worker-mode build experiment. I measured the 512-connection wait again with the same worker-mode build settings. The two Routes variants and REST VT were measured together on a virtual-thread build. Within each column, compare the JVM and Native Image rows for the same transport. Go remains the independent reference in the tuning experiments.
+
+[cols="1,1,1,1,1,1,1,1",options="header"]
+|===
+|Workload |Transport |Runtime |Reactive Routes |Reactive Routes VT |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |NIO |JVM |98,924 / 4.7 |27,298 / 6.6 |28,488 / 8.3 |96,015 / 4.1 |27,956 / 6.3
+|Immediate 128 × 1 |NIO |Native Image |49,333 / 9.2 |27,101 / 11.8 |25,527 / 18.6 |41,569 / 10.1 |27,666 / 14.0
+|Immediate 128 × 1 |epoll |JVM |95,221 / 4.8 |26,878 / 6.8 |26,674 / 8.4 |90,603 / 4.5 |26,276 / 6.8
+|Immediate 128 × 1 |epoll |Native Image |47,731 / 9.6 |26,612 / 11.9 |25,606 / 16.1 |41,542 / 9.9 |26,402 / 13.0
+|Immediate 64 × 8 |NIO |JVM |108,110 / 10.0 |29,269 / 20.2 |28,249 / 26.3 |103,960 / 10.5 |28,956 / 19.5
+|Immediate 64 × 8 |NIO |Native Image |59,986 / 26.2 |27,913 / 32.9 |28,738 / 44.8 |47,320 / 29.6 |28,347 / 32.1
+|Immediate 64 × 8 |epoll |JVM |111,086 / 9.9 |29,359 / 22.1 |27,585 / 21.6 |107,484 / 11.2 |28,333 / 20.9
+|Immediate 64 × 8 |epoll |Native Image |57,599 / 28.0 |27,646 / 32.7 |28,738 / 46.0 |46,574 / 29.8 |28,083 / 35.4
+|20 ms wait, 512 × 1 |NIO |JVM |23,377 / 27.9 |23,230 / 28.3 |9,878 / 58.5 |23,154 / 28.9 |23,678 / 27.5
+|20 ms wait, 512 × 1 |NIO |Native Image |20,727 / 85.9 [1/2] |17,274 / 106.9 [1/2] |8,868 / 132.7 [1/2] |Failed [0/2] |16,914 / 117.8 [1/2]
+|20 ms wait, 512 × 1 |epoll |JVM |23,959 / 30.9 |23,053 / 30.6 |9,865 / 58.5 |23,722 / 29.4 |23,472 / 29.2
+|20 ms wait, 512 × 1 |epoll |Native Image |Failed [0/2] |18,335 / 106.6 [1/2] |Failed [0/2] |Failed [0/2] |Failed [0/2]
+|===
+
+image::native-runtime-comparison.png["HTTP/3 throughput and P99 on the JVM and Native Image across five handlers"]
+
+For immediate Reactive Routes with NIO at 64 × 8, the JVM and Native Image readings were *108,110 / 10.0 ms* and *59,986 / 26.2 ms*, respectively. On the same workload the worker pool served about 28,000 requests/s on either runtime, but P99 increased from 26.3 to 44.8 ms. Uni served 103,960 requests/s on the JVM and 47,320 on Native Image.
+
+The original 20 ms Uni test on Native Image had 0/2 valid NIO rounds and 1/2 valid epoll rounds at 512 × 1. With the same worker-mode build settings, the repeat recorded 0/2 and 0/2. The main table uses the repeat for this workload and the data file retains both runs.
+
+The CPU and memory readings explain why similar throughput can hide different costs. Each arrow below is JVM → Native Image for an immediate response at 64 × 8. Average cores measure total process CPU usage, CPU µs/request measures the work per completed request and RSS is the peak resident set size in the measurement window.
+
+[cols="1,1,1,1,1",options="header"]
+|===
+|Transport |Handler |Average cores |CPU µs/request |Peak RSS MiB
+|NIO |Reactive Routes |5.87 → 7.41 |54.3 → 123.5 |626.4 → 315.3
+|epoll |Reactive Routes |5.52 → 7.40 |49.7 → 128.5 |528.0 → 318.7
+|NIO |Reactive Routes VT |4.44 → 6.70 |151.6 → 240.0 |625.8 → 296.6
+|epoll |Reactive Routes VT |4.09 → 6.35 |139.3 → 229.7 |527.5 → 316.9
+|NIO |REST worker pool |4.40 → 7.30 |155.8 → 254.2 |517.5 → 375.1
+|epoll |REST worker pool |4.32 → 7.12 |156.4 → 247.9 |472.3 → 340.4
+|NIO |REST Uni |6.38 → 7.39 |61.4 → 156.2 |519.6 → 400.4
+|epoll |REST Uni |6.37 → 7.39 |59.3 → 158.8 |472.7 → 346.5
+|NIO |REST VT |4.42 → 7.02 |152.5 → 247.7 |626.2 → 335.7
+|epoll |REST VT |4.37 → 6.85 |154.0 → 244.2 |527.7 → 325.2
+|===
+
+REST VT with NIO used 152.5 µs of CPU per request on the JVM and 247.7 on Native Image. Peak RSS was 626.2 and 335.7 MiB. These readings describe the server under load after startup.
+
+==== A longer window for virtual threads
+
+I also had a separate comparison of Routes VT, REST VT and Uni with a three-second warmup and five-second measurement window. In this experiment the 128-connection workload waits 20 ms. At 512 waiting connections, 12/12 JVM rounds and 2/12 Native Image rounds passed in the original run. I repeated that load with the same three handlers and the original timing.
+
+[cols="1,1,1,1,1,1",options="header"]
+|===
+|Workload |Transport |Runtime |Reactive Routes VT |REST VT |REST Uni
+|Immediate 64 × 8 |NIO |JVM |28,665 / 21.2 |28,474 / 20.5 |100,853 / 11.1
+|Immediate 64 × 8 |NIO |Native Image |27,052 / 28.9 |28,746 / 29.4 |48,049 / 27.8
+|Immediate 64 × 8 |epoll |JVM |29,488 / 21.1 |28,521 / 21.1 |102,469 / 13.4
+|Immediate 64 × 8 |epoll |Native Image |27,953 / 39.9 |30,597 / 41.8 |47,054 / 28.3
+|20 ms wait, 128 × 1 |NIO |JVM |6,084 / 22.8 |6,178 / 22.1 |5,970 / 23.0
+|20 ms wait, 128 × 1 |NIO |Native Image |5,670 / 37.5 |5,858 / 35.6 |5,693 / 42.5
+|20 ms wait, 128 × 1 |epoll |JVM |6,070 / 22.8 |6,152 / 23.0 |6,203 / 22.4
+|20 ms wait, 128 × 1 |epoll |Native Image |5,666 / 36.7 |5,854 / 41.9 |5,914 / 40.2
+|20 ms wait, 512 × 1 (original) |NIO |JVM |22,995 / 29.1 |23,417 / 28.6 |23,317 / 28.2
+|20 ms wait, 512 × 1 (original) |NIO |Native Image |Failed [0/2] |Failed [0/2] |18,829 / 107.6 [1/2]
+|20 ms wait, 512 × 1 (original) |epoll |JVM |23,465 / 29.0 |23,627 / 28.6 |23,943 / 28.4
+|20 ms wait, 512 × 1 (original) |epoll |Native Image |Failed [0/2] |19,197 / 114.8 [1/2] |Failed [0/2]
+|20 ms wait, 512 × 1 (repeat) |NIO |JVM |23,313 / 28.6 |23,593 / 28.5 |23,019 / 28.5
+|20 ms wait, 512 × 1 (repeat) |NIO |Native Image |Failed [0/2] |Failed [0/2] |Failed [0/2]
+|20 ms wait, 512 × 1 (repeat) |epoll |JVM |23,451 / 29.0 |23,431 / 29.1 |24,017 / 28.0
+|20 ms wait, 512 × 1 (repeat) |epoll |Native Image |18,346 / 107.3 |Failed [0/2] |Failed [0/2]
+|===
+
+The repeat yielded *12/12 valid JVM rounds and 2/12 valid Native Image rounds*. The four-second and five-second experiments keep separate results for Uni even where the workload labels match. link:data/native-runtime-measurements.json[Runtime measurements, including valid-round counts]
+
+==== Where the Native Image requests stopped
+
+I matched the errors from both generators to the server counters for the four-second virtual-thread and worker builds and for the five-second repeat. A round here is one handler on one runtime and transport. Across the 512-connection waits, all 36 JVM rounds passed. Of the 36 Native Image rounds, 29 failed, across both NIO and epoll. The clients counted 52 failed requests after the connection checks had passed. Of those, 29 occurred during warmup and 23 during measurement. A single failed request invalidates a round even when tens of thousands of other requests succeed.
+
+Both generators reported the same symptom. All 37 saved error examples included `HTTP/3.0 status=200 bytes=1024` followed by `H3_REQUEST_CANCELLED (local)`. The client asks to read 1,025 bytes so it can verify that the 1,024-byte response ends cleanly. Its five-second timeout covers the whole request. The load generator lets outstanding requests finish when the measurement window closes. These examples reached the expected byte count, but the read ended in local cancellation before the client observed EOF. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/main.go[Client response check]
+
+I checked the server counters that had exposed the first bottleneck. Across all three batches the eight UDP sockets on each Native Image port recorded zero receive-queue drops. That pins down the failure at the client and distinguishes it from the earlier queue overflow. To tell whether the server sent a QUIC STREAM frame carrying FIN, whether it arrived and when the client processed it would take a trace of the same stream at both ends. These runs recorded socket counters and application results, which cannot distinguish those cases. link:data/native-wait-diagnostics.json[Error examples and UDP counters by batch]
+
+==== Finishing responses on Native Image at 512 connections
+
+The runtime comparison above used stock Netty. I then compiled the connection-level send-batching patch into Native Image and toggled it on the same executable within each transport. I kept the 20 ms wait, 512 connections and one outstanding request per connection. Both generators kept their five-second timeout and still required a normal EOF after the 1,024-byte body.
+
+For the patched Native Image I added the native build options to the transport configuration. Here is the worker build with epoll. This produced a native-sources bundle. I replaced its Netty QUIC JAR with the experimental one before running Mandrel’s `native-image @native-image.args` in that directory. The single quotes preserve the `$` in the nested class name in a POSIX shell.
+
+[source,sh]
+----
+mvn -B -f quarkus/pom.xml -Pbench-native-transports package \
+  -Dquarkus.vertx.native-transport=required -Dquarkus.vertx.native-transport-type=epoll \
+  -Dquarkus.native.enabled=true \
+  -Dquarkus.native.sources-only=true \
+  -Dquarkus.native.container-build=true \
+  -Dquarkus.native.native-image-xmx=5g \
+  '-Dquarkus.native.additional-build-args=--parallelism=4,-J-Djava.net.preferIPv4Stack=true,--initialize-at-run-time=io.netty.handler.codec.quic.QuicheQuicChannel$NativeBenchMode'
+----
+
+I passed `-Dbench.quic-load-balanced=true` and `-Dbench.quic.batch-stream-send=true` directly to the native runner for the enabled case. Its first HTTP/3 probe produced `native-bench-batch=true` in the service log.
+
+I started with Reactive Routes VT, REST VT and REST Uni on NIO and epoll. Each combination ran three rounds with three seconds of warmup and five seconds of measurement. With batching off, only 1/18 rounds passed. The clients counted 13 failed requests during warmup and another 13 during measurement. With batching on, all 18/18 rounds passed. For REST VT on NIO, all three rounds failed with batching off. With it on, all three passed at a median 20,686 requests/s and 100.1 ms P99.
+
+I also checked the two-second warmup and four-second measurement window. With batching on, blocking REST and Uni passed 12/12 rounds on the worker build. Reactive Routes, Reactive Routes VT, REST VT and REST Uni passed 24/24 rounds on the virtual-thread build. On this server, batching eliminated the end-of-response timeouts I had seen at this load. The tables above retain the stock Netty results. link:data/native-batching-validation.json[Native Image batching results and executable hashes]
+
+==== JVM and Native Image with send batching enabled
+
+Once the waiting responses finished reliably in the preceding test, I wanted to see what the two runtimes cost across all three workloads. I ran the JVM and Native Image back to back on the same server for each handler, workload and transport, reversing their order in the second round. Both used the same patched Netty JAR, with batching and QUIC distribution enabled and an 8 MiB receive buffer per UDP socket. Both launches used `-Xms256m -Xmx1g` and `-Djava.net.preferIPv4Stack=true`. Each round had two seconds of warmup and four seconds of measurement. Blocking REST and Uni used the worker build. The two Reactive Routes handlers and REST VT used the virtual-thread build.
+
+120 of 120 rounds passed. Each table cell is the median of its valid rounds. link:data/patched-runtime-comparison.json[Measurements, valid rounds and build hashes]
+
+image::patched-runtime-throughput-latency.png["Paired JVM and Native Image throughput and P99 by transport and workload"]
+
+The JVM had higher throughput in 29 of the 30 comparisons. The exception was immediate Reactive Routes VT with NIO at 64 × 8, where Native Image served 64,656 requests/s to the JVM’s 61,995. Native Image had a higher P99 in all 30 comparisons. With immediate REST Uni on NIO at 64 × 8, the JVM served 103,699 requests/s at a P99 of 14.6 ms. Native Image served 47,830 at 29.2 ms. With 512 connections waiting 20 ms, REST VT on epoll served 24,188 and 19,969 requests/s respectively. P99 was 26.8 ms on the JVM and 113.2 ms on Native Image.
+
+*Throughput and tail latency (requests/s / P99 ms)*
+
+[cols="1,1,1,1,1,1,1,1",options="header"]
+|===
+|Workload |Transport |Runtime |Reactive Routes |Reactive Routes VT |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |NIO |JVM |95,233 / 5.2 |53,758 / 4.7 |54,362 / 4.6 |90,846 / 7.5 |52,996 / 4.8
+|Immediate 128 × 1 |NIO |Native Image |50,115 / 9.8 |45,704 / 12.8 |36,263 / 24.2 |42,008 / 10.6 |41,851 / 13.7
+|Immediate 128 × 1 |epoll |JVM |94,213 / 4.7 |54,250 / 5.1 |52,192 / 5.1 |93,041 / 5.4 |53,312 / 4.8
+|Immediate 128 × 1 |epoll |Native Image |47,886 / 10.7 |46,035 / 9.5 |37,583 / 17.9 |39,921 / 12.0 |41,891 / 13.1
+|Immediate 64 × 8 |NIO |JVM |105,127 / 10.4 |61,995 / 11.2 |64,345 / 16.2 |103,699 / 14.6 |66,850 / 11.7
+|Immediate 64 × 8 |NIO |Native Image |58,980 / 28.1 |64,656 / 36.1 |42,212 / 47.4 |47,830 / 29.2 |51,632 / 40.5
+|Immediate 64 × 8 |epoll |JVM |112,323 / 14.9 |81,984 / 12.6 |67,784 / 15.1 |109,533 / 12.4 |84,147 / 12.5
+|Immediate 64 × 8 |epoll |Native Image |59,933 / 27.2 |61,583 / 37.4 |42,075 / 47.8 |47,854 / 31.8 |52,451 / 41.6
+|20 ms wait, 512 × 1 |NIO |JVM |23,825 / 26.5 |23,917 / 27.1 |9,889 / 58.6 |23,720 / 26.9 |24,317 / 26.2
+|20 ms wait, 512 × 1 |NIO |Native Image |21,737 / 87.3 |20,547 / 96.3 |9,037 / 136.9 |19,968 / 102.1 |20,158 / 107.6
+|20 ms wait, 512 × 1 |epoll |JVM |24,541 / 26.4 |23,667 / 27.1 |9,864 / 61.1 |24,488 / 26.9 |24,188 / 26.8
+|20 ms wait, 512 × 1 |epoll |Native Image |22,112 / 88.8 |19,664 / 96.5 |9,388 / 134.6 |21,336 / 108.2 |19,969 / 113.2
+|===
+
+The next figure uses the same server process CPU time in two ways. Average cores divide CPU time by elapsed time. Four cores represent half the capacity of this eight-vCPU host. CPU µs/request divides it by the number of completed requests. For the immediate NIO Uni response at 64 × 8, the JVM used 6.44 cores and 62.3 µs/request. Native Image used 7.44 cores and 155.5 µs/request. Native Image spent more server CPU time per completed request in all 30 comparisons.
+
+image::patched-runtime-cpu.png["Paired JVM and Native Image average cores and CPU time per request"]
+
+*Server CPU (average cores / CPU µs per request)*
+
+[cols="1,1,1,1,1,1,1,1",options="header"]
+|===
+|Workload |Transport |Runtime |Reactive Routes |Reactive Routes VT |REST worker pool |REST Uni |REST VT
+|Immediate 128 × 1 |NIO |JVM |6.26 / 65.8 |5.39 / 100.3 |5.79 / 106.5 |6.92 / 76.5 |5.83 / 109.9
+|Immediate 128 × 1 |NIO |Native Image |7.40 / 147.7 |7.30 / 159.7 |7.22 / 199.0 |7.39 / 176.1 |7.45 / 178.1
+|Immediate 128 × 1 |epoll |JVM |5.77 / 61.3 |4.99 / 92.0 |5.43 / 104.2 |6.47 / 70.2 |5.18 / 97.1
+|Immediate 128 × 1 |epoll |Native Image |7.18 / 149.9 |7.15 / 155.2 |7.26 / 193.1 |7.20 / 180.3 |7.19 / 171.7
+|Immediate 64 × 8 |NIO |JVM |5.73 / 54.6 |5.22 / 84.3 |6.16 / 95.9 |6.44 / 62.3 |5.62 / 84.1
+|Immediate 64 × 8 |NIO |Native Image |7.46 / 126.5 |7.24 / 112.1 |7.11 / 168.7 |7.44 / 155.5 |7.15 / 138.6
+|Immediate 64 × 8 |epoll |JVM |5.96 / 53.1 |5.83 / 71.1 |6.21 / 91.6 |6.49 / 59.3 |6.30 / 74.9
+|Immediate 64 × 8 |epoll |Native Image |7.47 / 124.6 |7.16 / 116.2 |7.17 / 170.5 |7.45 / 155.7 |7.12 / 135.8
+|20 ms wait, 512 × 1 |NIO |JVM |2.26 / 94.7 |3.36 / 140.6 |1.75 / 176.7 |2.57 / 108.3 |3.75 / 154.2
+|20 ms wait, 512 × 1 |NIO |Native Image |4.75 / 218.7 |4.58 / 222.9 |3.05 / 337.7 |5.02 / 251.1 |5.06 / 251.0
+|20 ms wait, 512 × 1 |epoll |JVM |2.96 / 120.5 |2.99 / 126.5 |1.77 / 179.2 |3.29 / 134.4 |3.75 / 155.2
+|20 ms wait, 512 × 1 |epoll |Native Image |5.02 / 227.0 |4.08 / 207.3 |3.00 / 319.5 |5.61 / 263.1 |5.07 / 253.7
+|===
+
+==== Starting io_uring on this kernel
+
+For the io_uring startup test I built with `-Dquarkus.vertx.native-transport=required` and `-Dquarkus.vertx.native-transport-type=io-uring`. The Linux 4.19.91 host could create a basic ring, but creating Netty's event-loop ring with `IORING_SETUP_R_DISABLED` returned `EINVAL`. Both JVM and Native Image stopped at startup, before serving an HTTP/3 request. https://quarkus.io/guides/native-transport-reference/[Quarkus native transports] · https://github.com/netty/netty/blob/netty-4.2.20.Final/transport-classes-io_uring/src/main/java/io/netty/channel/uring/Native.java#L349-L374[Netty ring initialization]
+
+=== What I learned from this HTTP/3 investigation
+
+==== Make the effective HTTP/3 settings visible and configurable in Quarkus
+
+I would like Quarkus startup diagnostics to report the active transport, the number of UDP sockets on the listening port, the effective receive buffer on each socket and whether QUIC connection distribution is enabled. I would also welcome documented HTTP/3 settings for the receive buffer and connection distribution. In this benchmark I needed a Linux preload library for the first and a Vert.x customizer for the second.
+
+*Start with the receive buffer.* If the handshake and first GET succeed but steady traffic develops a long tail, I would use `ss -ulnm` to see whether the listening sockets accumulate drops under load. If they do, I would increase the per-socket receive buffer in steps and repeat the same workload. On this host, raising the effective size from 208 KiB to 8 MiB brought the measured socket drops to zero and cut REST VT P99 at `128 × 1` from 55.9 to 20.4 ms. On another host I would use the smallest tested size that clears the drops and meets the latency target. https://github.com/yuhaibohotmail/quarkus-http3-benchmark#quic-distribution-and-udp-receive-buffers[Buffer setup and verification]
+
+*Next, check the connection distribution.* With the larger buffers, REST Uni at `64 × 8` averaged 0.99 cores. In a separate CPU profile, 99.3% of the samples fell on one event loop. Given those readings, I would keep the loop count fixed, enable distribution on a system that supports `SO_REUSEPORT`, and compare CPU use across loops and total throughput. The benchmark flag `-Dbench.quic-load-balanced=true` made my customizer call `setLoadBalanced(true)`. Throughput rose from 19,047 to 105,783 requests/s at the same load, with 6.51 cores in use on average. https://github.com/yuhaibohotmail/quarkus-http3-benchmark/blob/main/quarkus/src/main/java/bench/QuicSocketDistribution.java[Connection distribution customizer]
+
+*Choose the execution mode and transport separately.* For a synchronous REST handler that spends most of its time waiting for I/O, I would try the build-time setting `quarkus.rest.blocking.signatures.execution.mode=virtual-thread` and compare throughput and P99 with a representative wait. With the 20 ms wait, the default worker pool served 9,865 requests/s and VT served 23,552. For a Linux transport comparison, I would hold that REST setting fixed, build a NIO baseline with `quarkus.vertx.native-transport=disabled`, then build for epoll with `quarkus.vertx.native-transport=required` and `quarkus.vertx.native-transport-type=epoll`. Once an HTTP/3 request finishes cleanly on the target kernel, throughput, P99 and CPU time per request can guide the choice. https://quarkus.io/guides/rest-virtual-threads/#use-the-configuration-property[REST execution modes] · https://quarkus.io/guides/native-transport-reference/[Transport settings]
+
+==== Writing the response at two different points on the same Vert.x event loop
+
+I used one load generator to compare two ways of writing the same 1 KiB response in Reactive Routes, with one run per variant. When I wrote the response in the read callback, the server NIC transmitted 0.99 packets per request at 97,793 requests/s. When I queued the write as a later task on the same event loop, the packet count rose to 3.88 per request and throughput fell to 27,342 requests/s. Both writes ran on the same thread. That led me to look at when QUIC flushes writes made after the read callback returns.
+
+==== How the experimental Netty patch affected two response paths
+
+I wrote the experimental patch to address two problems I encountered in this benchmark. A small deferred response triggered several sends, and some Native Image responses at 512 waiting connections delivered the full 1 KiB but left the client waiting for EOF. On the same native executable, one of 18 rounds passed with batching off and all 18 passed with it on. That establishes what the patch did for this workload. The original traces cannot tell us at which end the FIN was delayed.
+
+The two immediate REST handlers gave me different results at `64 × 8`. Batching cut CPU time for REST VT from 161.2 to 88.7 µs per request. For REST Uni, which already sent about one packet per request, P99 rose from 12.4 to 16.1 ms. https://github.com/yuhaibohotmail/quarkus-http3-benchmark[Reproduction repository and experimental patch]
