@@ -3,6 +3,7 @@ package io.quarkusio;
 import java.time.LocalDate;
 import io.quarkus.test.junit.QuarkusTest;
 import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,6 +20,20 @@ public class ReleasesPageTest extends BrowserTest {
                 "Expected at least 4 table columns but found " + headers.count());
         assertTrue(headerText.contains("Release"), "Table should have a Release column");
         assertTrue(headerText.contains("Support"), "Table should have a support-related column");
+    }
+
+    /**
+     * The cadence sentence comes from the policy in releases.yaml, so it must read naturally for whatever the policy
+     * says: "every month", "every week", or "every 6 weeks", "every 2 months", and so on.
+     */
+    @Test
+    void minorReleaseCadenceReadsNaturally() {
+        page.navigate(baseUrl + "/releases/");
+        String text = page.locator(".releases-band p",
+                new Page.LocatorOptions().setHasText("New minor versions")).first().textContent();
+        assertTrue(text.matches(
+                "(?s).*New minor versions of Quarkus are released every (month|week|[2-9]\\d* (weeks|months)|1\\d+ (weeks|months))\\..*"),
+                "Unexpected cadence wording: " + text);
     }
 
     @Test
