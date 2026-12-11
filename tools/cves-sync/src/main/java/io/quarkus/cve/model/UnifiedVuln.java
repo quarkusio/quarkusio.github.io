@@ -25,7 +25,7 @@ public class UnifiedVuln {
     public List<String> references;
 
     /** Source database this record came from. */
-    public enum Source { OSV, GITHUB }
+    public enum Source { OSV, GITHUB, QUARKUS, OVERRIDE }
     public Source source = Source.OSV;
 
     /**
@@ -183,6 +183,73 @@ public class UnifiedVuln {
         }
 
         return u;
+    }
+
+    // -----------------------------------------------------------------------
+    // Factory: from CnaAdvisories.Entry (first-party Quarkus CNA advisory)
+    // -----------------------------------------------------------------------
+
+    public static UnifiedVuln fromCna(String cveId, CnaAdvisories.Entry entry) {
+        UnifiedVuln u = new UnifiedVuln();
+        u.source    = Source.QUARKUS;
+        u.id        = cveId;
+        u.cveId     = cveId;
+        u.summary   = entry.title;
+        u.details   = entry.description;
+        u.published = entry.published;
+        u.severity  = entry.severity != null ? entry.severity.trim().toUpperCase() : null;
+        if (entry.cvss != null && !entry.cvss.isBlank()) {
+            u.cvssVector = entry.cvss.trim();
+            u.cvssScore  = extractNumericScore(u.cvssVector);
+        }
+        if (entry.references != null && !entry.references.isEmpty()) {
+            u.references = entry.references.stream()
+                    .filter(r -> r != null && !r.isBlank())
+                    .map(String::trim)
+                    .toList();
+        }
+        u.affected = toAffectedPackages(entry.affectedComponents);
+        return u;
+    }
+
+    // -----------------------------------------------------------------------
+    // Factory: from CveOverrides.Entry (third-party dependency range override)
+    // -----------------------------------------------------------------------
+
+    public static UnifiedVuln fromOverride(String cveId, CveOverrides.Entry entry) {
+        UnifiedVuln u = new UnifiedVuln();
+        u.source    = Source.OVERRIDE;
+        u.id        = cveId;
+        u.cveId     = cveId;
+        u.summary   = entry.summary;
+        u.published = entry.published;
+        u.severity  = entry.severity != null ? entry.severity.trim().toUpperCase() : null;
+        u.affected  = toAffectedPackages(entry.affectedComponents);
+        return u;
+    }
+
+    private static List<AffectedPkg> toAffectedPackages(List<CnaAdvisories.AffectedComponent> components) {
+        if (components == null || components.isEmpty()) {
+            return List.of();
+        }
+        List<AffectedPkg> pkgs = new ArrayList<>();
+        for (CnaAdvisories.AffectedComponent comp : components) {
+            if (comp == null || comp.component == null || comp.component.isBlank()) {
+                continue;
+            }
+            AffectedPkg p = new AffectedPkg();
+            p.ecosystem = "Maven";
+            p.name = comp.component.trim();
+            Interval iv = parseGitHubRange(comp.range);
+            if (iv != null) {
+                p.intervals.add(iv);
+                p.introducedVersion = iv.introduced;
+                p.fixedVersion = iv.fixed;
+                p.lastAffectedVersion = iv.lastAffected;
+            }
+            pkgs.add(p);
+        }
+        return pkgs;
     }
 
     // -----------------------------------------------------------------------
