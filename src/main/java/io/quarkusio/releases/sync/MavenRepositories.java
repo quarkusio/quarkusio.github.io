@@ -12,6 +12,7 @@ import org.eclipse.microprofile.faulttolerance.Retry;
 import org.eclipse.microprofile.rest.client.inject.RestClient;
 import org.eclipse.microprofile.rest.client.inject.RegisterRestClient;
 
+import io.quarkus.arc.profile.IfBuildProfile;
 import io.quarkus.logging.Log;
 import io.smallrye.faulttolerance.api.ExponentialBackoff;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -33,6 +34,7 @@ import jakarta.ws.rs.core.Response;
  * the Red Hat repository one more for each new build (to date it).
  */
 @ApplicationScoped
+@IfBuildProfile("data-sync")
 public class MavenRepositories {
 
     private static final long PAUSE_BETWEEN_REQUESTS_MS = 1_000;
