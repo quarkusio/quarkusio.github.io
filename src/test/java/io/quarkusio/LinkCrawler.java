@@ -11,7 +11,9 @@ import com.microsoft.playwright.Route;
 import com.microsoft.playwright.options.WaitUntilState;
 
 import java.io.IOException;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -50,7 +52,9 @@ final class LinkCrawler implements AutoCloseable {
     private final Browser browser;
     private final String baseUrl;
 
-    /** @param siteUrl the root URL of the site to crawl, with or without a trailing slash */
+    /**
+     * @param siteUrl the root URL of the site to crawl, with or without a trailing slash
+     */
     LinkCrawler(String siteUrl) {
         String url = siteUrl;
         if (url.endsWith("/")) {
@@ -179,7 +183,7 @@ final class LinkCrawler implements AutoCloseable {
             "logging-adapters",
             "quarkus-vertx-http_quarkus-http-non-application-root-path");
 
-      private static final Set<String> UNRENDERED_UPSTREAM_ANCHORS = Set.of();
+    private static final Set<String> UNRENDERED_UPSTREAM_ANCHORS = Set.of();
 
     // --- Dead upstream anchors: broken on BOTH engines, everywhere ---
     // Each of these #fragment links points at an anchor id that Asciidoctor never
@@ -236,7 +240,7 @@ final class LinkCrawler implements AutoCloseable {
     private CrawlResults crawlResults;
 
     private synchronized CrawlResults getCrawlResults() throws InterruptedException {
-        if (crawlResults != null) {
+        if (crawlResults!=null) {
             return crawlResults;
         }
         crawlResults = runCrawl();
@@ -255,7 +259,7 @@ final class LinkCrawler implements AutoCloseable {
             for (var entry : results.brokenLinks.entrySet()) {
                 if (isKnownBrokenLink(entry.getKey())) {
                     knownCount++;
-                } else if (entry.getValue().status == 429) {
+                } else if (entry.getValue().status==429) {
                     rateLimited.add(entry);
                 } else if (isUncheckableStatus(entry.getValue().status)) {
                     uncheckable.add(entry);
@@ -283,9 +287,9 @@ final class LinkCrawler implements AutoCloseable {
             if (!unexpected.isEmpty()) {
                 unexpected.sort(Map.Entry.comparingByKey());
                 fail("Found " + unexpected.size() + " broken link(s)"
-                        + (rateLimited.isEmpty() ? "" : " (plus " + rateLimited.size() + " rate-limited)")
-                        + (uncheckable.isEmpty() ? "" : " (plus " + uncheckable.size() + " uncheckable 401/403/410)")
-                        + (oldContent.isEmpty() ? "" : " (plus " + oldContent.size() + " in old content)")
+                        + (rateLimited.isEmpty() ? "":" (plus " + rateLimited.size() + " rate-limited)")
+                        + (uncheckable.isEmpty() ? "":" (plus " + uncheckable.size() + " uncheckable 401/403/410)")
+                        + (oldContent.isEmpty() ? "":" (plus " + oldContent.size() + " in old content)")
                         + ":\n" + buildLinkReport(unexpected));
             }
             if (!rateLimited.isEmpty()) {
@@ -295,14 +299,55 @@ final class LinkCrawler implements AutoCloseable {
         }
     }
 
+    @Test
+    void crawlAndCheckHreflangAlternates() throws InterruptedException {
+        CrawlResults results = getCrawlResults();
+
+        if (!results.hreflangProblems.isEmpty()) {
+            StringBuilder sb = new StringBuilder();
+            results.hreflangProblems.entrySet().stream()
+                    .sorted(Map.Entry.comparingByKey())
+                    .forEach(e -> sb.append("- ").append(e.getKey()).append(": ").append(e.getValue()).append("\n"));
+            fail("Found " + results.hreflangProblems.size() + " page(s) with a malformed hreflang=en alternate:\n" + sb);
+        }
+    }
+
+    /**
+     * The English alternate must be the production URL of the page itself, e.g.
+     * https://quarkus.io/blog/ for /blog/ and https://quarkus.io/ for the home page.
+     *
+     * @param href the href of link[rel=alternate][hreflang=en], or null if the page has none
+     *             (redirect stubs and the like, which aren't built from the base layout)
+     * @return a description of the problem, or null if the alternate is fine or absent
+     */
+    static String checkEnglishAlternate(String pageUrl, String href) {
+        if (href==null) {
+            return null;
+        }
+        String prefix = "https://quarkus.io/";
+        if (!href.startsWith(prefix)) {
+            return "href '" + href + "' does not start with " + prefix;
+        }
+        String hrefPath = href.substring(prefix.length() - 1);
+        if (hrefPath.contains("//")) {
+            return "href '" + href + "' contains a doubled slash";
+        }
+        String pagePath = URI.create(pageUrl).getRawPath();
+        // A missing or extra trailing slash is tolerated here; the doubled-slash check above is what matters.
+        if (!hrefPath.replaceAll("/$", "").equals(pagePath.replaceAll("/$", ""))) {
+            return "href '" + href + "' does not match page path '" + pagePath + "'";
+        }
+        return null;
+    }
+
     // Status codes that are uncheckable - printed but don't fail the build or raise defects
     private static boolean isUncheckableStatus(int status) {
-        return status == 401 || status == 403 || status == 410;
+        return status==401 || status==403 || status==410;
     }
 
     // Check if a broken link is from old content (old newsletter or blog post)
     private boolean isFromOldContent(String referrer, Map<String, java.time.LocalDate> publishDates) {
-        if (referrer == null) {
+        if (referrer==null) {
             return false;
         }
         String path = stripHost(referrer);
@@ -343,7 +388,7 @@ final class LinkCrawler implements AutoCloseable {
     }
 
     private String stripHost(String url) {
-        return url.startsWith(baseUrl) ? url.substring(baseUrl.length()) : url;
+        return url.startsWith(baseUrl) ? url.substring(baseUrl.length()):url;
     }
 
     private String normalizePath(String url) {
@@ -403,6 +448,8 @@ final class LinkCrawler implements AutoCloseable {
         // Collected during crawl to determine if content is old and should be
         // excluded from external link checking.
         Map<String, java.time.LocalDate> publishDates = new ConcurrentHashMap<>();
+        // Pages whose English hreflang alternate is malformed, keyed by page URL.
+        Map<String, String> hreflangProblems = new ConcurrentHashMap<>();
         AtomicInteger crawledCount = new AtomicInteger();
 
         Set<String> seedUrls = ConcurrentHashMap.newKeySet();
@@ -418,7 +465,7 @@ final class LinkCrawler implements AutoCloseable {
             }
         } else {
             // Without start paths, crawl from the site root
-            for (String path : startPaths.isEmpty() ? List.of("/") : startPaths) {
+            for (String path : startPaths.isEmpty() ? List.of("/"):startPaths) {
                 String url = normalize(baseUrl + path);
                 startUrls.add(url);
                 pendingWork.incrementAndGet();
@@ -440,7 +487,7 @@ final class LinkCrawler implements AutoCloseable {
                     p.setDefaultNavigationTimeout(60_000);
 
                     crawLoop(p, queue, visited, brokenLinks, brokenImages, referrers,
-                            checkedExternal, checkedImages, fragmentLinks, pageIds, publishDates, crawledCount, maxPages,
+                            checkedExternal, checkedImages, fragmentLinks, pageIds, publishDates, hreflangProblems, crawledCount, maxPages,
                             checkInternal, checkExternal, excludePaths, includePaths, excludeSelectors, excludeUrls, seedUrls,
                             startUrls, pendingWork, done);
 
@@ -474,10 +521,10 @@ final class LinkCrawler implements AutoCloseable {
 
         long knownBroken = brokenLinks.size() - unknownBroken.size() - deliberateErrors.size();
         String summary = "Crawled " + crawledCount.get() + " internal pages"
-                + (checkExternal ? ", checked " + checkedExternal.size() + " external links" : "")
+                + (checkExternal ? ", checked " + checkedExternal.size() + " external links":"")
                 + ", checked " + checkedImages.size() + " unique images"
                 + ", found " + unknownBroken.size() + " broken links"
-                + (knownBroken > 0 ? " (+ " + knownBroken + " known excluded)" : "")
+                + (knownBroken > 0 ? " (+ " + knownBroken + " known excluded)":"")
                 + ", found " + brokenImages.size() + " broken images"
                 + ", found " + brokenFragments.size() + " broken fragment anchors"
                 + " (" + threads + " threads)";
@@ -494,7 +541,7 @@ final class LinkCrawler implements AutoCloseable {
         Map<String, BrokenLink> oldContent = new ConcurrentHashMap<>();
         Map<String, BrokenLink> reportable = new ConcurrentHashMap<>();
         brokenLinks.forEach((url, link) -> {
-            if (link.status == 429) {
+            if (link.status==429) {
                 rateLimited.put(url, link);
             } else if (isUncheckableStatus(link.status)) {
                 uncheckable.put(url, link);
@@ -548,7 +595,7 @@ final class LinkCrawler implements AutoCloseable {
                 for (var entry : unknownBroken.subList(0, Math.min(cap, unknownBroken.size()))) {
                     BrokenLink link = entry.getValue();
                     sb.append("- `").append(link.status).append("` ").append(entry.getKey());
-                    if (link.referrer != null) {
+                    if (link.referrer!=null) {
                         sb.append(" ← ").append(link.referrer);
                     }
                     sb.append("\n");
@@ -566,7 +613,7 @@ final class LinkCrawler implements AutoCloseable {
                 for (var entry : sorted.subList(0, Math.min(cap, sorted.size()))) {
                     BrokenLink link = entry.getValue();
                     sb.append("- `").append(link.status).append("` ").append(entry.getKey());
-                    if (link.referrer != null) {
+                    if (link.referrer!=null) {
                         sb.append(" ← ").append(link.referrer);
                     }
                     sb.append("\n");
@@ -584,7 +631,7 @@ final class LinkCrawler implements AutoCloseable {
                 for (var entry : sorted.subList(0, Math.min(cap, sorted.size()))) {
                     BrokenLink link = entry.getValue();
                     sb.append("- `").append(link.status).append("` ").append(entry.getKey());
-                    if (link.referrer != null) {
+                    if (link.referrer!=null) {
                         sb.append(" ← ").append(link.referrer);
                     }
                     sb.append("\n");
@@ -602,7 +649,7 @@ final class LinkCrawler implements AutoCloseable {
                 for (var entry : sorted.subList(0, Math.min(cap, sorted.size()))) {
                     BrokenImage img = entry.getValue();
                     sb.append("- `").append(img.status).append("` ").append(entry.getKey());
-                    if (img.referrer != null) {
+                    if (img.referrer!=null) {
                         sb.append(" ← ").append(img.referrer);
                     }
                     sb.append("\n");
@@ -620,7 +667,7 @@ final class LinkCrawler implements AutoCloseable {
                 for (var entry : sorted.subList(0, Math.min(cap, sorted.size()))) {
                     FragmentLink frag = entry.getValue();
                     sb.append("- `#").append(frag.fragment).append("` ").append(frag.url);
-                    if (frag.referrer != null) {
+                    if (frag.referrer!=null) {
                         sb.append(" ← ").append(frag.referrer);
                     }
                     sb.append("\n");
@@ -631,7 +678,7 @@ final class LinkCrawler implements AutoCloseable {
         } catch (IOException ignored) {
         }
 
-        return new CrawlResults(brokenLinks, brokenImages, brokenFragments, publishDates);
+        return new CrawlResults(brokenLinks, brokenImages, brokenFragments, publishDates, hreflangProblems);
     }
 
     private void crawLoop(Page p,
@@ -645,6 +692,7 @@ final class LinkCrawler implements AutoCloseable {
                           Map<String, FragmentLink> fragmentLinks,
                           Map<String, Set<String>> pageIds,
                           Map<String, java.time.LocalDate> publishDates,
+                          Map<String, String> hreflangProblems,
                           AtomicInteger crawledCount,
                           int maxPages,
                           boolean checkInternal,
@@ -669,7 +717,7 @@ final class LinkCrawler implements AutoCloseable {
                 Thread.currentThread().interrupt();
                 return;
             }
-            if (currentUrl == null) {
+            if (currentUrl==null) {
                 continue;
             }
 
@@ -681,7 +729,7 @@ final class LinkCrawler implements AutoCloseable {
                 crawledCount.incrementAndGet();
 
                 Response response = navigateWithRetry(p, currentUrl);
-                if (response == null) {
+                if (response==null) {
                     // The browser may have landed on a different real page (a download or
                     // redirect), which is not a failure. A failed navigation leaves it on an
                     // error page (chrome-error://...) or about:blank, so only skip when it is
@@ -696,7 +744,7 @@ final class LinkCrawler implements AutoCloseable {
                     }
                     if (checkInternal) {
                         BrokenLink probe = probeWithHttp(currentUrl);
-                        if (probe != null) {
+                        if (probe!=null) {
                             brokenLinks.put(currentUrl, new BrokenLink(probe.status, probe.statusText, referrers.get(normalizedUrl)));
                         }
                     }
@@ -721,7 +769,7 @@ final class LinkCrawler implements AutoCloseable {
                 String pageUrl;
                 List<String> hrefs;
                 List<String> imageSrcs;
-                if (refreshTarget != null) {
+                if (refreshTarget!=null) {
                     pageUrl = response.url();
                     hrefs = List.of(refreshTarget);
                     imageSrcs = List.of();
@@ -775,12 +823,24 @@ final class LinkCrawler implements AutoCloseable {
                             pageIds.put(normalizedUrl, new HashSet<>(ids));
                         }
 
+                        // Only 'en' is checked: the other languages point at localized sites
+                        // that don't have every page (#2695), so they'd be noisy.
+                        // The URL is read in the same evaluate as the href: redirect stubs (meta refresh)
+                        // can navigate between p.url() and this call, which would pair the stub's URL
+                        // with the redirect target's alternate.
+                        @SuppressWarnings("unchecked")
+                        var hreflangInfo = (List<String>) p.evaluate("() => [location.href, document.querySelector('link[rel=alternate][hreflang=en]')?.getAttribute('href') ?? null]");
+                        String hreflangProblem = checkEnglishAlternate(hreflangInfo.get(0), hreflangInfo.get(1));
+                        if (hreflangProblem!=null) {
+                            hreflangProblems.put(pageUrl, hreflangProblem);
+                        }
+
                         // Extract publish date from blog posts and newsletters for old content filtering
                         extractPublishDate(p, normalizedUrl, publishDates);
                     } catch (PlaywrightException e) {
                         pageUrl = response.url();
                         hrefs = extractLinksViaHttp(currentUrl);
-                        if (hrefs == null) {
+                        if (hrefs==null) {
                             if (checkInternal) {
                                 brokenLinks.put(currentUrl, new BrokenLink(0, e.getMessage(), referrers.get(normalizedUrl)));
                             }
@@ -791,12 +851,12 @@ final class LinkCrawler implements AutoCloseable {
                 }
 
                 for (String href : hrefs) {
-                    if (href == null || href.isBlank()) {
+                    if (href==null || href.isBlank()) {
                         continue;
                     }
 
                     ResolvedLink resolved = resolveLink(pageUrl, href);
-                    if (resolved == null) {
+                    if (resolved==null) {
                         continue;
                     }
 
@@ -807,7 +867,7 @@ final class LinkCrawler implements AutoCloseable {
                             queue.add(resolved.url);
                             referrers.putIfAbsent(normalized, currentUrl);
                         }
-                        if (resolved.fragment != null) {
+                        if (resolved.fragment!=null) {
                             String key = normalized + "#" + resolved.fragment;
                             fragmentLinks.putIfAbsent(key,
                                     new FragmentLink(normalized, resolved.fragment, currentUrl));
@@ -815,25 +875,25 @@ final class LinkCrawler implements AutoCloseable {
                     } else if (checkExternal && !isExcludedUrl(resolved.url, excludeUrls)
                             && !isOnDoNotCheckList(resolved.url) && checkedExternal.add(resolved.url)) {
                         BrokenLink result = checkExternalLink(resolved.url);
-                        if (result != null) {
+                        if (result!=null) {
                             brokenLinks.put(resolved.url, new BrokenLink(result.status, result.statusText, currentUrl));
                         }
                     }
                 }
 
                 for (String src : imageSrcs) {
-                    if (src == null || src.isBlank() || src.startsWith("data:")) {
+                    if (src==null || src.isBlank() || src.startsWith("data:")) {
                         continue;
                     }
 
                     String resolvedImage = resolveImageUrl(pageUrl, src);
-                    if (resolvedImage == null || !resolvedImage.startsWith(baseUrl)) {
+                    if (resolvedImage==null || !resolvedImage.startsWith(baseUrl)) {
                         continue;
                     }
 
                     if (checkedImages.add(resolvedImage)) {
                         BrokenImage result = checkImageUrl(resolvedImage);
-                        if (result != null) {
+                        if (result!=null) {
                             brokenImages.put(resolvedImage, new BrokenImage(result.status, result.statusText, currentUrl));
                         }
                     }
@@ -851,7 +911,7 @@ final class LinkCrawler implements AutoCloseable {
                         new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
                 return response;
             } catch (Exception e) {
-                if (attempt == 0) {
+                if (attempt==0) {
                     continue;
                 }
             }
@@ -892,7 +952,7 @@ final class LinkCrawler implements AutoCloseable {
             } catch (Exception e) {
                 return null;
             }
-            if (resolved == null) {
+            if (resolved==null) {
                 return null;
             }
             internal = resolved.startsWith(baseUrl);
@@ -946,14 +1006,14 @@ final class LinkCrawler implements AutoCloseable {
                 HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
                 int status = response.statusCode();
                 if (status >= 400) {
-                    if (attempt == 0) {
+                    if (attempt==0) {
                         continue;
                     }
                     return new BrokenImage(status, "HTTP " + status, null);
                 }
                 return null;
             } catch (Exception e) {
-                if (attempt == 0) {
+                if (attempt==0) {
                     continue;
                 }
                 return new BrokenImage(0, e.getMessage(), null);
@@ -980,7 +1040,7 @@ final class LinkCrawler implements AutoCloseable {
     private static Semaphore domainSemaphore(String url) {
         try {
             String host = URI.create(url).getHost();
-            if (host == null) host = url;
+            if (host==null) host = url;
             return DOMAIN_SEMAPHORES.computeIfAbsent(host.toLowerCase(), k -> new Semaphore(2));
         } catch (IllegalArgumentException e) {
             return DOMAIN_SEMAPHORES.computeIfAbsent(url, k -> new Semaphore(1));
@@ -1025,7 +1085,7 @@ final class LinkCrawler implements AutoCloseable {
 
             // Some sites block bot user-agents — retry without custom UA
             // and without following redirects (some sites redirect bots to challenge pages)
-            if (status == 401 || status == 403) {
+            if (status==401 || status==403) {
                 HttpRequest retryRequest = HttpRequest.newBuilder()
                         .uri(URI.create(url))
                         .GET()
@@ -1037,10 +1097,10 @@ final class LinkCrawler implements AutoCloseable {
                 }
             }
 
-            if (status == 403 && hostMatches(url, FORBIDDEN_OK_HOSTS)) {
+            if (status==403 && hostMatches(url, FORBIDDEN_OK_HOSTS)) {
                 return null;
             }
-            if (status == 405 && hostMatches(url, METHOD_NOT_ALLOWED_OK_HOSTS)) {
+            if (status==405 && hostMatches(url, METHOD_NOT_ALLOWED_OK_HOSTS)) {
                 return null;
             }
 
@@ -1056,7 +1116,7 @@ final class LinkCrawler implements AutoCloseable {
     private static boolean hostMatches(String url, List<String> hosts) {
         try {
             String host = URI.create(url).getHost();
-            if (host == null) {
+            if (host==null) {
                 return false;
             }
             String hostLower = host.toLowerCase();
@@ -1144,7 +1204,7 @@ final class LinkCrawler implements AutoCloseable {
             if (!content.find()) {
                 return null;
             }
-            return refreshUrl(content.group(1) != null ? content.group(1) : content.group(2));
+            return refreshUrl(content.group(1)!=null ? content.group(1):content.group(2));
         } catch (IOException | IllegalArgumentException e) {
             return null;
         } catch (InterruptedException e) {
@@ -1155,21 +1215,21 @@ final class LinkCrawler implements AutoCloseable {
 
     // The URL of a meta refresh's content ("0; url=..."), or null when it only reloads the page
     static String refreshUrl(String content) {
-        if (content == null) {
+        if (content==null) {
             return null;
         }
         Matcher m = REFRESH_URL.matcher(content);
-        return m.matches() ? m.group(2).trim() : null;
+        return m.matches() ? m.group(2).trim():null;
     }
 
     // Whether two URLs are of the same document: equal apart from the fragment and a trailing slash
     static boolean sameDocument(String a, String b) {
-        return a != null && b != null && normalize(stripFragment(a)).equals(normalize(stripFragment(b)));
+        return a!=null && b!=null && normalize(stripFragment(a)).equals(normalize(stripFragment(b)));
     }
 
     private static String stripFragment(String url) {
         int hash = url.indexOf('#');
-        return hash < 0 ? url : url.substring(0, hash);
+        return hash < 0 ? url:url.substring(0, hash);
     }
 
     private static List<String> extractLinksViaHttp(String url) {
@@ -1217,13 +1277,13 @@ final class LinkCrawler implements AutoCloseable {
             }
 
             String body = response.body();
-            if (body != null) {
+            if (body!=null) {
                 Matcher m = META_REFRESH_PATTERN.matcher(body);
                 if (m.find()) {
-                    String target = m.group(1) != null ? m.group(1) : m.group(2);
+                    String target = m.group(1)!=null ? m.group(1):m.group(2);
                     target = target.strip();
                     BrokenLink targetCheck = checkUrlReachable(target, url);
-                    if (targetCheck != null) {
+                    if (targetCheck!=null) {
                         return new BrokenLink(targetCheck.status,
                                 "meta-refresh target unreachable: " + target + " (" + targetCheck.statusText + ")", null);
                     }
@@ -1267,14 +1327,14 @@ final class LinkCrawler implements AutoCloseable {
 
     private String rewriteToLocal(String target) {
         String local = toLocalUrl(baseUrl, target);
-        return local != null ? local : target;
+        return local!=null ? local:target;
     }
 
     /**
      * @param baseUrl the root URL of the locally served site, without a trailing slash
-     * @param target an absolute URL
+     * @param target  an absolute URL
      * @return the URL on the locally served site for a quarkus.io URL this site publishes, or null for any other
-     *         URL, including the quarkus.io paths that other repositories publish (see EXTERNAL_QUARKUSIO_PATHS)
+     * URL, including the quarkus.io paths that other repositories publish (see EXTERNAL_QUARKUSIO_PATHS)
      */
     static String toLocalUrl(String baseUrl, String target) {
         if (!target.startsWith("http://") && !target.startsWith("https://")) {
@@ -1283,9 +1343,9 @@ final class LinkCrawler implements AutoCloseable {
         try {
             URI targetUri = URI.create(target);
             String host = targetUri.getHost();
-            if (host != null && PRODUCTION_HOSTS.contains(host)) {
+            if (host!=null && PRODUCTION_HOSTS.contains(host)) {
                 String path = targetUri.getPath();
-                if (path != null && !path.isEmpty()) {
+                if (path!=null && !path.isEmpty()) {
                     // Don't rewrite paths that are served from other repositories
                     for (String externalPath : EXTERNAL_QUARKUSIO_PATHS) {
                         if (path.equals(externalPath) || path.startsWith(externalPath + "/")) {
@@ -1312,7 +1372,7 @@ final class LinkCrawler implements AutoCloseable {
         for (var entry : entries) {
             BrokenLink link = entry.getValue();
             sb.append("  ").append(link.status).append(" ").append(entry.getKey());
-            if (link.referrer != null) {
+            if (link.referrer!=null) {
                 sb.append("\n       linked from: ").append(link.referrer);
             }
             sb.append("\n");
@@ -1325,7 +1385,7 @@ final class LinkCrawler implements AutoCloseable {
         for (var entry : entries) {
             BrokenImage img = entry.getValue();
             sb.append("  ").append(img.status).append(" ").append(entry.getKey());
-            if (img.referrer != null) {
+            if (img.referrer!=null) {
                 sb.append("\n       found on: ").append(img.referrer);
             }
             sb.append("\n");
@@ -1345,7 +1405,7 @@ final class LinkCrawler implements AutoCloseable {
     }
 
     private Map<String, FragmentLink> verifyFragments(Map<String, FragmentLink> fragmentLinks,
-            Map<String, Set<String>> pageIds) {
+                                                      Map<String, Set<String>> pageIds) {
         if (fragmentLinks.isEmpty()) {
             return Map.of();
         }
@@ -1382,11 +1442,11 @@ final class LinkCrawler implements AutoCloseable {
             }
 
             Set<String> ids = pageIds.get(link.url);
-            if (ids == null) {
+            if (ids==null) {
                 // Not seen during the crawl — fetch it once and cache the ids.
                 ids = fallbackIds.get(link.url);
-                if (ids == null) {
-                    if (p == null) {
+                if (ids==null) {
+                    if (p==null) {
                         ctx = newFragmentCheckContext();
                         p = ctx.newPage();
                         p.setDefaultNavigationTimeout(30_000);
@@ -1398,7 +1458,7 @@ final class LinkCrawler implements AutoCloseable {
 
             // A null id set means the page could not be loaded (4xx, redirect
             // off-site, etc.); match the previous behaviour and skip it.
-            if (ids == FetchFailed.INSTANCE) {
+            if (ids==FetchFailed.INSTANCE) {
                 continue;
             }
 
@@ -1414,8 +1474,8 @@ final class LinkCrawler implements AutoCloseable {
                 // Ids from the fallback fetch above are already a fresh load, so they are not repeated.
                 if (pageIds.containsKey(link.url)) {
                     Set<String> fresh = recheckedIds.get(link.url);
-                    if (fresh == null) {
-                        if (p == null) {
+                    if (fresh==null) {
+                        if (p==null) {
                             ctx = newFragmentCheckContext();
                             p = ctx.newPage();
                             p.setDefaultNavigationTimeout(30_000);
@@ -1424,7 +1484,7 @@ final class LinkCrawler implements AutoCloseable {
                         recheckedIds.put(link.url, fresh);
                     }
                     // if the reload itself fails, keep the original verdict
-                    if (fresh != FetchFailed.INSTANCE && fresh.contains(link.fragment)) {
+                    if (fresh!=FetchFailed.INSTANCE && fresh.contains(link.fragment)) {
                         recovered++;
                         continue;
                     }
@@ -1433,14 +1493,14 @@ final class LinkCrawler implements AutoCloseable {
             }
         }
 
-        if (ctx != null) {
+        if (ctx!=null) {
             ctx.close();
         }
 
         System.out.println("Checked " + fragmentLinks.size() + " fragment anchors, found "
                 + broken.size() + " broken"
-                + (knownBroken > 0 ? " (+ " + knownBroken + " known excluded)" : "")
-                + (recovered > 0 ? " (" + recovered + " missing on the first load, found on reload)" : ""));
+                + (knownBroken > 0 ? " (+ " + knownBroken + " known excluded)":"")
+                + (recovered > 0 ? " (" + recovered + " missing on the first load, found on reload)":""));
 
         return broken;
     }
@@ -1481,7 +1541,9 @@ final class LinkCrawler implements AutoCloseable {
         return false;
     }
 
-    /** True for a frozen numbered versioned snapshot ({@code /version/<number>/}), not main. */
+    /**
+     * True for a frozen numbered versioned snapshot ({@code /version/<number>/}), not main.
+     */
     private static boolean isFrozenVersionSnapshot(String url) {
         return VERSION_SNAPSHOT_PATTERN.matcher(url).find();
     }
@@ -1489,7 +1551,9 @@ final class LinkCrawler implements AutoCloseable {
     private static final Pattern VERSION_SNAPSHOT_PATTERN =
             Pattern.compile("/version/[\\d.]+/");
 
-    /** Sentinel id set used to remember pages that failed to load. */
+    /**
+     * Sentinel id set used to remember pages that failed to load.
+     */
     private static final class FetchFailed {
         static final Set<String> INSTANCE = Set.of();
     }
@@ -1504,7 +1568,7 @@ final class LinkCrawler implements AutoCloseable {
         try {
             Response response = p.navigate(url,
                     new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
-            if (response == null || response.status() >= 400) {
+            if (response==null || response.status() >= 400) {
                 return FetchFailed.INSTANCE;
             }
             @SuppressWarnings("unchecked")
@@ -1517,7 +1581,7 @@ final class LinkCrawler implements AutoCloseable {
     }
 
     private static List<String> parseExcludePaths(String property) {
-        if (property == null || property.isBlank()) {
+        if (property==null || property.isBlank()) {
             return List.of();
         }
         return Arrays.stream(property.split(","))
@@ -1561,7 +1625,7 @@ final class LinkCrawler implements AutoCloseable {
 
     private static Integer getDatedContentCutoffMonths() {
         String cutoffProperty = System.getProperty("test.crawl.dated-cutoff-months");
-        if (cutoffProperty == null || cutoffProperty.isBlank()) {
+        if (cutoffProperty==null || cutoffProperty.isBlank()) {
             return null; // If not configured, check all dated content
         }
 
@@ -1575,7 +1639,7 @@ final class LinkCrawler implements AutoCloseable {
 
     private static boolean isOldNewsletter(String path) {
         Integer cutoffMonths = getDatedContentCutoffMonths();
-        if (cutoffMonths == null) {
+        if (cutoffMonths==null) {
             return false; // No cutoff configured, check all newsletters
         }
 
@@ -1608,46 +1672,46 @@ final class LinkCrawler implements AutoCloseable {
             // For blog posts, look for the date in the page metadata or content
             // Blog posts typically have a <time> element or date metadata
             String dateStr = (String) page.evaluate("""
-                () => {
-                    // Try to find date in time element with datetime attribute
-                    const timeElement = document.querySelector('time[datetime]');
-                    if (timeElement) {
-                        return timeElement.getAttribute('datetime');
-                    }
-                    // Try to find date in meta tags
-                    const metaDate = document.querySelector('meta[property="article:published_time"]');
-                    if (metaDate) {
-                        return metaDate.getAttribute('content');
-                    }
-                    // Try to find date in JSON-LD
-                    const jsonLd = document.querySelector('script[type="application/ld+json"]');
-                    if (jsonLd) {
-                        try {
-                            const data = JSON.parse(jsonLd.textContent);
-                            if (data.datePublished) {
-                                return data.datePublished;
+                        () => {
+                            // Try to find date in time element with datetime attribute
+                            const timeElement = document.querySelector('time[datetime]');
+                            if (timeElement) {
+                                return timeElement.getAttribute('datetime');
                             }
-                        } catch (e) {
-                            // Ignore parse errors
+                            // Try to find date in meta tags
+                            const metaDate = document.querySelector('meta[property="article:published_time"]');
+                            if (metaDate) {
+                                return metaDate.getAttribute('content');
+                            }
+                            // Try to find date in JSON-LD
+                            const jsonLd = document.querySelector('script[type="application/ld+json"]');
+                            if (jsonLd) {
+                                try {
+                                    const data = JSON.parse(jsonLd.textContent);
+                                    if (data.datePublished) {
+                                        return data.datePublished;
+                                    }
+                                } catch (e) {
+                                    // Ignore parse errors
+                                }
+                            }
+                            // Try to extract date from .post-date element (Quarkus site specific)
+                            const postDate = document.querySelector('.post-date');
+                            if (postDate) {
+                                // Text format: "September 17, 2026" or "Month DD, YYYY"
+                                const dateText = postDate.textContent.trim().split('\\n')[0].trim();
+                                // Try to parse the date
+                                const parsed = new Date(dateText);
+                                if (!isNaN(parsed)) {
+                                    // Return in ISO format
+                                    return parsed.toISOString().split('T')[0];
+                                }
+                            }
+                            return null;
                         }
-                    }
-                    // Try to extract date from .post-date element (Quarkus site specific)
-                    const postDate = document.querySelector('.post-date');
-                    if (postDate) {
-                        // Text format: "September 17, 2026" or "Month DD, YYYY"
-                        const dateText = postDate.textContent.trim().split('\\n')[0].trim();
-                        // Try to parse the date
-                        const parsed = new Date(dateText);
-                        if (!isNaN(parsed)) {
-                            // Return in ISO format
-                            return parsed.toISOString().split('T')[0];
-                        }
-                    }
-                    return null;
-                }
-            """);
+                    """);
 
-            if (dateStr != null && !dateStr.isBlank()) {
+            if (dateStr!=null && !dateStr.isBlank()) {
                 // Parse the date string (usually in ISO format like "2024-01-18" or "2024-01-18T00:00:00Z")
                 java.time.LocalDate date = java.time.LocalDate.parse(dateStr.substring(0, Math.min(10, dateStr.length())));
                 publishDates.put(normalizePath(normalizedUrl), date);
@@ -1659,14 +1723,14 @@ final class LinkCrawler implements AutoCloseable {
 
     private boolean isOldBlogPost(String path, Map<String, java.time.LocalDate> publishDates) {
         Integer cutoffMonths = getDatedContentCutoffMonths();
-        if (cutoffMonths == null) {
+        if (cutoffMonths==null) {
             return false; // No cutoff configured, check all blog posts
         }
 
         Matcher m = BLOG_POST_PATTERN.matcher(path);
         if (m.find()) {
             java.time.LocalDate postDate = publishDates.get(normalizePath(path));
-            if (postDate != null) {
+            if (postDate!=null) {
                 java.time.LocalDate cutoffDate = java.time.LocalDate.now().minusMonths(cutoffMonths);
                 return postDate.isBefore(cutoffDate);
             }
@@ -1742,7 +1806,7 @@ final class LinkCrawler implements AutoCloseable {
         }
         try {
             String host = URI.create(url).getHost();
-            if (host == null) {
+            if (host==null) {
                 return true;
             }
             String hostLower = host.toLowerCase();
@@ -1768,10 +1832,10 @@ final class LinkCrawler implements AutoCloseable {
     }
 
     private static void writeResultsJson(Map<String, BrokenLink> reportable,
-                                          Map<String, BrokenLink> uncheckable,
-                                          Map<String, BrokenLink> oldContent,
-                                          Map<String, FragmentLink> brokenFragments,
-                                          String path) {
+                                         Map<String, BrokenLink> uncheckable,
+                                         Map<String, BrokenLink> oldContent,
+                                         Map<String, FragmentLink> brokenFragments,
+                                         String path) {
         Map<String, Object> output = new java.util.LinkedHashMap<>();
 
         // Reportable links (will raise defects and fail CI)
@@ -1791,13 +1855,13 @@ final class LinkCrawler implements AutoCloseable {
         summary.put("reportableCount", reportable.size());
         summary.put("uncheckableCount", uncheckable.size());
         summary.put("oldContentCount", oldContent.size());
-summary.put("totalBrokenLinks", reportable.size() + uncheckable.size() + oldContent.size()+brokenFragments.size());
+        summary.put("totalBrokenLinks", reportable.size() + uncheckable.size() + oldContent.size() + brokenFragments.size());
         summary.put("brokenFragmentCount", brokenFragments.size());
         output.put("summary", summary);
 
         try {
             Path filePath = Path.of(path);
-            if (filePath.getParent() != null) {
+            if (filePath.getParent()!=null) {
                 Files.createDirectories(filePath.getParent());
             }
             new ObjectMapper().writerWithDefaultPrettyPrinter().writeValue(filePath.toFile(), output);
@@ -1850,6 +1914,7 @@ summary.put("totalBrokenLinks", reportable.size() + uncheckable.size() + oldCont
     }
 
     record CrawlResults(Map<String, BrokenLink> brokenLinks, Map<String, BrokenImage> brokenImages,
-                         Map<String, FragmentLink> brokenFragments, Map<String, java.time.LocalDate> publishDates) {
+                        Map<String, FragmentLink> brokenFragments, Map<String, java.time.LocalDate> publishDates,
+                        Map<String, String> hreflangProblems) {
     }
 }
