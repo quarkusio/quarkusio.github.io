@@ -31,10 +31,22 @@ public class SmokePageTest {
             "/blog/",
             "/guides/",
             "/get-started/",
-            "/releases/"
+            "/releases/",
+            "/cves/",
+            "/cves/detail/cve-2026-87743/"
     })
     void criticalPageIsGenerated(String path) {
         get(path).then().statusCode(200).contentType(containsString("text/html"));
+    }
+
+    @Test
+    void cnaDetailPageIsStaticallyGenerated() {
+        get("/cves/detail/cve-2026-87743/").then()
+                .statusCode(200)
+                .contentType(containsString("text/html"))
+                .body(containsString("CVE-2026-87743"))
+                .body(containsString("Quarkus Security Advisory"))
+                .body(containsString("CWE-551"));
     }
 
     @ParameterizedTest
