@@ -75,6 +75,21 @@ public class MarkdownTwinTest extends BrowserTest {
     }
 
     @Test
+    void llmsTxtListsTheTwinOfEachGuide() throws IOException, InterruptedException {
+        HttpResponse<String> llmsTxt = fetch("/llms.txt");
+        assertEquals(200, llmsTxt.statusCode());
+        assertTrue(llmsTxt.body().contains(
+                "- [Introduction to Contexts and Dependency Injection (CDI)](https://quarkus.io/guides/cdi/index.md)"),
+                "llms.txt should list the CDI guide with a link to its Markdown twin");
+        assertFalse(llmsTxt.body().contains("](https://quarkus.io/version/"),
+                "llms.txt should not list the versioned guides");
+        assertFalse(llmsTxt.body().contains("]()"),
+                "llms.txt should not list a page of the guides collection that has no twin");
+        assertFalse(llmsTxt.body().contains("](https://quarkus.io/guides/index.md)"),
+                "llms.txt should not list the guides index page as a guide");
+    }
+
+    @Test
     void versionedGuideHasNoTwin() throws IOException, InterruptedException {
         HttpResponse<String> page = fetch("/version/main/guides/cdi/");
         assertEquals(200, page.statusCode());
