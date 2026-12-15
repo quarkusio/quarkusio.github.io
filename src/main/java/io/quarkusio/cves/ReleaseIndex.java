@@ -12,6 +12,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.apache.maven.artifact.versioning.ComparableVersion;
 
@@ -219,15 +221,23 @@ final class ReleaseIndex {
         return List.copyOf(options);
     }
 
+    /**
+     * Works out which known releases the version ranges of the core components affect.
+     *
+     * @throws IllegalArgumentException if a range of a core component cannot be understood. This is checked even
+     *         when there is no release data to evaluate it against, because a typo in the advisory data that
+     *         quietly matched nothing would publish an advisory that lists no affected releases.
+     */
     EvaluatedReleases evaluateCoreComponents(List<ComponentDetail> components) {
-        if (!hasMetadata || components == null || components.isEmpty()) {
+        if (components == null || components.isEmpty()) {
             return new EvaluatedReleases(List.of(), List.of());
         }
         List<String> ranges = components.stream()
                 .filter(c -> c.core() && c.range() != null && !c.range().isBlank())
                 .map(ComponentDetail::range)
                 .toList();
-        if (ranges.isEmpty()) {
+        ranges.forEach(ReleaseIndex::parseRange);
+        if (!hasMetadata || ranges.isEmpty()) {
             return new EvaluatedReleases(List.of(), List.of());
         }
         Set<String> affectedSet = new HashSet<>();
@@ -486,34 +496,56 @@ final class ReleaseIndex {
         return VERSION_COMPARATOR.compare(a, b);
     }
 
+    private record Clause(String operator, String version) {
+    }
+
+    // an operator, then a version that starts with a digit and has no whitespace or further operators in it
+    private static final Pattern CLAUSE = Pattern.compile("(>=|<=|>|<|=)\\s*([0-9][0-9A-Za-z._+\\-]*)");
+
+    /**
+     * Whether a version satisfies a range such as {@code >=3.27.0, <3.33.5}: comma-separated clauses, each an
+     * operator ({@code >=}, {@code >}, {@code <=}, {@code <}, {@code =}) and a version, all of which must hold.
+     * <p>
+     * This is for the ranges in the advisory data, not for what a person types into the version filter, which also
+     * accepts a bare version, a bare {@code major.minor} and {@code a..b}.
+     *
+     * @throws IllegalArgumentException if the range is blank or any clause cannot be understood. It does not return
+     *         false for those: an unreadable range is a mistake in the data, and treating it as "affects nothing"
+     *         would hide it.
+     */
     static boolean matchesRangeExpr(String version, String expr) {
-        boolean matchedAnyClause = false;
-        for (String part : expr.split(",")) {
-            String p = part.trim();
-            if (p.isEmpty()) {
-                continue;
-            }
-            matchedAnyClause = true;
-            if (p.startsWith(">=")) {
-                if (compareVersions(version, p.substring(2).trim()) < 0)
-                    return false;
-            } else if (p.startsWith(">")) {
-                if (compareVersions(version, p.substring(1).trim()) <= 0)
-                    return false;
-            } else if (p.startsWith("<=")) {
-                if (compareVersions(version, p.substring(2).trim()) > 0)
-                    return false;
-            } else if (p.startsWith("<")) {
-                if (compareVersions(version, p.substring(1).trim()) >= 0)
-                    return false;
-            } else if (p.startsWith("=")) {
-                if (compareVersions(version, p.substring(1).trim()) != 0)
-                    return false;
-            } else {
+        for (Clause clause : parseRange(expr)) {
+            int cmp = compareVersions(version, clause.version());
+            boolean holds = switch (clause.operator()) {
+                case ">=" -> cmp >= 0;
+                case ">" -> cmp > 0;
+                case "<=" -> cmp <= 0;
+                case "<" -> cmp < 0;
+                default -> cmp == 0;
+            };
+            if (!holds) {
                 return false;
             }
         }
-        return matchedAnyClause;
+        return true;
+    }
+
+    private static List<Clause> parseRange(String expr) {
+        if (expr == null || expr.isBlank()) {
+            throw new IllegalArgumentException("Empty version range");
+        }
+        List<Clause> clauses = new ArrayList<>();
+        // -1 keeps empty trailing parts, so a dangling comma is reported and not quietly dropped
+        for (String part : expr.split(",", -1)) {
+            String clause = part.trim();
+            Matcher matcher = CLAUSE.matcher(clause);
+            if (!matcher.matches()) {
+                throw new IllegalArgumentException("Cannot understand \"" + clause + "\" in the version range \"" + expr
+                        + "\". Expected comma-separated clauses such as \">=3.27.0, <3.33.5\".");
+            }
+            clauses.add(new Clause(matcher.group(1), matcher.group(2)));
+        }
+        return clauses;
     }
 
     static String minorOfVersion(String version) {

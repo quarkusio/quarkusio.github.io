@@ -3,6 +3,7 @@ package io.quarkusio.cves;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.quarkusio.releases.Releases;
@@ -266,5 +267,23 @@ class CveListTest {
         // 3.27.2 is reached across unscanned 3.27.1; sorted chronologically.
         assertEquals(List.of("3.27.0", "3.28.0", "3.27.2", "3.28.1"), entry.affectedReleases());
         assertEquals(4, entry.affectedReleases().size());
+    }
+
+    @Test
+    void aMistakeInACnaAdvisoryRangeFailsAndNamesTheAdvisory() {
+        CnaAdvisories cna = new CnaAdvisories(Map.of(
+                "CVE-2026-99999", new CnaAdvisories.Entry(
+                        "HIGH", "2026-09-17T14:57:44Z", "Typo in the range",
+                        "Prose.", "Upgrade.", "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:N/I:N/A:H", "CWE-770",
+                        List.of(), List.of(),
+                        List.of(new CnaAdvisories.AffectedComponent("io.quarkus:quarkus-websockets-next",
+                                ">=3.15.0 <3.33.4")))));
+
+        IllegalStateException e = assertThrows(IllegalStateException.class,
+                () -> new CveList(new Cves(Map.of(), List.of(), List.of()), null, cna, LocalDate.of(2026, 12, 3)));
+
+        assertTrue(e.getMessage().contains("CVE-2026-99999"), e.getMessage());
+        assertTrue(e.getMessage().contains(">=3.15.0 <3.33.4"), e.getMessage());
+        assertTrue(e.getCause() instanceof IllegalArgumentException);
     }
 }

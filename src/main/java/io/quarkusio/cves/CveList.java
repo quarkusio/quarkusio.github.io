@@ -284,7 +284,15 @@ public class CveList {
             // version ranges directly against the known Quarkus release tree so /cves/
             // and /cves/detail/ immediately show affected releases, maintained/EOL impact,
             // and branch cuts.
-            ReleaseIndex.EvaluatedReleases evaluated = relIndex.evaluateCoreComponents(components);
+            ReleaseIndex.EvaluatedReleases evaluated;
+            try {
+                evaluated = relIndex.evaluateCoreComponents(components);
+            } catch (IllegalArgumentException unreadableRange) {
+                throw new IllegalStateException(
+                        "Invalid affected component range for " + primaryId + " in _data/cna-advisories.yaml: "
+                                + unreadableRange.getMessage(),
+                        unreadableRange);
+            }
             ReleaseIndex.ImpactSummary impact = relIndex.summarize(evaluated.affected(), evaluated.ranges(), publishedDate);
 
             out.add(new Entry(
