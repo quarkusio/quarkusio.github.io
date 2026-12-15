@@ -332,3 +332,114 @@ You can get the full changelog of https://github.com/quarkusio/quarkus/releases/
 
 For micro releases, also update `_data/versions.yaml` with the new
 micro version number and set the announce path accordingly.
+
+## LTS Emergency Release Announcements
+
+Emergency releases are published for the LTS streams (and sometimes for
+the latest minor) to fix CVEs outside of the regular maintenance
+schedule. Their version has four segments (e.g. `3.33.5.1`, `3.40.2.1`).
+They are usually published for several streams at once: write **one post
+per version**, with the same content apart from the version and stream.
+
+See `content/posts/2026/2026-12-15-quarkus-3-40-2-1-released.adoc`
+(detailed, critical CVEs in Quarkus itself) and
+`content/posts/2026/2026-09-22-quarkus-3-27-5-3-released.adoc`
+(plain list of CVEs) for reference.
+
+### Gather information
+
+- Find the exact versions from the tags of the `../quarkus/` repository
+  (`git -C ../quarkus fetch upstream --tags`) and list what each release
+  contains: `git -C ../quarkus log <previous>..<version>`.
+- The commits fixing vulnerabilities in Quarkus itself reference GitHub
+  security advisories. Read them, as they may still be drafts:
+  `gh api repos/quarkusio/quarkus/security-advisories/<GHSA id>`.
+  They provide the CVE id, severity, affected version ranges, impact and
+  workarounds.
+- For CVEs fixed by dependency upgrades, get the CVE ids from the
+  release notes of the dependency, or ask the user.
+- `_data/cves.yaml` and `_data/pending-cves.yaml` are synced
+  automatically; do not edit them.
+
+### File and front matter
+
+```
+content/posts/YYYY/YYYY-MM-DD-quarkus-<major>-<minor>-<micro>-<n>-released.adoc
+```
+
+```yaml
+---
+layout: post
+title: 'Quarkus <version> released - LTS emergency release'
+date: YYYY-MM-DD
+tags: release
+synopsis: 'We released Quarkus <version>, an emergency release for the <minor> LTS stream fixing a set of CVEs'
+author: gsmet
+---
+```
+
+### Body
+
+```asciidoc
+Today, we released Quarkus <version>, an emergency release for the <minor> LTS stream.
+
+This release fixes the following CVEs:
+
+- https://nvd.nist.gov/vuln/detail/CVE-YYYY-NNNNN[CVE-YYYY-NNNNN] - <Component>: <short description>
+- ...
+
+It should be a safe upgrade for anyone already using <minor>.
+
+== Update
+
+To update to Quarkus <minor>, we recommend updating to the latest version of the Quarkus CLI and run:
+
+[source,bash]
+----
+quarkus update --stream=<minor>
+----
+
+Note that `quarkus update` can update your applications from any version of Quarkus (including 2.x) to Quarkus <minor>.
+
+== Full changelog
+
+You can get https://github.com/quarkusio/quarkus/releases/tag/<version>[the full changelog of <version> on GitHub].
+
+== Come Join Us
+
+<same section as in the minor release announcement>
+```
+
+Notes:
+
+- Use `quarkus update --stream=<minor>`, as the stream is usually not the
+  latest one, and do not link to a migration guide.
+- When a fix has no CVE assigned or published yet, link the GHSA or the
+  release notes of the dependency and say so in the description.
+- If the release also contains a notable non-security fix, mention it in
+  a sentence after the list.
+- For **high/critical CVEs in Quarkus itself**, be more precise, with the
+  following sections between the list of CVEs and `== Update`:
+  - `== Am I affected?`: the affected versions of the stream, and the
+    extensions and configurations that are affected and the ones that
+    are not;
+  - `== Mitigation`: only recommend updating to the release, and state
+    that it only contains the fixes for these issues when that is the
+    case. Do not list the workarounds of the advisory;
+  - `== Behavior change`: if the fix changes the behavior of
+    applications.
+
+  Describe the conditions and the impact, **never how to exploit the
+  issue**: no example requests, payloads or step-by-step explanations of
+  the flaw, even when the advisory contains them.
+- Do not credit the reporters in the announcement: the credits are in
+  the CVEs/advisories already.
+- If other streams are affected and their release is not out yet, say so
+  in an `== Other streams` section (e.g. "An emergency release for 4.0
+  is coming shortly").
+
+### `_data/versions.yaml`
+
+Update `quarkus.version` and `quarkus.announce` **only if the emergency
+release is for the latest stream**, i.e. the one currently in
+`_data/versions.yaml`. Leave the file alone for the older LTS streams.
