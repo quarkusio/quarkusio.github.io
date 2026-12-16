@@ -434,6 +434,13 @@ Notes:
   the flaw, even when the advisory contains them.
 - Do not credit the reporters in the announcement: the credits are in
   the CVEs/advisories already.
+- When the emergency release is for a stream that is not an LTS (e.g.
+  the latest minor), use `Emergency release` instead of `LTS emergency
+  release` in the title, drop `LTS` from the text, and keep the link to
+  the migration guide of the stream in the `== Update` section.
+- If the Platform release comes with component updates, list them in a
+  `== Platform updates` section before `== Update` (see
+  `content/posts/2026/2026-12-16-quarkus-4-0-2-1-released.adoc`).
 - If other streams are affected and their release is not out yet, say so
   in an `== Other streams` section (e.g. "An emergency release for 4.0
   is coming shortly").
