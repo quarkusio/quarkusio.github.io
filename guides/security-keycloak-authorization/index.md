@@ -125,7 +125,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2.1:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=security-keycloak-authorization-quickstart \
     -Dextensions='oidc,keycloak-authorization,rest-jackson' \
@@ -559,6 +559,9 @@ quarkus.keycloak.policy-enforcer.paths.1.enforcement-mode=ENFORCING
 ```
 
 Only the default tenant configuration applies when controlling anonymous access to the public resource is required.
+
+> [!NOTE]
+> The policy enforcer evaluates the normalized request path. When the request path contains an encoded slash (`%2F`), the path with the decoded slashes must be permitted too, because some handlers, such as the static resource handler, decode it. When the path without matrix parameters, which the REST layers dispatch on, maps to an `ENFORCING` path, it must be permitted as well. Requests whose path still contains an encoded semicolon (`%3B`) once matrix parameters are removed are denied, because the policy enforcer path matcher decodes it and treats it as a matrix parameter. Requests with an ambiguous path are rejected before the policy enforcer runs, see [Ambiguous request paths](/guides/security-authorize-web-endpoints-reference/index.md#ambiguous-paths).
 
 ## Checking permission scopes programmatically
 

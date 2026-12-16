@@ -64,7 +64,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2.1:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=security-openid-connect-multi-tenancy-quickstart \
     -Dextensions='oidc,rest-jackson' \
@@ -925,6 +925,9 @@ quarkus.oidc.b.tenant-paths=/*/hello <3>
 
 > [!TIP]
 > Path-matching mechanism works exactly same as in the [Path-matching rules](/guides/security-authorize-web-endpoints-reference/index.md#path-matching-rules) section.
+
+> [!NOTE]
+> Quarkus selects the tenant on the normalized request path and also on the request path without matrix parameters, with percent-encoded characters decoded once, which is the path that the REST layers dispatch on. If these two paths select different tenants, or if only one of them selects a tenant, the request is rejected with the HTTP 401 status. This rule also applies when the tenant is selected from a request path segment that matches a tenant id. Requests with an ambiguous path are rejected before the tenant is selected, see [Ambiguous request paths](/guides/security-authorize-web-endpoints-reference/index.md#ambiguous-paths).
 
 <a id="issuer-based-tenant-resolver"></a>
 #### Resolve tenants with a token issuer claim

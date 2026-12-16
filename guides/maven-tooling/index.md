@@ -18,7 +18,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2.1:create \
     -DprojectGroupId=my-groupId \
     -DprojectArtifactId=my-artifactId
 
@@ -51,7 +51,7 @@ If you are using the Maven command, the following table lists the attributes you
 | `extensions` | *\[\]* | The list of extensions to add to the project (comma-separated) |
 | `quarkusRegistryClient` | `true` | Whether Quarkus should use the online registry to resolve extension catalogs. If this is set to false, the extension catalog will be narrowed to the defined (or default) platform BOM. |
 
-By default, the command will target the `io.quarkus.platform:quarkus-bom:4.0.2` platform release (unless the coordinates of the desired platform release have been specified).
+By default, the command will target the `io.quarkus.platform:quarkus-bom:4.0.2.1` platform release (unless the coordinates of the desired platform release have been specified).
 
 The project is generated in a directory named after the passed artifactId. If the directory already exists, the generation fails.
 
@@ -495,11 +495,11 @@ Usually, dependencies of an application (which is a Maven project) could be disp
 Executing `./mvnw quarkus:dependency-tree` on your project should result in an output similar to:
 
 ```text
-[INFO] --- quarkus-maven-plugin:4.0.2:dependency-tree (default-cli) @ getting-started ---
+[INFO] --- quarkus-maven-plugin:4.0.2.1:dependency-tree (default-cli) @ getting-started ---
 [INFO] org.acme:getting-started:jar:1.0.0-SNAPSHOT
-[INFO] └─ io.quarkus:quarkus-resteasy-deployment:jar:4.0.2 (compile)
-[INFO]    ├─ io.quarkus:quarkus-resteasy-server-common-deployment:jar:4.0.2 (compile)
-[INFO]    │  ├─ io.quarkus:quarkus-core-deployment:jar:4.0.2 (compile)
+[INFO] └─ io.quarkus:quarkus-resteasy-deployment:jar:4.0.2.1 (compile)
+[INFO]    ├─ io.quarkus:quarkus-resteasy-server-common-deployment:jar:4.0.2.1 (compile)
+[INFO]    │  ├─ io.quarkus:quarkus-core-deployment:jar:4.0.2.1 (compile)
 [INFO]    │  │  ├─ commons-beanutils:commons-beanutils:jar:1.9.3 (compile)
 [INFO]    │  │  │  ├─ commons-logging:commons-logging:jar:1.2 (compile)
 [INFO]    │  │  │  └─ commons-collections:commons-collections:jar:3.2.2 (compile)
@@ -1243,11 +1243,11 @@ Here is an example `info` output for a simple project:
 [INFO] Building code-with-quarkus 1.0.0-SNAPSHOT
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO]
-[INFO] --- quarkus-maven-plugin:4.0.2:info (default-cli) @ code-with-quarkus ---
+[INFO] --- quarkus-maven-plugin:4.0.2.1:info (default-cli) @ code-with-quarkus ---
 [WARNING] quarkus:info goal is experimental, its options and output may change in future versions
 [INFO] Quarkus platform BOMs: <1>
-[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.2
-[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.2
+[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.2.1
+[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.2.1
 [INFO]
 [INFO] Extensions from io.quarkus.platform:quarkus-bom: <2>
 [INFO]   io.quarkus:quarkus-rest
@@ -1273,11 +1273,11 @@ Here is an example `info` output for a simple project:
 `quarkus:info` will also highlight basic Quarkus dependency version misalignments, in case they are detected. For example, if we modify the project mentioned above by removing the `camel-quarkus-rabbitmq` extension from the dependencies and adding a `2.6.3.Final` `<version>` element to the `quarkus-rest` dependency that is managed by the `quarkus-bom` and then run `quarkus:info` again, we'll see something like:
 
 ```text
-[INFO] --- quarkus-maven-plugin:4.0.2:info (default-cli) @ code-with-quarkus ---
+[INFO] --- quarkus-maven-plugin:4.0.2.1:info (default-cli) @ code-with-quarkus ---
 [WARNING] quarkus:info goal is experimental, its options and output may change in future versions
 [INFO] Quarkus platform BOMs:
-[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.2
-[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.2 | unnecessary <1>
+[INFO]   io.quarkus.platform:quarkus-bom:pom:4.0.2.1
+[INFO]   io.quarkus.platform:quarkus-camel-bom:pom:4.0.2.1 | unnecessary <1>
 [INFO]
 [INFO] Extensions from io.quarkus.platform:quarkus-bom:
 [INFO]   io.quarkus:quarkus-resteasy-reactive:2.6.3.Final | misaligned <2>
@@ -1292,7 +1292,7 @@ Here is an example `info` output for a simple project:
 ```
 
 1. The `quarkus-camel-bom` import is now reported as 'unnecessary' since none of the Quarkus extensions it includes are found among the project dependencies
-2. The version `2.6.3.Final` of the `quarkus-resteasy-reactive` is now reported as being misaligned with the version managed by the Quarkus platform BOM imported in the project, which is 4.0.2
+2. The version `2.6.3.Final` of the `quarkus-resteasy-reactive` is now reported as being misaligned with the version managed by the Quarkus platform BOM imported in the project, which is 4.0.2.1
 
 <a id="project-update"></a>
 ## Quarkus project update
@@ -1317,12 +1317,12 @@ Assuming we have a project including Kogito, Camel and core Quarkus extensions a
 [INFO] Building code-with-quarkus 1.0.0-SNAPSHOT
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO]
-[INFO] --- quarkus-maven-plugin:4.0.2:update (default-cli) @ code-with-quarkus ---
+[INFO] --- quarkus-maven-plugin:4.0.2.1:update (default-cli) @ code-with-quarkus ---
 [WARNING] quarkus:update goal is experimental, its options and output might change in future versions
 [INFO]
 [INFO] Recommended Quarkus platform BOM updates: <1>
-[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.2
-[INFO] Update: io.quarkus.platform:quarkus-camel-bom:pom:2.7.1.Final -> 4.0.2
+[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.2.1
+[INFO] Update: io.quarkus.platform:quarkus-camel-bom:pom:2.7.1.Final -> 4.0.2.1
 ```
 
 1. A list of currently recommended Quarkus platform BOM updates
@@ -1334,7 +1334,7 @@ If we modify the project to remove all the Camel Quarkus extensions from the pro
 
 ```text
 [INFO] Recommended Quarkus platform BOM updates: <1>
-[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.2
+[INFO] Update: io.quarkus.platform:quarkus-bom:pom:2.7.1.Final -> 4.0.2.1
 [INFO] Remove: io.quarkus.platform:quarkus-camel-bom:pom:2.7.1.Final <2>
 [INFO]
 [INFO] Extensions from io.quarkus.platform:quarkus-bom:

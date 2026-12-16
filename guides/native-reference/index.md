@@ -384,7 +384,7 @@ $ ./mvnw verify -DskipITs=false -Dquarkus.test.integration-test-profile=test-wit
 2024-05-14 16:29:53,941 INFO  [io.qua.tes.com.DefaultDockerContainerLauncher] (main) Executing "podman run --name quarkus-integration-test-PodgW -i --rm --user 501:20 -p 8081:8081 -p 8444:8444 --entrypoint java -v /tmp/new-project/target:/project --env QUARKUS_LOG_CATEGORY__IO_QUARKUS__LEVEL=INFO --env QUARKUS_HTTP_PORT=8081 --env QUARKUS_HTTP_SSL_PORT=8444 --env TEST_URL=http://localhost:8081 --env QUARKUS_PROFILE=test-with-native-agent --env QUARKUS_TEST_INTEGRATION_TEST_PROFILE=test-with-native-agent quay.io/quarkus/ubi10-quarkus-mandrel-builder-image:jdk-21 -agentlib:native-image-agent=access-filter-file=quarkus-access-filter.json,caller-filter-file=quarkus-caller-filter.json,config-output-dir=native-image-agent-base-config, -jar quarkus-app/quarkus-run.jar"
 ...
 [INFO]
-[INFO] --- quarkus:4.0.2:native-image-agent (default) @ new-project ---
+[INFO] --- quarkus:4.0.2.1:native-image-agent (default) @ new-project ---
 [INFO] Discovered native image agent generated files in /tmp/new-project/target/native-image-agent-final-config
 [INFO]
 ...
@@ -421,7 +421,7 @@ It is possible to instruct Quarkus to optionally apply the generated native imag
 ```bash
 $ ./mvnw verify -DskipITs=false -Dquarkus.test.integration-test-profile=test-with-native-agent
 ...
-[INFO] --- quarkus:4.0.2:native-image-agent (default) @ new-project ---
+[INFO] --- quarkus:4.0.2.1:native-image-agent (default) @ new-project ---
 [INFO] Discovered native image agent generated files in /tmp/new-project/target/native-image-agent-final-config
 ```
 
@@ -430,7 +430,7 @@ And then request a native build passing in the configuration apply flag. A messa
 ```bash
 $ ./mvnw verify -Dnative -Dquarkus.native.agent-configuration-apply
 ...
-[INFO] --- quarkus:4.0.2:build (default) @ new-project ---
+[INFO] --- quarkus:4.0.2.1:build (default) @ new-project ---
 [INFO] [io.quarkus.deployment.pkg.steps.JarResultBuildStep] Building native image source jar: /tmp/new-project/target/new-project-1.0.0-SNAPSHOT-native-image-source-jar/new-project-1.0.0-SNAPSHOT-runner.jar
 [INFO] [io.quarkus.deployment.steps.ApplyNativeImageAgentConfigStep] Applying native image agent generated files to current native executable build
 ```
@@ -452,7 +452,7 @@ If the missing entry is related to some resource, you should inspect the Quarkus
 ```bash
 $ ./mvnw -X verify -DskipITs=false -Dquarkus.test.integration-test-profile=test-with-native-agent
 ...
-[INFO] --- quarkus:4.0.2:native-image-agent (default) @ new-project ---
+[INFO] --- quarkus:4.0.2.1:native-image-agent (default) @ new-project ---
 ...
 [DEBUG] Discarding resources from native image configuration that match the following regular expression: .*(application.properties|jakarta|jboss|logging.properties|microprofile|quarkus|slf4j|smallrye|vertx).*
 [DEBUG] Discarded included resource with pattern: \\QMETA-INF/microprofile-config.properties\\E
@@ -573,7 +573,7 @@ For more information about how to install and use the Quarkus CLI, see the [Quar
 **Maven**
 
 ```bash
-mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2:create \
+mvn io.quarkus.platform:quarkus-maven-plugin:4.0.2.1:create \
     -DprojectGroupId=org.acme \
     -DprojectArtifactId=debugging-native \
     -Dextensions='rest,container-image-docker'
