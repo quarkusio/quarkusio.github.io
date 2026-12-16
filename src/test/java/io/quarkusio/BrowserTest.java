@@ -5,7 +5,6 @@ import com.microsoft.playwright.BrowserContext;
 import com.microsoft.playwright.BrowserType;
 import com.microsoft.playwright.Page;
 import com.microsoft.playwright.Playwright;
-import io.quarkus.test.common.http.TestHTTPResource;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -25,7 +24,7 @@ import java.util.Set;
  * <p>
  * TODO: use {@code @WithPlaywright} and {@code @InjectPlaywright} instead of this class once on Quarkus 3.40.2
  */
-public abstract class BrowserTest {
+public abstract class BrowserTest extends HtmlTest {
 
     /**
      * Third-party hosts the site cannot work without: jQuery, which the site scripts (mobile navigation, for
@@ -39,9 +38,6 @@ public abstract class BrowserTest {
     static Playwright playwright;
     static Browser browser;
     static String baseUrl;
-
-    @TestHTTPResource
-    String siteUrl;
 
     BrowserContext context;
     Page page;
@@ -65,8 +61,7 @@ public abstract class BrowserTest {
 
     @BeforeEach
     void resolveBaseUrl() {
-        // the injected URL ends with a slash, and the server rejects "//"
-        baseUrl = siteUrl.endsWith("/") ? siteUrl.substring(0, siteUrl.length() - 1) : siteUrl;
+        baseUrl = siteBaseUrl();
     }
 
     @BeforeEach

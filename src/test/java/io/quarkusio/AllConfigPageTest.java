@@ -1,28 +1,28 @@
 package io.quarkusio;
 
 import io.quarkus.test.junit.QuarkusTest;
-import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.Response;
+import io.quarkusio.htmltest.Matches;
+import io.quarkusio.htmltest.HtmlPage;
+import io.quarkusio.htmltest.Response;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
-public class AllConfigPageTest extends BrowserTest {
+public class AllConfigPageTest extends HtmlTest {
 
     @Test
     void allConfigPageReturns200() {
-        Response response = page.navigate(baseUrl + "/guides/all-config");
-        assertNotNull(response, "No response for /guides/all-config");
+        Response response = navigate("/guides/all-config");
         assertEquals(200, response.status(),
                 "Expected 200 for /guides/all-config but got " + response.status());
     }
 
     @Test
     void allConfigPageHasSubstantialConfigTableContent() {
-        page.navigate(baseUrl + "/guides/all-config");
+        HtmlPage page = visit("/guides/all-config");
 
-        Locator tables = page.locator("table.configuration-reference");
+        Matches tables = page.locator("table.configuration-reference");
         assertTrue(tables.count() > 0,
                 "Expected at least one configuration-reference table on /guides/all-config. "
                         + "The include of quarkus-all-config.adoc may not have resolved "

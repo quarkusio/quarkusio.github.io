@@ -1,7 +1,8 @@
 package io.quarkusio;
 
 import io.quarkus.test.junit.QuarkusTest;
-import com.microsoft.playwright.Locator;
+import io.quarkusio.htmltest.Matches;
+import io.quarkusio.htmltest.HtmlPage;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -10,7 +11,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
-public class GuideTocTest extends BrowserTest {
+public class GuideTocTest extends HtmlTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -20,16 +21,16 @@ public class GuideTocTest extends BrowserTest {
             "/version/main/guides/getting-started"
     })
     void guideHasTocWithMultipleEntries(String path) {
-        page.navigate(baseUrl + path);
-        Locator tocItems = page.locator("nav.roq-toc li");
+        HtmlPage page = visit(path);
+        Matches tocItems = page.locator("nav.roq-toc li");
         assertTrue(tocItems.count() >= 3,
                 path + ": Expected at least 3 TOC entries but found " + tocItems.count());
     }
 
     @Test
     void tocLinksPointToAnchorsOnPage() {
-        page.navigate(baseUrl + "/guides/getting-started");
-        Locator tocLinks = page.locator("nav.roq-toc a[href^='#']");
+        HtmlPage page = visit("/guides/getting-started");
+        Matches tocLinks = page.locator("nav.roq-toc a[href^='#']");
         assertTrue(tocLinks.count() > 0, "Expected TOC links with anchor hrefs");
 
         for (int i = 0; i < Math.min(tocLinks.count(), 10); i++) {
@@ -43,16 +44,16 @@ public class GuideTocTest extends BrowserTest {
 
     @Test
     void tocHasNestedStructure() {
-        page.navigate(baseUrl + "/guides/cdi");
-        Locator nestedLists = page.locator("nav.roq-toc ul ul");
+        HtmlPage page = visit("/guides/cdi");
+        Matches nestedLists = page.locator("nav.roq-toc ul ul");
         assertTrue(nestedLists.count() > 0,
                 "Expected nested <ul> elements in the TOC for a guide with sub-sections");
     }
 
     @Test
     void tocIsInsideStickyWrapper() {
-        page.navigate(baseUrl + "/guides/getting-started");
-        Locator toc = page.locator(".toc nav.roq-toc");
+        HtmlPage page = visit("/guides/getting-started");
+        Matches toc = page.locator(".toc nav.roq-toc");
         assertTrue(toc.count() > 0,
                 "TOC nav should be inside the .toc wrapper div");
     }
@@ -72,7 +73,7 @@ public class GuideTocTest extends BrowserTest {
             "/version/main/guides/logging, 4"                    // the versioned copy resolves levels too
     })
     void tocDepthFollowsAsciidocTocLevels(String path, int expectedMaxLevel) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         assertTrue(page.locator("nav.roq-toc li[data-level='" + expectedMaxLevel + "']").count() > 0,
                 path + ": expected TOC entries at data-level " + expectedMaxLevel);
         assertEquals(0, page.locator("nav.roq-toc li[data-level='" + (expectedMaxLevel + 1) + "']").count(),
@@ -91,7 +92,7 @@ public class GuideTocTest extends BrowserTest {
             "/guides/security-oidc-code-flow-authentication, false"  // neither
     })
     void tocEntriesAreNumberedOnlyWhenTheGuideAsksForIt(String path, boolean numbered) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         String firstEntry = page.locator("nav.roq-toc > ul > li > a").first().textContent().trim();
         assertEquals(numbered, firstEntry.matches("^\\d+\\. .*"),
                 path + ": first TOC entry was '" + firstEntry + "'");
