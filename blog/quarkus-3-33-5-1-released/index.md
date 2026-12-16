@@ -40,7 +40,7 @@ Apart from that, it should be a safe upgrade for anyone already using 3.33.
 
 ## Other streams
 
-Quarkus 4.0 is also affected by these issues. An emergency release for 4.0 is coming shortly and will be announced separately.
+Quarkus 4.0 is also affected by these issues. They are fixed in [Quarkus 4.0.2.1](/blog/quarkus-4-0-2-1-released/).
 
 ## Update
 
