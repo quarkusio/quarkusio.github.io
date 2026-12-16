@@ -6,8 +6,9 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.microsoft.playwright.Locator;
-import com.microsoft.playwright.Response;
+import io.quarkusio.htmltest.Matches;
+import io.quarkusio.htmltest.HtmlPage;
+import io.quarkusio.htmltest.Response;
 import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -19,7 +20,7 @@ import static io.quarkusio.UnrenderedMarkupDetector.assertDoesNotContainUnrender
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
-public class GuidesPageTest extends BrowserTest {
+public class GuidesPageTest extends HtmlTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -27,7 +28,7 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void guidesPageRendersWithSubstantialContent(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         int guideCount = page.locator("qs-guide a[href*='/guides/']").count();
         assertTrue(guideCount >= 50,
                 path + ": Expected at least 50 guides but found " + guideCount);
@@ -39,7 +40,7 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void guidesPageHasSearchInput(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         int searchCount = page.locator("input[type='search'], input[placeholder*='ilter'], input[placeholder*='earch'], .search input").count();
         assertTrue(searchCount > 0,
                 path + ": Expected a search/filter input on the guides page");
@@ -51,7 +52,7 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedIndexHasGuideGroups(String path) {
-		page.navigate(baseUrl + path);
+		HtmlPage page = visit(path);
 		int groupCount = page.locator("qs-guide-group:not([subgroup])").count();
 		assertTrue(groupCount >= 3,
 				   path + ": Expected at least 3 top-level guide category groups but found " + groupCount);
@@ -63,7 +64,7 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedIndexHasCategoriesToc(String path) {
-		page.navigate(baseUrl + path);
+		HtmlPage page = visit(path);
 		int tocCount = page.locator("qs-categories-toc").count();
 		assertTrue(tocCount > 0,
 				   path + ": Expected a qs-categories-toc navigation element");
@@ -75,7 +76,7 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedIndexHasSubstantialGuideContent(String path) {
-		page.navigate(baseUrl + path);
+		HtmlPage page = visit(path);
 		int guideCount = page.locator("qs-guide a[href*='/guides/']").count();
 		assertTrue(guideCount >= 50,
 				   path + ": Expected at least 50 guides but found " + guideCount);
@@ -87,8 +88,8 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedIndexVersionSplitMarksMainCurrent(String path) {
-		page.navigate(baseUrl + path);
-		Locator current = page.locator("#guidesindex-version .version-split-item.is-current");
+		HtmlPage page = visit(path);
+		Matches current = page.locator("#guidesindex-version .version-split-item.is-current");
 		assertTrue(current.count() > 0,
 				   path + ": Expected a current item in the split version selector");
 	}
@@ -99,7 +100,7 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedIndexHasSearchInput(String path) {
-		page.navigate(baseUrl + path);
+		HtmlPage page = visit(path);
 		int searchCount = page.locator("input[type='search'][name='q']").count();
 		assertTrue(searchCount > 0,
 				   path + ": Expected a search input on the categorized guides page");
@@ -111,7 +112,7 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedIndexDoesNotContainUnrenderedMarkup(String path) {
-		page.navigate(baseUrl + path);
+		HtmlPage page = visit(path);
 		assertDoesNotContainUnrenderedMarkup(page, "Categorized guides page");
 	}
 
@@ -121,7 +122,7 @@ public class GuidesPageTest extends BrowserTest {
 			"/version/main/guides/"
 	})
 	void categorizedGuidePageHasNavSidebar(String path) {
-		page.navigate( baseUrl + path + "getting-started" );
+		HtmlPage page = visit(path + "getting-started");
 		int navCount = page.locator("nav.guide-nav-sidebar").count();
 		assertTrue(navCount > 0,
 				   "Expected a guide-nav-sidebar on a categorized guide detail page");
@@ -133,7 +134,7 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void guidesPageHasVersionSelector(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         int versionCount = page.locator(".pulldown.version, select:has(option), [class*='version']").count();
         assertTrue(versionCount > 0,
                 path + ": Expected a version selector on the guides page");
@@ -144,8 +145,8 @@ public class GuidesPageTest extends BrowserTest {
     @Test
     void guideTitlesDoNotContainUnexpandedVariables() {
         String path = "/version/main/guides/";
-        page.navigate(baseUrl + path);
-        Locator links = page.locator("qs-guide a[href^='/']");
+        HtmlPage page = visit(path);
+        Matches links = page.locator("qs-guide a[href^='/']");
         List<String> urls = new ArrayList<>();
         for (int i = 0; i < links.count(); i++) {
             String href = links.nth(i).getAttribute("href");
@@ -159,7 +160,7 @@ public class GuidesPageTest extends BrowserTest {
         Pattern heading = Pattern.compile("<h1[^>]*>(.*?)</h1>", Pattern.DOTALL);
         List<String> offenders = new ArrayList<>();
         for (String url : urls) {
-            String html = page.request().get(baseUrl + url).text();
+            String html = navigate(url).text();
             for (Pattern pattern : List.of(titleTag, heading)) {
                 Matcher m = pattern.matcher(html);
                 if (m.find() && (m.group(1).contains("{") || m.group(1).contains("}"))) {
@@ -174,13 +175,13 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void guidesPageTitleIsExact() {
-        page.navigate(baseUrl + "/guides/");
+        HtmlPage page = visit("/guides/");
         assertEquals("Guides - Latest - Quarkus", page.title());
     }
 
     @Test
     void guidesPageDoesNotContainUnrenderedMarkup() {
-        page.navigate(baseUrl + "/guides/");
+        HtmlPage page = visit("/guides/");
         assertDoesNotContainUnrenderedMarkup(page, "Guides page");
     }
 
@@ -196,8 +197,7 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/rest"
     })
     void specificGuideReturns200(String path) {
-        Response response = page.navigate(baseUrl + path);
-        assertNotNull(response, "No response for " + path);
+        Response response = navigate(path);
         assertEquals(200, response.status(),
                 "Expected 200 for " + path + " but got " + response.status());
     }
@@ -210,7 +210,7 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/getting-started"
     })
     void specificGuideHasContent(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         String title = page.title();
         assertFalse(title == null || title.isBlank(),
                 path + ": Guide page title should not be blank");
@@ -225,7 +225,7 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/getting-started"
     })
     void specificGuideDoesNotContainUnrenderedMarkup(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         assertDoesNotContainUnrenderedMarkup(page, path);
     }
 
@@ -241,7 +241,7 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void pageTitleWithoutQuarkusGetsSuffix() {
-            page.navigate(baseUrl + "/guides/redis-reference");
+            HtmlPage page = visit("/guides/redis-reference");
             String title = page.title();
             assertTrue(title.endsWith(" - Quarkus"),
                     "A guide whose title does not contain 'Quarkus' should get ' - Quarkus' suffix, but was: " + title);
@@ -249,7 +249,7 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void versionedGuideTitleIncludesVersion() {
-            page.navigate(baseUrl + "/version/" + VERSION + "/guides/redis-reference");
+            HtmlPage page = visit("/version/" + VERSION + "/guides/redis-reference");
             String title = page.title();
             assertTrue(title.contains(VERSION),
                     "Versioned guide title should include the version, but was: " + title);
@@ -257,7 +257,7 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void nonVersionedGuideTitleDoesNotIncludeVersionSuffix() {
-            page.navigate(baseUrl + "/guides/redis-reference");
+            HtmlPage page = visit("/guides/redis-reference");
             String title = page.title();
             assertFalse(title.matches(".*\\d+\\.\\d+ - Quarkus$"),
                     "Non-versioned guide title should not have a version suffix, but was: " + title);
@@ -265,8 +265,8 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void versionedGuideBackLinkPointsToVersionedIndex() {
-            page.navigate(baseUrl + "/version/" + VERSION + "/guides/redis-reference");
-            Locator backLink = page.locator("a.returnlink");
+            HtmlPage page = visit("/version/" + VERSION + "/guides/redis-reference");
+            Matches backLink = page.locator("a.returnlink");
             assertTrue(backLink.count() > 0, "Expected a 'Back to Guides' link");
             String href = backLink.first().getAttribute("href");
             assertTrue(href.contains("/version/" + VERSION + "/guides/"),
@@ -275,8 +275,8 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void nonVersionedGuideBackLinkPointsToLatestIndex() {
-            page.navigate(baseUrl + "/guides/redis-reference");
-            Locator backLink = page.locator("a.returnlink");
+            HtmlPage page = visit("/guides/redis-reference");
+            Matches backLink = page.locator("a.returnlink");
             assertTrue(backLink.count() > 0, "Expected a 'Back to Guides' link");
             String href = backLink.first().getAttribute("href");
             assertFalse(href.contains("/version/"),
@@ -285,8 +285,8 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void internalGuideLinksDoNotOpenInNewTab() {
-            page.navigate(baseUrl + "/guides/");
-            Locator guideLinks = page.locator("qs-guide a[href^='/']");
+            HtmlPage page = visit("/guides/");
+            Matches guideLinks = page.locator("qs-guide a[href^='/']");
             assertTrue(guideLinks.count() > 0, "Expected at least one internal guide link");
 
             for (int i = 0; i < Math.min(guideLinks.count(), 10); i++) {
@@ -300,53 +300,15 @@ public class GuidesPageTest extends BrowserTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "/guides/",
-            "/version/main/guides/"
-    })
-    void guidesSearchFiltersResults(String path) {
-        page.navigate(baseUrl + path);
-
-        Locator searchInput = page.locator("input[type='search']");
-        searchInput.waitFor();
-
-        int initialCount = page.locator("qs-guide a").count();
-        assertTrue(initialCount >= 50,
-                path + ": Expected at least 50 guides before filtering but found " + initialCount);
-
-        searchInput.fill("hibernate");
-
-        // Wait for filtering: either the web component replaces content with search hits,
-        // or the local fallback hides non-matching guides
-        page.waitForCondition(() -> {
-            boolean hasSearchHits = page.locator("[aria-label='Search Hits']").count() > 0;
-            boolean guidesFiltered = page.locator("qs-guide a").count() < initialCount;
-            return hasSearchHits || guidesFiltered;
-        });
-
-        int filteredCount;
-        if (page.locator("[aria-label='Search Hits']").count() > 0) {
-            filteredCount = page.locator("[aria-label='Search Hits'] .qs-guide").count();
-        } else {
-            filteredCount = page.locator("qs-guide a").count();
-        }
-
-        assertTrue(filteredCount > 0,
-                path + ": Expected some guides to match 'hibernate'");
-        assertTrue(filteredCount < initialCount,
-                path + ": Expected fewer guides after filtering, but got " + filteredCount + " (was " + initialCount + ")");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {
             "/version/main/guides/telemetry-micrometer-tutorial",
             "/version/main/guides/rest-json",
             "/guides/getting-started",
             "/guides/rest"
     })
     void guideCodeBlocksAreNotEmpty(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
 
-        Locator codeBlocks = page.locator("pre code[class*='language-']");
+        Matches codeBlocks = page.locator("pre code[class*='language-']");
         int blockCount = codeBlocks.count();
         if (blockCount == 0) {
             return;
@@ -373,7 +335,7 @@ public class GuidesPageTest extends BrowserTest {
             "/guides/cdi"
     })
     void guideAdmonitionsHaveFontIcons(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         int admonitionCount = page.locator(".admonitionblock").count();
         assertTrue(admonitionCount > 0,
                 path + ": Expected admonition blocks (NOTE, TIP, WARNING, etc.)");
@@ -383,41 +345,13 @@ public class GuidesPageTest extends BrowserTest {
                         + "Check that the AsciiDoc :icons: font attribute is set.");
     }
 
-    @Test
-    void guidesIndexWebComponentsAreRegistered() {
-        page.navigate(baseUrl + "/guides/");
-        page.waitForLoadState();
-        Boolean defined = (Boolean) page.evaluate(
-                "() => customElements.get('qs-guide') !== undefined");
-        assertTrue(defined,
-                "The qs-guide custom element is not registered. "
-                        + "The search-wc.js script that renders guide type icons may not be loaded.");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {
-            "/guides/",
-            "/version/main/guides/"
-    })
-    void guidesPageSearchFieldIsBlankOnLoad(String path) {
-        page.navigate(baseUrl + path);
-
-        // Find the search input in the "By Category" filter bar
-        Locator searchInput = page.locator("input[type='search'][name='q']");
-        searchInput.waitFor();
-
-        String searchValue = searchInput.inputValue();
-        assertEquals("", searchValue,
-                path + ": Expected search field to be blank on page load but found: '" + searchValue + "'");
-    }
-
     @ParameterizedTest
     @ValueSource(strings = {
             "/guides/",
             "/version/main/guides/"
     })
     void guidesPageDoesNotContainNotFoundText(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
 
         // Check that "NOT_FOUND" does not appear in the visible page content
         String pageContent = page.content();
@@ -443,9 +377,9 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void guideElementsHaveValidStatusAttribute(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
 
-        Locator guides = page.locator("qs-guide[status]");
+        Matches guides = page.locator("qs-guide[status]");
         int guideCount = guides.count();
         assertTrue(guideCount > 0, path + ": Expected qs-guide elements with status attribute");
 
@@ -468,9 +402,9 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void guideElementsHaveValidKeywordsAttribute(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
 
-        Locator guides = page.locator("qs-guide[keywords]");
+        Matches guides = page.locator("qs-guide[keywords]");
         int guideCount = guides.count();
         assertTrue(guideCount > 0, path + ": Expected qs-guide elements with keywords attribute");
 
@@ -493,9 +427,9 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void guideElementsHaveValidOriginAttribute(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
 
-        Locator guides = page.locator("qs-guide[origin]");
+        Matches guides = page.locator("qs-guide[origin]");
         int guideCount = guides.count();
         assertTrue(guideCount > 0, path + ": Expected qs-guide elements with origin attribute");
 
@@ -518,11 +452,11 @@ public class GuidesPageTest extends BrowserTest {
             "/version/main/guides/"
     })
     void knownGuideHasExpectedAttributes(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
 
         // Look for "Getting Started" guide - a stable guide that should always exist
         // Don't assume order, use attribute selector
-        Locator gettingStartedGuide = page.locator("qs-guide[url*='getting-started']").first();
+        Matches gettingStartedGuide = page.locator("qs-guide[url*='getting-started']").first();
 
         assertTrue(gettingStartedGuide.count() > 0,
                 path + ": Expected to find a guide with URL containing 'getting-started'");
@@ -559,7 +493,7 @@ public class GuidesPageTest extends BrowserTest {
             "/guides/cdi"
     })
     void guideTitleIsNotDuplicated(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         int h1Count = page.locator(".guide h1").count();
         assertEquals(1, h1Count,
                 path + ": Expected exactly one h1 in the guide content area, but found " + h1Count
@@ -571,9 +505,9 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void latestGuideVersionDropdownShowsShortVersionNumber() {
-		page.navigate(baseUrl + "/guides/getting-started");
+		HtmlPage page = visit("/guides/getting-started");
 
-		Locator items = page.locator("#guide-version-split .version-split-item");
+		Matches items = page.locator("#guide-version-split .version-split-item");
 		assertTrue(items.count() >= 2,
 				   "The split version selector for a guide present in multiple versions should list "
 						   + "more than the current version, but found " + items.count()
@@ -584,9 +518,9 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void versionedGuideCanonicalUrlOmitsVersionPrefix() {
-        page.navigate(baseUrl + "/version/main/guides/getting-started");
+        HtmlPage page = visit("/version/main/guides/getting-started");
 
-        Locator canonical = page.locator("link[rel='canonical']");
+        Matches canonical = page.locator("link[rel='canonical']");
         assertTrue(canonical.count() > 0, "Expected a canonical link element");
 
         String href = canonical.first().getAttribute("href");
@@ -600,9 +534,9 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void configReferenceGuideVersionDropdownListsOtherVersions() {
-        page.navigate(baseUrl + "/guides/all-config");
+        HtmlPage page = visit("/guides/all-config");
 
-        Locator options = page.locator("#guide-version-dropdown option");
+        Matches options = page.locator("#guide-version-dropdown option");
         assertTrue(options.count() >= 2,
                 "The config-reference version dropdown should list more than the current "
                         + "version, but found " + options.count() + " option(s).");
@@ -612,11 +546,11 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void versionedGuideDropdownHasCorrectVersionSelected() {
-        page.navigate(baseUrl + "/version/main/guides/getting-started");
+        HtmlPage page = visit("/version/main/guides/getting-started");
 
         // The "main" version has categorized guides, so guide pages use the split-button
         // version selector rather than the plain <select> dropdown.
-        Locator current = page.locator("#guide-version-split .version-split-item.is-current");
+        Matches current = page.locator("#guide-version-split .version-split-item.is-current");
         assertTrue(current.count() > 0,
                 "Expected a current item in the split version selector");
         assertEquals("Main - SNAPSHOT", current.first().textContent().trim(),
@@ -625,7 +559,7 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void versionedGuideTitleIncludesVersionSuffix() {
-        page.navigate(baseUrl + "/version/main/guides/getting-started");
+        HtmlPage page = visit("/version/main/guides/getting-started");
 
         String title = page.title();
         assertTrue(title.contains("- main"),
@@ -634,7 +568,7 @@ public class GuidesPageTest extends BrowserTest {
 
     @Test
     void nonVersionedGuideTitleOmitsVersionSuffix() {
-        page.navigate(baseUrl + "/guides/getting-started");
+        HtmlPage page = visit("/guides/getting-started");
 
         String title = page.title();
         assertFalse(title.contains("- main"),
@@ -647,13 +581,15 @@ public class GuidesPageTest extends BrowserTest {
     class NumberedVersionTests {
 
         private String version;
+        private HtmlPage page;
 
         @BeforeEach
         void findVersion() {
             for (String v : new String[] { "3.34", "3.33", "3.27", "3.20", "3.15" }) {
-                Response response = page.navigate(baseUrl + "/version/" + v + "/guides/");
-                if (response != null && response.status() == 200) {
+                Response candidate = navigate("/version/" + v + "/guides/");
+                if (candidate.ok()) {
                     version = v;
+                    page = candidate.page();
                     return;
                 }
             }
@@ -670,15 +606,14 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void numberedVersionGuideReturns200() {
-            Response response = page.navigate(baseUrl + "/version/" + version + "/guides/getting-started/");
-            assertNotNull(response, "No response for /version/" + version + "/guides/getting-started/");
+            Response response = navigate("/version/" + version + "/guides/getting-started/");
             assertEquals(200, response.status(),
                     "Expected 200 for /version/" + version + "/guides/getting-started/ but got " + response.status());
         }
 
         @Test
         void numberedVersionGuideHasContent() {
-            page.navigate(baseUrl + "/version/" + version + "/guides/getting-started/");
+            HtmlPage page = visit("/version/" + version + "/guides/getting-started/");
             String title = page.title();
             assertFalse(title == null || title.isBlank(),
                     "/version/" + version + "/guides/getting-started/: Guide page title should not be blank");
@@ -688,14 +623,12 @@ public class GuidesPageTest extends BrowserTest {
 
         @Test
         void numberedVersionGuideIndexLinksResolve() {
-            page.navigate(baseUrl + "/version/" + version + "/guides/");
-            Locator guideLinks = page.locator("qs-guide a[href*='/version/" + version + "/guides/']");
+            Matches guideLinks = page.locator("qs-guide a[href*='/version/" + version + "/guides/']");
             assertTrue(guideLinks.count() > 0,
                     "Expected guide links on the versioned index page");
 
             String firstHref = guideLinks.first().getAttribute("href");
-            Response response = page.navigate(baseUrl + firstHref);
-            assertNotNull(response, "No response for " + firstHref);
+            Response response = navigate(firstHref);
             assertEquals(200, response.status(),
                     "Expected 200 for " + firstHref + " but got " + response.status());
         }

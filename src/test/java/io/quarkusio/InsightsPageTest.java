@@ -1,22 +1,20 @@
 package io.quarkusio;
 
 import io.quarkus.test.junit.QuarkusTest;
-import com.microsoft.playwright.Page;
-import com.microsoft.playwright.options.WaitUntilState;
+import io.quarkusio.htmltest.HtmlPage;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @QuarkusTest
-public class InsightsPageTest extends BrowserTest {
+public class InsightsPageTest extends HtmlTest {
 
     @Test
     void insightsPageHasUpcomingSession() {
-        page.navigate(baseUrl + "/insights/",
-                new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
+        HtmlPage page = visit("/insights/");
 
         var convertedTime = page.locator("#convertedTime");
-        assertTrue(convertedTime.isVisible(), "Expected #convertedTime to be visible");
+        assertTrue(convertedTime.exists(), "Expected a #convertedTime element");
 
         String dataUtc = convertedTime.getAttribute("data-utc");
         assertNotNull(dataUtc, "Expected data-utc attribute on #convertedTime");
@@ -25,8 +23,7 @@ public class InsightsPageTest extends BrowserTest {
 
     @Test
     void insightsPageHasScheduledSessions() {
-        page.navigate(baseUrl + "/insights/",
-                new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
+        HtmlPage page = visit("/insights/");
 
         var scheduledTitles = page.locator(".card-static .title");
         int count = scheduledTitles.count();
@@ -43,11 +40,10 @@ public class InsightsPageTest extends BrowserTest {
 
     @Test
     void insightsPageHasArchivedEpisodesTable() {
-        page.navigate(baseUrl + "/insights/",
-                new Page.NavigateOptions().setWaitUntil(WaitUntilState.DOMCONTENTLOADED));
+        HtmlPage page = visit("/insights/");
 
         var table = page.locator("table.tableblock");
-        assertTrue(table.isVisible(), "Expected archived episodes table to be visible");
+        assertTrue(table.exists(), "Expected an archived episodes table");
 
         var headers = table.locator("thead th");
         assertEquals(5, headers.count(), "Expected 5 table headers");

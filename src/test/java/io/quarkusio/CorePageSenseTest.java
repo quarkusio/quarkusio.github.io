@@ -1,7 +1,8 @@
 package io.quarkusio;
 
 import io.quarkus.test.junit.QuarkusTest;
-import com.microsoft.playwright.Response;
+import io.quarkusio.htmltest.HtmlPage;
+import io.quarkusio.htmltest.Response;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -15,7 +16,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * writes are checked by {@link SmokePageTest}.
  */
 @QuarkusTest
-public class CorePageSenseTest extends BrowserTest {
+public class CorePageSenseTest extends HtmlTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
@@ -34,8 +35,7 @@ public class CorePageSenseTest extends BrowserTest {
             "/security/"
     })
     void criticalPageReturns200(String path) {
-        Response response = page.navigate(baseUrl + path);
-        assertNotNull(response, "No response for " + path);
+        Response response = navigate(path);
         assertEquals(200, response.status(),
                 "Expected 200 for " + path + " but got " + response.status());
     }
@@ -50,7 +50,7 @@ public class CorePageSenseTest extends BrowserTest {
             "/support/"
     })
     void criticalPageHasValidTitle(String path) {
-        page.navigate(baseUrl + path);
+        HtmlPage page = visit(path);
         String title = page.title();
         assertFalse(title == null || title.isBlank(),
                 "Page title should not be null or empty for " + path);
@@ -67,13 +67,13 @@ public class CorePageSenseTest extends BrowserTest {
 
     @Test
     void homepageDoesNotContainUnrenderedMarkup() {
-        page.navigate(baseUrl + "/");
+        HtmlPage page = visit("/");
         assertDoesNotContainUnrenderedMarkup(page, "Homepage");
     }
 
     @Test
     void homepageDoesNotContainRawHtmlTags() {
-        page.navigate(baseUrl + "/");
+        HtmlPage page = visit("/");
         assertDoesNotContainRawHtml(page, "Homepage");
     }
 }

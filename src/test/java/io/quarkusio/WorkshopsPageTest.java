@@ -3,7 +3,8 @@ package io.quarkusio;
 import io.quarkus.test.junit.QuarkusTest;
 import java.util.List;
 
-import com.microsoft.playwright.Locator;
+import io.quarkusio.htmltest.Matches;
+import io.quarkusio.htmltest.HtmlPage;
 import org.junit.jupiter.api.Test;
 
 import static io.quarkusio.UnrenderedMarkupDetector.assertDoesNotContainRawHtml;
@@ -13,13 +14,13 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @QuarkusTest
-public class WorkshopsPageTest extends BrowserTest {
+public class WorkshopsPageTest extends HtmlTest {
 
     public static final String WORKSHOPS_PATH = "/workshops/";
 
     @Test
     void workingGroupsPageListsAGoodNumber() {
-        page.navigate(baseUrl + WORKSHOPS_PATH);
+        HtmlPage page = visit(WORKSHOPS_PATH);
         int count = page.locator(".card .card-title").count();
         assertTrue(count >= 2,
                 "Expected several workshops but found " + count);
@@ -27,20 +28,20 @@ public class WorkshopsPageTest extends BrowserTest {
 
     @Test
     void workingGroupsPageDoesNotContainUnrenderedMarkup() {
-        page.navigate(baseUrl + WORKSHOPS_PATH);
+        HtmlPage page = visit(WORKSHOPS_PATH);
         assertDoesNotContainUnrenderedMarkup(page, "Workshops page");
     }
 
     @Test
     void workingGroupsPageDoesNotContainRawHtmlTags() {
-        page.navigate(baseUrl + WORKSHOPS_PATH);
+        HtmlPage page = visit(WORKSHOPS_PATH);
         assertDoesNotContainRawHtml(page, "Workshops page");
     }
 
     @Test
     void workingGroupsCardsDoNotContainUnresolvedPlaceholders() {
-        page.navigate(baseUrl + WORKSHOPS_PATH);
-        Locator cards = page.locator(".card");
+        HtmlPage page = visit(WORKSHOPS_PATH);
+        Matches cards = page.locator(".card");
         int count = cards.count();
         assertTrue(count >= 1, "Expected at least 1 card");
         for (int i = 0; i < count; i++) {
@@ -53,8 +54,8 @@ public class WorkshopsPageTest extends BrowserTest {
 
     @Test
     void workingGroupsCardsHaveDistinctTitles() {
-        page.navigate(baseUrl + WORKSHOPS_PATH);
-        Locator titles = page.locator(".card .card-title");
+        HtmlPage page = visit(WORKSHOPS_PATH);
+        Matches titles = page.locator(".card .card-title");
         int count = titles.count();
         assertTrue(count >= 2, "Expected several card titles");
         long distinctCount = java.util.stream.IntStream.range(0, count)
