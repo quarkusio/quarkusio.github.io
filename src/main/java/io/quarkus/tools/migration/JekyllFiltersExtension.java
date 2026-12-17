@@ -625,18 +625,6 @@ public class JekyllFiltersExtension {
     }
 
     /**
-     * Jekyll's "markdownify" filter: convert Markdown text to HTML.
-     * Returns a RawString to bypass Qute's auto-escaping.
-     * Usage in Qute: {=myString.markdownify}
-     */
-    static RawString markdownify(String str) {
-        if (str == null || str.isEmpty()) {
-            return new RawString("");
-        }
-        return new RawString(str);
-    }
-
-    /**
      * Output a string without HTML escaping.
      * Qute auto-escapes HTML in .html templates; this bypasses that for trusted content.
      * Usage in Qute: {=myString.raw}
