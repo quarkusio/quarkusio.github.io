@@ -2246,7 +2246,13 @@
 <li data-level="1"><a href="#injection-into-tests">6. Injection into tests</a></li>
 <li data-level="1"><a href="#applying-interceptors-to-tests">7. Applying Interceptors to Tests</a></li>
 <li data-level="1"><a href="#tests-and-transactions">8. Tests and Transactions</a></li>
-<li data-level="1"><a href="#enrichment-via-quarkustestcallback">9. Enrichment via QuarkusTest*Callback</a></li>
+<li data-level="1"><a href="#enrichment-via-quarkustestcallback">9. Enrichment via QuarkusTest*Callback</a>
+<ul>
+<li data-level="2"><a href="#execution-order">9.1. Execution order</a></li>
+<li data-level="2"><a href="#differences-from-junit-extension-callbacks">9.2. Differences from JUnit extension callbacks</a></li>
+<li data-level="2"><a href="#callbacks-and-quarkusintegrationtest">9.3. Callbacks and @QuarkusIntegrationTest</a></li>
+</ul>
+</li>
 <li data-level="1"><a href="#testing_different_profiles">10. Testing Different Profiles</a>
 <ul>
 <li data-level="2"><a href="#writing-a-profile">10.1. Writing a Profile</a></li>
@@ -2904,22 +2910,25 @@ transaction, but roll it back once the test method is complete to revert any dat
 <div class="ulist">
 <ul>
 <li>
-<p><code>io.quarkus.test.junit.callback.QuarkusTestBeforeClassCallback</code></p>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestBeforeClassCallback</code>: called once for each test class, after the application has started and before any test method of the class runs.</p>
 </li>
 <li>
-<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterConstructCallback</code></p>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterConstructCallback</code>: called after the test instance has been created.</p>
 </li>
 <li>
-<p><code>io.quarkus.test.junit.callback.QuarkusTestBeforeEachCallback</code></p>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestBeforeEachCallback</code>: called before the JUnit <code>@BeforeEach</code> methods.</p>
 </li>
 <li>
-<p><code>io.quarkus.test.junit.callback.QuarkusTestBeforeTestExecutionCallback</code></p>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestBeforeTestExecutionCallback</code>: called after the JUnit <code>@BeforeEach</code> methods and immediately before the test method.</p>
 </li>
 <li>
-<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterTestExecutionCallback</code></p>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterTestExecutionCallback</code>: called immediately after the test method and before the JUnit <code>@AfterEach</code> methods.</p>
 </li>
 <li>
-<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterEachCallback</code></p>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterEachCallback</code>: called after the JUnit <code>@AfterEach</code> methods.</p>
+</li>
+<li>
+<p><code>io.quarkus.test.junit.callback.QuarkusTestAfterAllCallback</code>: called once for each test class, after all its test methods have run.</p>
 </li>
 </ul>
 </div>
@@ -2967,6 +2976,108 @@ It is possible to read annotations from the test class or method to control what
 </td>
 </tr>
 </table>
+</div>
+<div class="sect2">
+<h3 id="execution-order"><a class="anchor" href="#execution-order"></a>9.1. Execution order</h3>
+<div class="paragraph">
+<p>The callbacks are invoked around the corresponding JUnit lifecycle methods.
+With the default <code>@TestInstance(Lifecycle.PER_METHOD)</code> lifecycle, the order for a test class is:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><code>QuarkusTestBeforeClassCallback</code></p>
+</li>
+<li>
+<p><code>@BeforeAll</code> methods</p>
+</li>
+<li>
+<p>For each test method:</p>
+<div class="olist loweralpha">
+<ol class="loweralpha" type="a">
+<li>
+<p><code>QuarkusTestAfterConstructCallback</code></p>
+</li>
+<li>
+<p><code>QuarkusTestBeforeEachCallback</code></p>
+</li>
+<li>
+<p><code>@BeforeEach</code> methods</p>
+</li>
+<li>
+<p><code>QuarkusTestBeforeTestExecutionCallback</code></p>
+</li>
+<li>
+<p>the test method</p>
+</li>
+<li>
+<p><code>QuarkusTestAfterTestExecutionCallback</code></p>
+</li>
+<li>
+<p><code>@AfterEach</code> methods</p>
+</li>
+<li>
+<p><code>QuarkusTestAfterEachCallback</code></p>
+</li>
+</ol>
+</div>
+</li>
+<li>
+<p><code>@AfterAll</code> methods</p>
+</li>
+<li>
+<p><code>QuarkusTestAfterAllCallback</code></p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>With <code>@TestInstance(Lifecycle.PER_CLASS)</code>, the test instance is created only once, before the class-level callbacks.
+<code>QuarkusTestAfterConstructCallback</code> is therefore invoked once, before <code>QuarkusTestBeforeClassCallback</code>, and the rest of the order is unchanged.</p>
+</div>
+<div class="paragraph">
+<p>For <code>@Nested</code> test classes, the class-level callbacks are invoked for each class, and <code>QuarkusTestAfterAllCallback</code> of the nested class is invoked before the one of its enclosing class.
+<code>QuarkusTestContext#getOuterInstances()</code> returns the instances of the enclosing classes.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="differences-from-junit-extension-callbacks"><a class="anchor" href="#differences-from-junit-extension-callbacks"></a>9.2. Differences from JUnit extension callbacks</h3>
+<div class="paragraph">
+<p>The Quarkus callbacks are similar in purpose to the JUnit <code>BeforeAllCallback</code>, <code>BeforeEachCallback</code> and the other extension callbacks, and they are not a replacement for them.
+Use the JUnit extension callbacks when you only need to enrich a few test classes, for example with <code>@ExtendWith</code>.
+Use the Quarkus callbacks when you want to enrich all <code>@QuarkusTest</code> classes without changing them, or when you need access to the Quarkus-specific test context.</p>
+</div>
+<div class="paragraph">
+<p>Be aware that:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>a Quarkus callback is registered with the <code>ServiceLoader</code> and applies to all <code>@QuarkusTest</code> classes on the test classpath;</p>
+</li>
+<li>
+<p>in <code>@QuarkusTest</code>, the callbacks are loaded by the Quarkus application class loader, so they can use the application classes, as the tests do.</p>
+</li>
+</ul>
+</div>
+</div>
+<div class="sect2">
+<h3 id="callbacks-and-quarkusintegrationtest"><a class="anchor" href="#callbacks-and-quarkusintegrationtest"></a>9.3. Callbacks and <code>@QuarkusIntegrationTest</code></h3>
+<div class="paragraph">
+<p>When <code>quarkus.test.enable-callbacks-for-integration-tests</code> is <code>true</code>, the callbacks are invoked in <code>@QuarkusIntegrationTest</code> tests in the same order as in <code>@QuarkusTest</code>, with the following differences:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><code>QuarkusTestAfterConstructCallback</code> is never invoked.</p>
+</li>
+<li>
+<p><code>QuarkusTestAfterAllCallback</code> receives a context without a test method, and with no test instance when the lifecycle is <code>PER_METHOD</code>.</p>
+</li>
+<li>
+<p>The tested application runs in a separate process, so the callbacks run in the JVM of the test and not in the application.</p>
+</li>
+</ul>
+</div>
 </div>
 </div>
 </div>
