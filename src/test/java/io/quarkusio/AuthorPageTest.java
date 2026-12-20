@@ -40,7 +40,7 @@ public class AuthorPageTest extends BrowserTest {
         page.waitForURL("**/author/**");
         int postCount = page.locator(".blog-list-item").count();
         assertTrue(postCount >= 1,
-                "Expected at least 1 post on author page but found " + postCount);
+                "Expected at least 1 post on author page but found " + postCount + " for author " + page.locator(".byline").first().textContent().trim());
     }
 
     @Test

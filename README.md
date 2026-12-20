@@ -65,7 +65,10 @@ To write a blog:
   - `emailhash` you can get by running `echo -n your@email.org | md5sum` on Linux or `echo -n your@email.org | md5` on macOS using an email you have registered from the [Gravatar service](https://gravatar.com),
 
 - create a blog entry under [content/posts](https://github.com/quarkusio/quarkusio.github.io/tree/main/content/posts)
-  - the file name is `yyyy-mm-dd-slug.adoc` (the publication date of the blog).
+  - the file name is `yyyy/yyyy-mm-dd-slug.adoc` (the publication date of the blog).
+  - if your post has images, make it a folder instead: `yyyy/yyyy-mm-dd-slug/index.adoc`, with the images next to `index.adoc`.
+    Reference them by file name, e.g. `image::architecture.webp[Architecture diagram]` (no `:imagesdir:` needed).
+    They are published alongside the post at `/blog/slug/architecture.webp`.
 - `tags` should be used with some care as an archive page is created for each of them. Below are some basic rules to try to follow:
   - `quarkus-release` used for Quarkus release blogs
   - `announcement` used for general announcements with some impact.
@@ -75,7 +78,7 @@ To write a blog:
   - add a tech specific tag like `kafka` if your post has a significant mention/relevance to that technology.
   - tags is a space-separated list: `tags: extension grpc`
   - tags must be in lowercase
-- it's in asciidoc format, there is an example at [2019-06-05-quarkus-and-web-ui-development-mode.adoc](https://github.com/quarkusio/quarkusio.github.io/blob/main/content/posts/2019-06-05-quarkus-and-web-ui-development-mode.adoc)
+- it's in asciidoc format, there is an example at [2019-06-05-quarkus-and-web-ui-development-mode.adoc](https://github.com/quarkusio/quarkusio.github.io/blob/main/content/posts/2019/2019-06-05-quarkus-and-web-ui-development-mode.adoc), and one with images at [2020-10-27-mutiny-back-pressure](https://github.com/quarkusio/quarkusio.github.io/tree/main/content/posts/2020/2020-10-27-mutiny-back-pressure)
   - Be aware that the `date` attribute in the file name defines when the article will be published. Posts with a future date will not be visible in production until that date arrives; the pull request preview, dev mode and `./serve.sh` show them regardless of date.
 - send a pull request against the main branch and voilà
 

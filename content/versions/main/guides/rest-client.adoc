@@ -581,6 +581,34 @@ quarkus.rest-client.extensions-api.scope=jakarta.inject.Singleton
 Setting the base URL of the client is **mandatory**, however the REST Client supports per-invocation overrides of the base URL using the `@io.quarkus.rest.client.reactive.Url` annotation.
 ====
 
+[[address-references]]
+=== Calling an endpoint of the same application
+
+If the REST Client calls an endpoint of the same application, you can configure the base URL with the
+xref:http-reference.adoc#addresses[address] of the HTTP server instead of its host and port:
+
+[source,properties]
+----
+quarkus.rest-client.hello-api.url=quarkus://vertx-http/hello // <1>
+----
+<1> Having this configuration means that all requests performed using the `hello-api` client will use the host and
+port the HTTP server is bound to, followed by `/hello`, as the base URL.
+
+This also works when the HTTP server listens on a random port, for example with `quarkus.http.test-port=0`, and
+replaces URLs like `http://localhost:${quarkus.http.port}/hello`. Use `quarkus://vertx-https` for the HTTPS port.
+
+NOTE: The `quarkus.http.root-path` is not added to the base URL, so you must include it in the reference.
+
+The same reference can be used in the `baseUri` property of `@RegisterRestClient`. When creating the client
+programmatically, resolve the reference with `io.quarkus.runtime.AddressResolver`:
+
+[source,java]
+----
+HelloService helloService = QuarkusRestClientBuilder.newBuilder()
+        .baseUri(AddressResolver.resolve("quarkus://vertx-http/hello"))
+        .build(HelloService.class);
+----
+
 === Trusting all certificates and Disabling SSL hostname verification
 
 [WARNING]
@@ -1659,6 +1687,7 @@ public class MyResponseExceptionMapper implements ResponseExceptionMapper<Runtim
 ----
 
 `ResponseExceptionMapper` also defines the `getPriority` method which is used in order to determine the priority with which `ResponseExceptionMapper` implementations will be called (implementations with a lower value for `getPriority` will be invoked first).
+If a priority is given when registering the mapper, with `@RegisterProvider(value = MyResponseExceptionMapper.class, priority = ...)` or with one of the `RestClientBuilder#register` methods that take a priority, that priority is used instead of the value of `getPriority`: the mapper with the lowest priority is still invoked first.
 If `toThrowable` returns an exception, then that exception will be thrown. If `null` is returned, the next implementation of `ResponseExceptionMapper` in the chain will be called (if there is any).
 
 The class as written above, would not be automatically used by any REST Client. To make it available to every REST Client of the application, the class needs to be annotated with `@Provider` (as long as `quarkus.rest-client.provider-autodiscovery` is not set to `false`).
@@ -2115,7 +2144,12 @@ For example:
 [source,properties]
 ----
 quarkus.rest-client."org.acme.SomeClient".enable-local-proxy=true
+quarkus.rest-client."org.acme.SomeClient".url=https://api.example.com
 ----
+
+The proxy forwards to the base URI of the client: the `uri` or `url` configuration property, or else the `baseUri`
+attribute of `@RegisterRestClient`. The client sends its requests to the proxy, so a base URI set programmatically
+with `QuarkusRestClientBuilder#baseUri` is ignored, and without one of these the requests fail.
 
 The port the proxy is listening can be found in startup logs. An example entry is:
 

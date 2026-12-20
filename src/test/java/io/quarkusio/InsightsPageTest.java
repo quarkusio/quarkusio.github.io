@@ -33,9 +33,12 @@ public class InsightsPageTest extends BrowserTest {
         assertTrue(count >= 1, "Expected at least 1 scheduled session, but found " + count);
 
         String firstScheduled = scheduledTitles.first().innerText();
-        assertTrue(firstScheduled.startsWith("Episode #"),
-                "Expected first scheduled title to start with 'Episode #', but was: " + firstScheduled);
-        assertFalse(firstScheduled.contains("{item.episode}"), "Expected episode number to be interpolated");
+        // Only sessions with an episode number get the "Episode #n: " prefix; others, such as a winter break
+        // notice, are shown with just their title
+        assertFalse(firstScheduled.isBlank(), "Expected the first scheduled title to be non-empty");
+        assertFalse(firstScheduled.startsWith("Episode") && !firstScheduled.matches("(?s)Episode #\\d+: .+"),
+                "Expected an episode title to look like 'Episode #<number>: <title>', but was: " + firstScheduled);
+        assertFalse(firstScheduled.contains("{"), "Expected the title to be fully interpolated, but was: " + firstScheduled);
     }
 
     @Test
@@ -47,11 +50,12 @@ public class InsightsPageTest extends BrowserTest {
         assertTrue(table.isVisible(), "Expected archived episodes table to be visible");
 
         var headers = table.locator("thead th");
-        assertEquals(4, headers.count(), "Expected 4 table headers");
+        assertEquals(5, headers.count(), "Expected 5 table headers");
         assertEquals("Episode", headers.nth(0).innerText().trim());
         assertEquals("Title", headers.nth(1).innerText().trim());
         assertEquals("Guest(s)", headers.nth(2).innerText().trim());
         assertEquals("Streaming Date", headers.nth(3).innerText().trim());
+        assertEquals("Links", headers.nth(4).innerText().trim());
 
         var rows = table.locator("tbody tr");
         assertTrue(rows.count() >= 1, "Expected at least 1 row in archived episodes table");

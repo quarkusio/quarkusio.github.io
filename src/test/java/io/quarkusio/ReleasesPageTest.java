@@ -3,6 +3,7 @@ package io.quarkusio;
 import java.time.LocalDate;
 import io.quarkus.test.junit.QuarkusTest;
 import com.microsoft.playwright.Locator;
+import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -136,6 +137,7 @@ public class ReleasesPageTest extends BrowserTest {
     // so they keep passing as releases.yaml moves on.
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineSupportViewIsRendered() {
         page.navigate(baseUrl + "/releases/");
         assertEquals(1, page.locator(".tl[data-view=support] svg.tl-plot").count());
@@ -145,6 +147,7 @@ public class ReleasesPageTest extends BrowserTest {
     }
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineLtsRowsHaveCommunitySegment() {
         page.navigate(baseUrl + "/releases/");
         Locator lts = page.locator("#tl-support .tl-row[data-lts]");
@@ -169,6 +172,7 @@ public class ReleasesPageTest extends BrowserTest {
     }
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineFullViewIsCompactButReachesFurtherBack() {
         page.navigate(baseUrl + "/releases/");
         int supportStart = Integer.parseInt(page.locator("#tl-support").getAttribute("data-range-start").substring(0, 4));
@@ -181,6 +185,7 @@ public class ReleasesPageTest extends BrowserTest {
     }
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineTodayLineIsPositioned() {
         page.navigate(baseUrl + "/releases/");
         String x1 = page.locator("#tl-support .tl-today").getAttribute("x1");
@@ -190,6 +195,7 @@ public class ReleasesPageTest extends BrowserTest {
     }
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineTooltipShowsOnHoverAndHighlightsTableRow() {
         page.navigate(baseUrl + "/releases/");
         Locator seg = page.locator("#tl-support .tl-row[data-lts] .tl-seg--community").first();
@@ -203,6 +209,7 @@ public class ReleasesPageTest extends BrowserTest {
     }
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineToggleSwitchesViews() {
         page.navigate(baseUrl + "/releases/");
         page.locator("[data-timeline-toggle=all]").click();
@@ -220,6 +227,7 @@ public class ReleasesPageTest extends BrowserTest {
     }
 
     @Test
+    @Disabled("Release timeline is disabled pending discussion (PR #3386)")
     void timelineHasNoNativeTooltipWhenJsRuns() {
         page.navigate(baseUrl + "/releases/");
         assertEquals(0, page.locator(".tl .tl-seg > title").count());

@@ -17,14 +17,239 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    outputs:
+      include_versions: ${{ steps.infra.outputs.changed }}
+      link_mode: ${{ steps.link_scope.outputs.mode }}
+      link_paths: ${{ steps.link_scope.outputs.link-paths }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # Full commit and tree history (for the PR diff, the merge-base against gh-pages deploys and the
+          # sitemap <lastmod> dates), but file contents only for the checked out commit: history blobs are
+          # mostly images and were most of the clone time
           fetch-depth: 0
+          filter: blob:none
           fetch-tags: false
 
       - name: Set up JDK
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-playwright-${{ hashFiles('pom.xml') }}
+
+      # A change to these can affect any page, so it gets the numbered guide versions and full checks.
+      # base-commit is the main commit the PR is merged onto.
+      - name: Detect infra changes
+        id: infra
+        uses: ./.github/actions/pr-changed-files
+        with:
+          paths: |
+            .github/workflows/build.yml
+            pom.xml
+            config/
+            src/
+            templates/
+            theme/
+
+      # No --with-deps: it runs apt-get, which needs the Ubuntu mirrors (unreachable from some
+      # runners) and only adds fonts; the runner image already has the libraries Chromium needs.
+      - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
+        run: mvn -B test-compile exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --only-shell chromium"
+
+      - name: Build with Maven
+        run: |
+          export QUARKUS_ROQ_GENERATOR_BATCH=true
+          # unlike production, the preview shows future-dated posts so reviewers can check them
+          export SITE_FUTURE=true
+          PROFILE_ARG=""
+          if [ "${{ steps.infra.outputs.changed }}" != "true" ]; then
+            export QUARKUS_PROFILE=only-latest-guides
+            # QUARKUS_PROFILE does not reach @QuarkusTest, so the tests get the profile separately
+            PROFILE_ARG="-Dquarkus.test.profile=test,only-latest-guides"
+          fi
+          mvn -B package quarkus:run $PROFILE_ARG
+        env:
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: 1
+
+      # Compare the built site with the live one, to scope the link check and Lighthouse and to list the
+      # changed pages in the preview comment. The guides of version/main/ are synced daily from the quarkus
+      # repository and almost always differ from gh-pages, but they are not part of the PR's changes.
+      # Infra changes always get a full link check, but the pages are still compared so the preview can
+      # report how many changed. base-commit is the main tip merged into the checkout (see "Detect infra
+      # changes"), so the built site differs from its deployment only by what this PR changes.
+      - name: Determine link checker scope
+        id: link_scope
+        uses: ./.github/actions/changed-pages
+        with:
+          exclude: '^version/main/'
+          base-commit: ${{ steps.infra.outputs.base-commit }}
+          infra: ${{ steps.infra.outputs.changed }}
+          # Adding or removing a post shifts every later page of the blog listing, so /blog/page/N/ can
+          # make up most of the changed pages. They are all rendered by the same template, so the link
+          # check and Lighthouse only need /blog/ and the first extra page (/blog/page/2/).
+          link-exclude: '^/blog/page/([0-9]{2,}|[013-9])/$'
+          # A tag no post had before gets a link in the tag list of the blog sidebar, which is rendered
+          # on every blog page and tag page, so one new tag changes hundreds of pages. Leave out the pages
+          # whose only difference is the links to the new tags.
+          new-page-links: '^blog/tag/([^/]+)/index\.html$'
+          new-page-link-markup: '<a href="[^"]*{page}/?">[^<]*</a><br ?/?>'
+          output-file: target/changed-pages.json
+
+      # The preview is published by this job, before the (slow, and allowed to fail) Lighthouse and link crawler
+      # job, so that the preview job can still deploy it when those are red. It is trimmed to fit surge in a copy,
+      # as the server that Lighthouse audits must serve the complete site.
+      - name: Copy the site for the PR preview
+        run: cp -a target/roq target/preview
+
+      # Same changed-page detection as the link crawler uses, so the preview job can report on it
+      - name: Store changed pages
+        run: |
+          if [ -f target/changed-pages.json ]; then
+            cp target/changed-pages.json target/preview/changed-pages.json
+          fi
+
+      - name: Reduce the size of the website to be compatible with surge
+        run: |
+          SITE_DIR="target/preview"
+          # Keep only the 10 most recent newsletter editions (by number)
+          if [ -d "$SITE_DIR/newsletter" ]; then
+            ls -1 "$SITE_DIR/newsletter" | sort -n | head -n -10 | while read -r dir; do
+              rm -rf "$SITE_DIR/newsletter/$dir"
+            done
+          fi
+          # Remove images of blog posts older than ~2 months.
+          # Uses filename dates instead of mtime (which breaks after file moves/migrations).
+          CUTOFF=$(date -d '50 days ago' +%Y-%m-%d)
+          RECENT_IMGS=$(mktemp)
+          OLD_IMGS=$(mktemp)
+          POSTS_DIR=content/posts
+          [ -d _posts ] && POSTS_DIR=_posts
+          # Posts may sit directly in the posts dir or in year sub-folders, and be .adoc or .md.
+          # A post with images is a folder (<date>-<slug>/index.adoc) holding its images.
+          shopt -s nullglob globstar
+          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md} \
+                      "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*/index.{adoc,asciidoc,md}; do
+            NAME=$(basename "$post")
+            POST_FOLDER=""
+            if [[ "$NAME" == index.* ]]; then
+              POST_FOLDER=$(dirname "$post")
+              NAME=$(basename "$POST_FOLDER")
+            fi
+            POST_DATE=$(echo "$NAME" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
+            [ -z "$POST_DATE" ] && continue
+            if [ "$POST_DATE" \> "$CUTOFF" ]; then
+              # Images still under assets/images/posts (shared between posts, or social cards)
+              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$RECENT_IMGS" 2>/dev/null || true
+            else
+              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$OLD_IMGS" 2>/dev/null || true
+              if [ -n "$POST_FOLDER" ]; then
+                # The folder's files are published next to the post, at /blog/:Name/ (the date is dropped)
+                OUT_DIR="$SITE_DIR/blog/${NAME#[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-}"
+                (cd "$POST_FOLDER" && find . -type f ! -name 'index.*') | while read -r file; do
+                  rm -f "$OUT_DIR/$file"
+                done
+              fi
+            fi
+          done
+          comm -23 <(sort -u "$OLD_IMGS") <(sort -u "$RECENT_IMGS") | while read -r imgdir;
+          do
+           rm -rf "$SITE_DIR/assets/images/posts/$imgdir"
+          done
+          rm -f "$RECENT_IMGS" "$OLD_IMGS"
+          rm -rf "$SITE_DIR"/assets/stickers
+          rm -rf "$SITE_DIR"/assets/images/desktopwallpapers
+          rm -rf "$SITE_DIR"/assets/images/stickers
+          # Keep main and the newest numbered version, drop the rest
+          if [ -d "$SITE_DIR/version" ]; then
+            NEWEST=$(ls -1 "$SITE_DIR/version" | grep -v main | sort -t. -k1,1n -k2,2n | tail -1)
+            for v in "$SITE_DIR/version"/*/; do
+              NAME=$(basename "$v")
+              if [ "$NAME" != "main" ] && [ "$NAME" != "$NEWEST" ]; then
+                rm -rf "$v"
+              fi
+            done
+          fi
+
+      - name: Publishing directory for PR preview
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: ./target/preview
+          retention-days: 3
+
+      # Lighthouse and the link crawler run in the next job against the complete site, not the trimmed preview:
+      # the crawler checks images too, and the preview drops those of older posts
+      - name: Upload the complete site for Lighthouse and the link crawler
+        if: steps.link_scope.outputs.mode != 'skip'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: complete-site
+          path: ./target/roq
+          retention-days: 1
+
+      # Tests that start their own site (@RoqAndRoll) generate it in-process. They do not need the
+      # numbered guide versions, which would need most of the default heap to generate. They write the site to
+      # target/roq, replacing the complete one, so they run after everything that uses that site has been
+      # copied or uploaded.
+      - name: Run smoke tests
+        run: mvn -B test -Pfullsite -Dquarkus.test.profile=test,only-latest-guides
+        env:
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: 1
+
+      - name: Upload build reports
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: "build-reports-${{ github.run_attempt }}-Build"
+          path: |
+            target/*-reports/TEST-*.xml
+            target/build-report.json
+            README.md
+          retention-days: 2
+
+      - name: Test report
+        if: always()
+        run: |
+          {
+            echo "### Test Results"
+            echo ""
+            echo "| Suite | Tests | Passed | Failed | Skipped | Time |"
+            echo "|-------|------:|-------:|-------:|--------:|-----:|"
+            for f in target/surefire-reports/TEST-*.xml; do
+              [ -f "$f" ] || continue
+              suite=$(sed -n 's/.*name="\([^"]*\).*/\1/p' "$f" | head -1)
+              tests=$(sed -n 's/.*tests="\([^"]*\).*/\1/p' "$f" | head -1)
+              fail=$(sed -n 's/.*failures="\([^"]*\).*/\1/p' "$f" | head -1)
+              err=$(sed -n 's/.*errors="\([^"]*\).*/\1/p' "$f" | head -1)
+              skip=$(sed -n 's/.*skipped="\([^"]*\).*/\1/p' "$f" | head -1)
+              time=$(sed -n 's/.*time="\([^"]*\).*/\1/p' "$f" | head -1)
+              pass=$((tests - ${fail:-0} - ${err:-0} - ${skip:-0}))
+              icon=$( [ "${fail:-0}" -gt 0 ] || [ "${err:-0}" -gt 0 ] && echo ":x:" || echo ":white_check_mark:" )
+              echo "| ${icon} ${suite##*.} | $tests | $pass | $((${fail:-0} + ${err:-0})) | ${skip:-0} | ${time}s |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  # Lighthouse and the link crawler are slow and allowed to fail, so they run after the build job has published
+  # the preview, in parallel with the HTML check. Both check the complete site the build job uploaded.
+  checks:
+    name: Lighthouse and links
+    runs-on: ubuntu-latest
+    needs: build
+    if: needs.build.outputs.link_mode != 'skip'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -44,170 +269,21 @@ jobs:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('pom.xml') }}
 
-      - name: Detect infra changes
-        id: infra
-        run: |
-          # The checkout is the merge of the PR into main as it is *now*, which can be well ahead of
-          # pull_request.base.sha (the main tip when the PR was opened or last pushed). Diffing against
-          # base.sha would count everything merged to main since as part of this PR, so use the first
-          # parent of the merge commit (the main tip that was merged) as the baseline instead.
-          # Fall back to the merge base if HEAD is not a merge commit (e.g. the PR is already up to date).
-          if git rev-parse -q --verify HEAD^2 >/dev/null; then
-            BASE_COMMIT=$(git rev-parse HEAD^1)
-          else
-            BASE_COMMIT=$(git merge-base "${{ github.event.pull_request.base.sha }}" HEAD 2>/dev/null || true)
-          fi
-          echo "base_commit=$BASE_COMMIT" >> $GITHUB_OUTPUT
-          if [ -n "$BASE_COMMIT" ]; then
-            CHANGED=$(git diff --name-only "$BASE_COMMIT" HEAD -- \
-              .github/workflows/build.yml \
-              pom.xml \
-              config/ \
-              src/ \
-              templates/ \
-              theme/ 2>/dev/null || true)
-          else
-            CHANGED="not-a-pr"
-          fi
-          if [ -n "$CHANGED" ]; then
-            echo "include_versions=true" >> $GITHUB_OUTPUT
-          else
-            echo "include_versions=false" >> $GITHUB_OUTPUT
-          fi
-
       # No --with-deps: it runs apt-get, which needs the Ubuntu mirrors (unreachable from some
       # runners) and only adds fonts; the runner image already has the libraries Chromium needs.
       - name: Install Playwright browsers
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: mvn -B test-compile exec:java -e -Dexec.classpathScope=test -Dexec.mainClass=com.microsoft.playwright.CLI -Dexec.args="install --only-shell chromium"
 
-      - name: Build with Maven
-        run: |
-          export QUARKUS_ROQ_GENERATOR_BATCH=true
-          # unlike production, the preview shows future-dated posts so reviewers can check them
-          export SITE_FUTURE=true
-          PROFILE_ARG=""
-          if [ "${{ steps.infra.outputs.include_versions }}" != "true" ]; then
-            export QUARKUS_PROFILE=only-latest-guides
-            # QUARKUS_PROFILE does not reach @QuarkusTest, so the tests get the profile separately
-            PROFILE_ARG="-Dquarkus.test.profile=test,only-latest-guides"
-          fi
-          mvn -B package quarkus:run $PROFILE_ARG
-        env:
-          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: 1
+      - name: Download the complete site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: complete-site
+          path: target/roq
 
-      # Tests that start their own site (@RoqAndRoll) generate it in-process. They do not need the
-      # numbered guide versions, which would need most of the default heap to generate.
-      - name: Run smoke tests
-        run: mvn -B test -Pfullsite -Dquarkus.test.profile=test,only-latest-guides
-        env:
-          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: 1
-
-      - name: Determine link checker scope
-        id: link_scope
-        run: |
-          # Reuse the earlier infra-change detection (covers build.yml, pom.xml,
-          # config/, src/, templates/, theme/) instead of a separate git diff.
-          # Infra changes always get a full link check, but the site is still compared
-          # below so the preview can report how many pages actually changed.
-          INFRA="${{ steps.infra.outputs.include_versions }}"
-          if [ "$INFRA" = "true" ]; then
-            echo "infra=true" >> $GITHUB_OUTPUT
-            echo "Infrastructure files changed, running full link check"
-          fi
-
-          # pages is the outcome of comparing with the live site (skip, partial or full),
-          # mode is the link check scope, which is always full for infra changes
-          scope() {
-            echo "pages=$1" >> $GITHUB_OUTPUT
-            if [ "$INFRA" = "true" ]; then
-              echo "mode=full" >> $GITHUB_OUTPUT
-            else
-              echo "mode=$1" >> $GITHUB_OUTPUT
-            fi
-          }
-
-          # Compare the built site to what is currently deployed on gh-pages.
-          # Use --filter=blob:none so only tree objects are fetched initially,
-          # then sparse-checkout to materialise just *.html files for rsync.
-          git fetch origin gh-pages --filter=blob:none 2>/dev/null || {
-            scope full
-            echo "reason=fetch-failed" >> $GITHUB_OUTPUT
-            echo "Could not fetch gh-pages, running full link check"
-            exit 0
-          }
-
-          # Compare with the deployment of the main commit merged into this build, rather than the
-          # latest deployment, so what has landed on main since then is not counted as a change.
-          # Each deploy commit on gh-pages is titled "deploy: <source sha>"; use the newest one
-          # whose source is an ancestor of the branch point, or the latest if there is none.
-          # BASE_COMMIT is the main tip merged into the checkout (see "Detect infra changes"), so the
-          # built site differs from its deployment only by what this PR changes.
-          BASE_COMMIT="${{ steps.infra.outputs.base_commit }}"
-          DEPLOYED=origin/gh-pages
-          if [ -n "$BASE_COMMIT" ]; then
-            while read -r commit subject; do
-              source_sha=${subject#deploy: }
-              [[ $source_sha =~ ^[0-9a-f]{40}$ ]] || continue
-              if git merge-base --is-ancestor "$source_sha" "$BASE_COMMIT" 2>/dev/null; then
-                DEPLOYED=$commit
-                break
-              fi
-            done < <(git log origin/gh-pages --max-count=500 --format='%H %s')
-          fi
-          echo "Comparing the built site with gh-pages commit $DEPLOYED (branch point $BASE_COMMIT)"
-
-          git worktree add --detach /tmp/gh-pages "$DEPLOYED" 2>/dev/null || {
-            scope full
-            echo "reason=checkout-failed" >> $GITHUB_OUTPUT
-            echo "Could not check out gh-pages, running full link check"
-            exit 0
-          }
-
-          git -C /tmp/gh-pages sparse-checkout set --no-cone '*.html'
-
-          RSYNC_OUT=$(rsync -rcn --out-format='%n' \
-            --include='*/' --include='*.html' --exclude='*' \
-            target/roq/ /tmp/gh-pages/ 2>/dev/null) || {
-            scope full
-            echo "reason=compare-failed" >> $GITHUB_OUTPUT
-            echo "Site comparison failed, running full link check"
-            git worktree remove /tmp/gh-pages 2>/dev/null || true
-            exit 0
-          }
-
-          # Filter out version/main/ guides — these are synced daily from the
-          # quarkus repo and will almost always differ from gh-pages, but are
-          # not part of the PR's changes.
-          CHANGED=$(echo "$RSYNC_OUT" | grep '\.html$' | grep -v '^version/main/' || true)
-
-          git worktree remove /tmp/gh-pages 2>/dev/null || true
-
-          if [ -z "$CHANGED" ]; then
-            scope skip
-            echo "No HTML files changed compared to the live site"
-            exit 0
-          fi
-
-          COUNT=$(echo "$CHANGED" | wc -l | tr -d ' ')
-          echo "count=$COUNT" >> $GITHUB_OUTPUT
-          echo "$COUNT changed HTML file(s)"
-          echo "$CHANGED" | sed 's|/[^/]*$||' | sort | uniq -c | sort -rn | head -20
-
-          if [ "$COUNT" -gt 200 ]; then
-            scope full
-            echo "More than 200 files changed, running full link check"
-          else
-            PATHS=$(echo "$CHANGED" | sed 's|index\.html$||; s|^|/|' | tr '\n' ',' | sed 's/,$//')
-            scope partial
-            echo "paths=$PATHS" >> $GITHUB_OUTPUT
-            echo "Targeted check: $PATHS"
-          fi
-
-      # The server is only needed by Lighthouse, so start it right before and stop it right after,
-      # rather than leaving a JVM running next to the smoke tests and the link crawler.
+      # Lighthouse and the link crawler both use this server, so they check the files that get deployed, and the
+      # crawler does not have to generate the site again in its own JVM.
       - name: Cache jbang
-        if: steps.link_scope.outputs.mode != 'skip'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.jbang/cache
@@ -215,10 +291,8 @@ jobs:
           restore-keys: ${{ runner.os }}-jbang-
 
       - uses: jbangdev/setup-jbang@main
-        if: steps.link_scope.outputs.mode != 'skip'
 
       - name: Start Java test server
-        if: steps.link_scope.outputs.mode != 'skip'
         run: |
           jbang trust add https://repo1.maven.org/maven2/io/quarkiverse/roq/quarkus-roq-cli/
           # setsid gives the server its own process group, so it can be stopped with its java child
@@ -228,12 +302,11 @@ jobs:
             || { cat "$RUNNER_TEMP/roq-serve.log"; exit 1; }
 
       - name: Run Lighthouse CI
-        if: steps.link_scope.outputs.mode != 'skip'
         run: |
           npm ci
           URLS=""
-          if [ "${{ steps.link_scope.outputs.mode }}" = "partial" ]; then
-            IFS=',' read -ra PATHS <<< "${{ steps.link_scope.outputs.paths }}"
+          if [ "${{ needs.build.outputs.link_mode }}" = "partial" ]; then
+            IFS=',' read -ra PATHS <<< "${{ needs.build.outputs.link_paths }}"
             for p in "${PATHS[@]:0:5}"; do
               URLS="$URLS --collect.url=http://localhost:8090${p}"
             done
@@ -244,43 +317,38 @@ jobs:
         env:
           LHCI_GITHUB_APP_TOKEN: ${{ secrets.LHCI_GITHUB_APP_TOKEN }}
 
-      - name: Stop Java test server
-        if: always() && steps.link_scope.outputs.mode != 'skip'
-        run: |
-          if [ -f "$RUNNER_TEMP/roq-serve.pid" ]; then
-            kill -- "-$(cat "$RUNNER_TEMP/roq-serve.pid")" 2>/dev/null || true
-          fi
-
       # Versioned guides (2.x-5.x) are excluded from non-infra builds by
       # the only-latest-guides profile, so skip crawling those paths unless
       # infra changes triggered a full build.
       - name: Run link crawler
-        if: steps.link_scope.outputs.mode != 'skip'
         run: |
           CHANGED_PATHS_ARG=""
-          if [ "${{ steps.link_scope.outputs.mode }}" = "partial" ]; then
-            CHANGED_PATHS_ARG="-Dtest.crawl.changed-paths=${{ steps.link_scope.outputs.paths }}"
+          if [ "${{ needs.build.outputs.link_mode }}" = "partial" ]; then
+            CHANGED_PATHS_ARG="-Dtest.crawl.changed-paths=${{ needs.build.outputs.link_paths }}"
           fi
           EXCLUDE_ARG="-Dtest.crawl.exclude-paths=/version/2,/version/3,/version/4,/version/5,/version/main"
-          if [ "${{ steps.infra.outputs.include_versions }}" = "true" ]; then
+          if [ "${{ needs.build.outputs.include_versions }}" = "true" ]; then
             EXCLUDE_ARG=""
           fi
-          PROFILE_ARG=""
-          if [ "${{ steps.infra.outputs.include_versions }}" != "true" ]; then
-            PROFILE_ARG="-Dquarkus.test.profile=test,only-latest-guides"
-          fi
-          mvn -B test -Pe2e $PROFILE_ARG \
+          mvn -B test -Pe2e -Dtest.url=http://localhost:8090 \
             -Dtest.crawl.check-external=false \
             $EXCLUDE_ARG \
             $CHANGED_PATHS_ARG
         env:
           PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS: 1
 
+      - name: Stop Java test server
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/roq-serve.pid" ]; then
+            kill -- "-$(cat "$RUNNER_TEMP/roq-serve.pid")" 2>/dev/null || true
+          fi
+
       - name: Upload build reports
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: "build-reports-${{ github.run_attempt }}-Build"
+          name: "build-reports-${{ github.run_attempt }}-Checks"
           path: |
             target/*-reports/TEST-*.xml
             target/build-report.json
@@ -350,76 +418,6 @@ jobs:
             } >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      - name: Store PR id
-        run: echo ${{ github.event.number }} > ./target/roq/pr-id.txt
-
-      # Same changed-page detection as the link crawler uses, so the preview job can report on it:
-      # the first line is the scope (skip, full or partial), the second the comma separated pages
-      - name: Store changed pages
-        env:
-          PAGES_MODE: ${{ steps.link_scope.outputs.pages }}
-          CHANGED_PATHS: ${{ steps.link_scope.outputs.paths }}
-          CHANGED_COUNT: ${{ steps.link_scope.outputs.count }}
-          INFRA: ${{ steps.link_scope.outputs.infra }}
-          REASON: ${{ steps.link_scope.outputs.reason }}
-        run: |
-          if [ -n "$PAGES_MODE" ]; then
-            printf '%s\n%s\n%s\n%s\n%s\n' "$PAGES_MODE" "$CHANGED_PATHS" "$CHANGED_COUNT" "$INFRA" "$REASON" > ./target/roq/changed-pages.txt
-          fi
-
-      - name: Reduce the size of the website to be compatible with surge
-        run: |
-          SITE_DIR="target/roq"
-          # Keep only the 10 most recent newsletter editions (by number)
-          if [ -d "$SITE_DIR/newsletter" ]; then
-            ls -1 "$SITE_DIR/newsletter" | sort -n | head -n -10 | while read -r dir; do
-              rm -rf "$SITE_DIR/newsletter/$dir"
-            done
-          fi
-          # Remove post images only referenced by blog posts older than ~2 months.
-          # Uses filename dates instead of mtime (which breaks after file moves/migrations).
-          CUTOFF=$(date -d '50 days ago' +%Y-%m-%d)
-          RECENT_IMGS=$(mktemp)
-          OLD_IMGS=$(mktemp)
-          POSTS_DIR=content/posts
-          [ -d _posts ] && POSTS_DIR=_posts
-          # Posts may sit directly in the posts dir or in year sub-folders, and be .adoc or .md.
-          shopt -s nullglob globstar
-          for post in "$POSTS_DIR"/**/[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]-*.{adoc,asciidoc,md}; do
-            POST_DATE=$(basename "$post" | grep -oP '^\d{4}-\d{2}-\d{2}' || true)
-            [ -z "$POST_DATE" ] && continue
-            if [ "$POST_DATE" \> "$CUTOFF" ]; then
-              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$RECENT_IMGS" 2>/dev/null || true
-            else
-              grep -oP 'images/posts/\K[^/\["\]]+' "$post" >> "$OLD_IMGS" 2>/dev/null || true
-            fi
-          done
-          comm -23 <(sort -u "$OLD_IMGS") <(sort -u "$RECENT_IMGS") | while read -r imgdir;
-          do
-           rm -rf "$SITE_DIR/assets/images/posts/$imgdir"
-          done
-          rm -f "$RECENT_IMGS" "$OLD_IMGS"
-          rm -rf "$SITE_DIR"/assets/stickers
-          rm -rf "$SITE_DIR"/assets/images/desktopwallpapers
-          rm -rf "$SITE_DIR"/assets/images/stickers
-          # Keep main and the newest numbered version, drop the rest
-          if [ -d "$SITE_DIR/version" ]; then
-            NEWEST=$(ls -1 "$SITE_DIR/version" | grep -v main | sort -t. -k1,1n -k2,2n | tail -1)
-            for v in "$SITE_DIR/version"/*/; do
-              NAME=$(basename "$v")
-              if [ "$NAME" != "main" ] && [ "$NAME" != "$NEWEST" ]; then
-                rm -rf "$v"
-              fi
-            done
-          fi
-
-      - name: Publishing directory for PR preview
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: site
-          path: ./target/roq
-          retention-days: 3
-
   theme:
     name: Theme
     runs-on: ubuntu-latest
@@ -427,7 +425,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '25'
           distribution: 'temurin'
@@ -436,19 +434,80 @@ jobs:
       - name: Package the theme
         run: mvn -B -f theme/pom.xml install
 
-      # quarkus.io uses the theme sources directly, so check the packaged jar works in another site
-      - name: Build the example site with the packaged theme
+      # quarkus.io uses the theme sources directly, so test that the packaged jar works in another site,
+      # including when the site is served under a root path (GitHub Pages project sites)
+      - name: Test the example site with the packaged theme
         working-directory: theme/example-minimal-site
-        run: QUARKUS_ROQ_GENERATOR_BATCH=true mvn -B package quarkus:run -DskipTests
+        run: mvn -B test
 
-      - name: Check the example site
-        run: theme/example-minimal-site/verify.sh theme/example-minimal-site/target/roq
+  # Validates the site the build job publishes for the PR preview, rather than building it again. It runs in
+  # parallel with the Lighthouse and link crawler job and finishes well before it, so it does not delay the preview,
+  # which is deployed even when this check fails (see preview.yml).
+  html:
+    name: Check HTML
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up JDK
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '25'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      # The W3C Nu Html Checker (https://validator.github.io/validator/) is a test dependency of the site, so
+      # Dependabot updates it, and the Maven cache saved by the deploy build on the default branch already has it.
+      - name: Get the HTML checker
+        run: mvn -B -q dependency:build-classpath -Dmdep.includeScope=test -Dmdep.outputFile="$RUNNER_TEMP/vnu.classpath"
+
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: generated-site
+
+      # Errors only: the checker's warnings are mostly style preferences.
+      # The individual guides and versioned docs are generated from the main Quarkus repository, so they are skipped;
+      # the guides index is still checked. The newsletter archive is HTML email from a third-party tool, published as
+      # is. Skipped heading levels are filtered out for now; whether to fix them is a design decision.
+      # Only errors missing from the baseline of known errors fail the job, so it catches new problems while the
+      # existing ones are fixed.
+      - name: Validate the generated HTML
+        run: |
+          mapfile -d '' pages < <(find generated-site -name '*.html' \
+            -not -path 'generated-site/newsletter/*' -not -path 'generated-site/version/*' \
+            -not -path 'generated-site/guides/*/*' -print0 | sort -z)
+          echo "Validating ${#pages[@]} pages"
+          java -cp "$(cat "$RUNNER_TEMP/vnu.classpath")" nu.validator.client.SimpleCommandLineValidator \
+            --errors-only --format json \
+            --filterpattern '.*follows the heading .*, skipping .* heading level.*' \
+            "${pages[@]}" 2> "$RUNNER_TEMP/html-validation.json" || true
+          set -o pipefail
+          report() {
+            jq -r --arg site generated-site --arg mode "$1" --rawfile baseline .github/html-validation-baseline.txt \
+              -f .github/scripts/html-validation-report.jq "$RUNNER_TEMP/html-validation.json"
+          }
+          report log
+          report summary | tee -a "$GITHUB_STEP_SUMMARY"
+          [ "$(report count-new)" -eq 0 ]
+
+      - name: Upload the validation results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: html-validation
+          path: ${{ runner.temp }}/html-validation.json
+          if-no-files-found: ignore
+          retention-days: 7
 
   build-report:
     runs-on: ubuntu-latest
     name: Build report
     needs:
       - build
+      - checks
     if: always()
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -456,7 +515,7 @@ jobs:
           path: build-reports-artifacts
           pattern: "build-reports-${{ github.run_attempt }}-*"
       - name: Set up JDK 25
-        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6.1.0
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 25
