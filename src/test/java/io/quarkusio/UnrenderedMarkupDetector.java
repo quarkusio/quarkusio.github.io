@@ -5,6 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.microsoft.playwright.Locator;
 import com.microsoft.playwright.Page;
+import io.quarkusio.htmltest.Matches;
+import io.quarkusio.htmltest.HtmlPage;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -88,6 +90,14 @@ public class UnrenderedMarkupDetector {
         assertDoesNotContainRawHtml(locator.innerText(), pageDescription);
     }
 
+    public static void assertDoesNotContainRawHtml(Matches matches, String pageDescription) {
+        assertDoesNotContainRawHtml(matches.innerText(), pageDescription);
+    }
+
+    public static void assertDoesNotContainRawHtml(HtmlPage htmlPage, String pageDescription) {
+        assertDoesNotContainRawHtml(htmlPage.locator("body"), pageDescription);
+    }
+
     public static void assertDoesNotContainRawHtml(Page page, String pageDescription) {
         assertDoesNotContainRawHtml(page.locator("body"), pageDescription);
     }
@@ -100,6 +110,14 @@ public class UnrenderedMarkupDetector {
 
     public static void assertDoesNotContainUnrenderedMarkup(Locator locator, String pageDescription) {
         assertDoesNotContainUnrenderedMarkup(locator.innerText(), pageDescription);
+    }
+
+    public static void assertDoesNotContainUnrenderedMarkup(Matches matches, String pageDescription) {
+        assertDoesNotContainUnrenderedMarkup(matches.innerText(), pageDescription);
+    }
+
+    public static void assertDoesNotContainUnrenderedMarkup(HtmlPage htmlPage, String pageDescription) {
+        assertDoesNotContainUnrenderedMarkup(htmlPage.locator("body"), pageDescription);
     }
 
     public static void assertDoesNotContainUnrenderedMarkup(Page page, String pageDescription) {
