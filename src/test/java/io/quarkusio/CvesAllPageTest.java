@@ -6,6 +6,8 @@ import com.microsoft.playwright.Locator;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 @QuarkusTest
 public class CvesAllPageTest extends BrowserTest {
 
@@ -106,6 +108,30 @@ public class CvesAllPageTest extends BrowserTest {
         assertTrue(coreCount > 0 && allCount > coreCount,
                 "Including third-party dependencies should expand visible rows (" + coreCount + " -> " + allCount
                         + ")");
+    }
+
+    @Test
+    void visibleRowsAlternateStripesBeforeAndAfterFiltering() {
+        page.navigate(baseUrl + "/cves/");
+        assertStripesAlternate();
+
+        page.locator("#cve-filter-menu summary").click();
+        page.locator("#cve-include-deps").check();
+        assertStripesAlternate();
+
+        page.locator("#cve-version-filter").fill("3.33.1");
+        assertStripesAlternate();
+    }
+
+    @SuppressWarnings("unchecked")
+    private void assertStripesAlternate() {
+        List<String> colors = (List<String>) page.locator(".cves-table tbody tr.cve-row:not(.cve-hidden)")
+                .evaluateAll("rows => rows.map(row => getComputedStyle(row).backgroundColor)");
+        assertTrue(colors.size() >= 3, "Expected at least 3 visible rows but found " + colors.size());
+        assertNotEquals(colors.get(0), colors.get(1), "Adjacent visible rows should have different backgrounds");
+        for (int i = 2; i < colors.size(); i++) {
+            assertEquals(colors.get(i - 2), colors.get(i), "Visible row " + i + " breaks the stripes");
+        }
     }
 
     @Test
